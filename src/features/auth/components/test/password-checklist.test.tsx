@@ -34,9 +34,17 @@ describe("PasswordChecklist", () => {
 
   it("marks a requirement as met only when the password satisfies it", () => {
     render(<PasswordChecklist value="Abcdefghi1" />);
-    expect(rule(/ít nhất 8 ký tự/)).toHaveTextContent("đã đạt");
+    expect(rule(/Ít nhất 10 ký tự/)).toHaveTextContent("đã đạt");
     expect(rule(/chữ hoa/)).toHaveTextContent("đã đạt");
     expect(rule(/ký tự đặc biệt/)).toHaveTextContent("chưa đạt");
+  });
+
+  it("needs 10 characters, matching the BE and the form schema (min 10)", () => {
+    // BE identity MerchantResetPasswordRequest @Size(min = 10): 9 ký tự đủ các loại vẫn chưa đạt độ dài.
+    const { rerender } = render(<PasswordChecklist value="Abcdef1@x" />);
+    expect(rule(/Ít nhất 10 ký tự/)).toHaveTextContent("chưa đạt");
+    rerender(<PasswordChecklist value="Abcdef1@xy" />);
+    expect(rule(/Ít nhất 10 ký tự/)).toHaveTextContent("đã đạt");
   });
 
   it("counts a special character as met without a second line saying the same", () => {

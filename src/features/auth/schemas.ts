@@ -24,9 +24,15 @@ export const otpSchema = z.object({
 
 export const forgotPasswordSchema = z.object({ email: emailField });
 
+/** Độ dài tối thiểu của mật khẩu merchant: BE identity MerchantResetPasswordRequest @Size(min = 10). Checklist dùng chung số này. */
+export const PASSWORD_MIN_LENGTH = 10;
+
 export const newPasswordSchema = z
   .string()
-  .min(10, "Mật khẩu tối thiểu 10 ký tự")
+  .min(
+    PASSWORD_MIN_LENGTH,
+    `Mật khẩu tối thiểu ${PASSWORD_MIN_LENGTH} ký tự`,
+  )
   .max(128, "Mật khẩu tối đa 128 ký tự")
   .regex(
     PASSWORD_RULE,

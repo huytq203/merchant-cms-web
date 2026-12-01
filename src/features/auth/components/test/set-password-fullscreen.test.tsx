@@ -74,9 +74,9 @@ describe("SetPasswordFullScreen", () => {
     const user = userEvent.setup();
     renderPage();
     const rules = screen.getByRole("list", { name: "Yêu cầu mật khẩu" });
-    expect(rules).toHaveTextContent("ít nhất 8 ký tự, chưa đạt");
+    expect(rules).toHaveTextContent("Ít nhất 10 ký tự, chưa đạt");
     await user.type(screen.getByLabelText("Mật khẩu mới"), PASSWORD);
-    expect(rules).toHaveTextContent("ít nhất 8 ký tự, đã đạt");
+    expect(rules).toHaveTextContent("Ít nhất 10 ký tự, đã đạt");
     expect(rules).toHaveTextContent("Có chữ hoa, đã đạt");
   });
 
@@ -85,7 +85,7 @@ describe("SetPasswordFullScreen", () => {
     renderPage();
     await fillPassword(user, "short", "short");
     expect(
-      await screen.findByText("Mật khẩu tối thiểu 8 ký tự"),
+      await screen.findByText("Mật khẩu tối thiểu 10 ký tự"),
     ).toBeInTheDocument();
     cleanup();
     renderPage();

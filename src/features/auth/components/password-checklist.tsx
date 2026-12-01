@@ -1,8 +1,13 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { PASSWORD_MIN_LENGTH } from "@/features/auth/schemas";
 
 const RULES: { label: string; test: (value: string) => boolean }[] = [
-  { label: "ít nhất 8 ký tự", test: (value) => value.length >= 8 },
+  // Độ dài tối thiểu khớp BE (identity MerchantResetPasswordRequest @Size(min = 10)) và newPasswordSchema.
+  {
+    label: "Ít nhất 10 ký tự",
+    test: (value) => value.length >= PASSWORD_MIN_LENGTH,
+  },
   { label: "Có chữ hoa", test: (value) => /[A-Z]/.test(value) },
   { label: "Có chữ thường", test: (value) => /[a-z]/.test(value) },
   { label: "Có chữ số", test: (value) => /\d/.test(value) },
