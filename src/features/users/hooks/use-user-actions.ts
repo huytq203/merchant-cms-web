@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/http/api-client";
+import { reloadOnVersionConflict, requireLoadedVersion } from "@/lib/http/optimistic-lock";
+import { userQueries } from "../user-queries";
 import type { MerchantUser, UserFormValues } from "../schemas/user.schema";
 import { notifyPasswordReset } from "../utils/password-reset-feedback";
 import { hasSameIds } from "../utils/user-mapper";
@@ -41,12 +44,13 @@ async function runEditSteps(
   mutations: EditMutations,
   target: MerchantUser,
   values: UserFormValues,
+  version: number,
 ): Promise<void> {
   const completed: string[] = [];
   try {
     await mutations.update.mutateAsync({
       id: target.id,
-      values: { fullName: values.fullName, phone: values.phone, version: target.version ?? 0 },
+      values: { fullName: values.fullName, phone: values.phone, version },
     });
     completed.push("thông tin");
     if (!hasSameIds(values.groupIds, target.groups)) {
@@ -54,11 +58,22 @@ async function runEditSteps(
       completed.push("nhóm quyền");
     }
   } catch (error) {
+    // Chưa bước nào xong thì ném nguyên lỗi BE (câu hiển thị như cũ) để bên gọi còn đọc được mã, vd. xung đột QT-11.
+    if (completed.length === 0) throw error;
     throw new Error(partialFailureMessage(completed, error));
   }
 }
 
-export function useUserSaveAction(onDone: () => void, assign: ReturnType<typeof useAssignUserGroups>) {
+/**
+ * `onReloaded`: mở lại form sửa với bản User mới nhất sau xung đột phiên bản QT-11 (1006), để người dùng xem lại
+ * thay đổi của người khác rồi Lưu với version mới.
+ */
+export function useUserSaveAction(
+  onDone: () => void,
+  assign: ReturnType<typeof useAssignUserGroups>,
+  onReloaded: (latest: MerchantUser) => void,
+) {
+  const client = useQueryClient();
   const create = useCreateUser();
   const update = useUpdateUser();
   const [emailError, setEmailError] = useState<string>();
@@ -67,11 +82,21 @@ export function useUserSaveAction(onDone: () => void, assign: ReturnType<typeof 
     setEmailError(undefined);
     setError(undefined);
   };
+  const reloadUser = async (id: string) => {
+    const latest = await client.fetchQuery({ ...userQueries.detail(id), staleTime: 0 });
+    void client.invalidateQueries({ queryKey: ["users", "list"] });
+    onReloaded(latest);
+  };
   const save = async (target: MerchantUser | null, values: UserFormValues) => {
     clearErrors();
     try {
       if (target) {
-        await runEditSteps({ update, assign }, target, values);
+        // QT-11: `target` là bản User lúc mở form, nên version của nó là version đã chốt; thiếu thì chặn, không đoán 0.
+        const version = requireLoadedVersion(target.version);
+        await reloadOnVersionConflict(
+          () => runEditSteps({ update, assign }, target, values, version),
+          () => reloadUser(target.id),
+        );
       } else {
         await create.mutateAsync(values);
       }
@@ -141,9 +166,9 @@ export function useUserCommandActions(onDone: () => void) {
   };
 }
 
-export function useUserActions(closeDialogs: () => void) {
+export function useUserActions(closeDialogs: () => void, reopenEdit: (user: MerchantUser) => void) {
   const commandAction = useUserCommandActions(closeDialogs);
-  const saveAction = useUserSaveAction(closeDialogs, commandAction.assignGroups);
+  const saveAction = useUserSaveAction(closeDialogs, commandAction.assignGroups, reopenEdit);
   /** Feedback stays visible while a dialog fades out, so it is cleared when the next one opens. */
   const clearFeedback = () => {
     saveAction.clearErrors();

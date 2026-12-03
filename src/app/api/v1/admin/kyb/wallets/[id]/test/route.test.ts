@@ -81,6 +81,14 @@ describe("KYB wallet routes", () => {
     expect(updateWallet).toHaveBeenCalledWith(walletId, { legalName: "Công ty A", version: 2 }, undefined);
   });
 
+  it("forwards the QT-11 conflict code so the form can reload (TB-7)", async () => {
+    const message = "Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu.";
+    updateWallet.mockResolvedValue({ success: false, error: { status: 409, code: "CONCURRENT_MODIFICATION", message } });
+    const response = await PUT(put({ legalName: "Công ty A", version: 2 }), context(walletId));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ message, code: "CONCURRENT_MODIFICATION" });
+  });
+
   it("passes the email OTP of a verified dossier edit to the service", async () => {
     const otp = { otpSessionId: "s-1", otp: "123456" };
     expect((await PUT(put({ legalName: "Công ty A", version: 2, otp }), context(walletId))).status).toBe(200);

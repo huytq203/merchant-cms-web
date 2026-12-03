@@ -35,7 +35,10 @@ export async function PUT(request: Request, context: Context) {
   }
   const { version, ...values } = body.data;
   const result = await updateTerminal(id, values, version);
-  return result.success
-    ? NextResponse.json(result.data)
-    : NextResponse.json({ message: domainErrorMessage(result.error) }, { status: toDomainHttpStatus(result.error) });
+  if (result.success) return NextResponse.json(result.data);
+  // Kèm `code` của BE để form nhận diện xung đột phiên bản QT-11 (1006) theo mã, không theo mọi 409.
+  return NextResponse.json(
+    { message: domainErrorMessage(result.error), code: result.error.code },
+    { status: toDomainHttpStatus(result.error) },
+  );
 }

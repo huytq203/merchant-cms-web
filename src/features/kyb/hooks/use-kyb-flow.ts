@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { SensitiveOtpChallenge } from "@/lib/schemas/sensitive-otp";
+import { readLoadedVersion, reloadOnVersionConflict, requireLoadedVersion } from "@/lib/http/optimistic-lock";
+import { kybQueries } from "../kyb-queries";
+import type { SensitiveOtp, SensitiveOtpChallenge } from "@/lib/schemas/sensitive-otp";
 import { walletFormSchema } from "../schemas/enterprise-wallet.schema";
-import type { EnterpriseWallet, WalletFormValues } from "../types";
+import type { EnterpriseWallet, StagingIds, WalletFormValues } from "../types";
 import { hasIdentityChange, identityChanges } from "../utils/kyb-rekyb";
 import { needsAuthorizationLetter, walletToFormValues } from "../utils/kyb-mapper";
 import { useKybOtpChallenge, useRefreshProfile, useSaveWallet, useSubmitWallet } from "./use-kyb-mutations";
@@ -38,6 +41,36 @@ function useKybFormState(wallet: EnterpriseWallet) {
 }
 
 /**
+ * Lưu Ví theo khóa lạc quan QT-11. Version chốt lúc mở form (một mount mỗi lượt sửa), không đọc từ `wallet` lúc Lưu vì
+ * hồ sơ có thể được nạp lại ngầm (poll khi chờ duyệt) trong khi form vẫn giữ nội dung cũ. Lưu thành công thì version
+ * BE trả về là version của lần Lưu sau; xung đột 1006 thì nạp lại form và version từ hồ sơ mới nhất.
+ */
+function useVersionedWalletSave(merchantId: string, wallet: EnterpriseWallet, form: UseFormReturn<WalletFormValues>) {
+  const [loadedVersion, setLoadedVersion] = useState(() => readLoadedVersion(wallet.version));
+  const client = useQueryClient();
+  const save = useSaveWallet(wallet.id);
+
+  const reloadLatest = async () => {
+    const latest = (await client.fetchQuery({ ...kybQueries.profile(merchantId), staleTime: 0 })).enterpriseWallet;
+    if (!latest) throw new Error("Hồ sơ không còn Ví doanh nghiệp");
+    form.reset(walletToFormValues(latest));
+    setLoadedVersion(readLoadedVersion(latest.version));
+  };
+
+  /** Thiếu version thì chặn (không gửi request), xung đột thì nạp lại; lỗi luôn ném lại cho form hiện câu báo. */
+  const saveWithVersion = async (values: WalletFormValues, stagingIds: StagingIds, otp?: SensitiveOtp) => {
+    const version = requireLoadedVersion(loadedVersion);
+    const saved = await reloadOnVersionConflict(
+      () => save.mutateAsync({ values, stagingIds, version, ...(otp ? { otp } : {}) }),
+      reloadLatest,
+    );
+    setLoadedVersion(readLoadedVersion(saved.version));
+  };
+
+  return { isPending: save.isPending, saveWithVersion };
+}
+
+/**
  * Form, then email OTP, then send. A draft or refused dossier is saved first and the OTP confirms the
  * submit. A verified one is sent back to review by the save itself, so the OTP rides on that save.
  */
@@ -50,7 +83,7 @@ export function useKybFlow({ merchantId, wallet, onSent }: Options) {
   const [notice, setNotice] = useState<string | null>(null);
   const [showGaps, setShowGaps] = useState(false);
   const { form, staging } = useKybFormState(wallet);
-  const save = useSaveWallet(wallet);
+  const save = useVersionedWalletSave(merchantId, wallet, form);
   const submit = useSubmitWallet(wallet.id);
   const requestOtp = useKybOtpChallenge();
   const refresh = useRefreshProfile(merchantId);
@@ -65,7 +98,7 @@ export function useKybFlow({ merchantId, wallet, onSent }: Options) {
   const needsOtp = !verified || hasIdentityChange(changes) || phoneChanged;
 
   const persist = async (current: WalletFormValues) => {
-    await save.mutateAsync({ values: current, stagingIds: staging.stagingIds });
+    await save.saveWithVersion(current, staging.stagingIds);
     staging.clearStaging();
   };
 
@@ -94,7 +127,7 @@ export function useKybFlow({ merchantId, wallet, onSent }: Options) {
     if (!challenge) return;
     const answer = { otpSessionId: challenge.otpSessionId, otp };
     if (verified) {
-      await save.mutateAsync({ values: form.getValues(), stagingIds: staging.stagingIds, otp: answer });
+      await save.saveWithVersion(form.getValues(), staging.stagingIds, answer);
     } else {
       await submit.mutateAsync(answer);
     }

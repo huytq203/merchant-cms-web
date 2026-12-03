@@ -33,6 +33,8 @@ const draftWallet: EnterpriseWallet = {
   managerIdExpiryDate: "2099-01-01",
   otpPhone: "0912345678",
   internalWallet: false,
+  // QT-11: BE luôn trả `version`; form chốt số này lúc mở và gửi lại khi Lưu.
+  version: 2,
 };
 const challenge = { otpSessionId: "session-1", maskedRecipient: "ow***@example.com", expiresInSeconds: 300, canResendAfterSeconds: 60 };
 
@@ -162,7 +164,8 @@ describe("KYB flow", () => {
       http.put(`${base}/wallets/${walletId}`, async ({ request }) => {
         putBodies.push(await request.json() as Record<string, unknown>);
         const stored = { id: stagingId, filename: "da-luu.png" };
-        current = { ...current, businessLicense: stored, idCardFront: stored, idCardBack: stored };
+        // Mỗi lần lưu thành công BE tăng version, như @Version của entity.
+        current = { ...current, businessLicense: stored, idCardFront: stored, idCardBack: stored, version: (current.version ?? 0) + 1 };
         return HttpResponse.json(current);
       }),
       http.post(`${base}/wallets/${walletId}/submit`, async ({ request }) => {
@@ -200,6 +203,45 @@ describe("KYB flow", () => {
     for (const forbidden of ["registeredEmail", "adminPassword", "internalWallet", "otp"]) {
       expect(putBodies[0]).not.toHaveProperty(forbidden);
     }
+  });
+
+  it("sends the version loaded with the form, then the one the save returned (QT-11)", async () => {
+    await openForm();
+    await uploadAllDocuments();
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(putBodies).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(putBodies).toHaveLength(2));
+    expect(putBodies.map((body) => body.version)).toEqual([2, 3]);
+  });
+
+  it("blocks saving without calling the BE when the wallet came without a version (QT-11)", async () => {
+    current = { ...draftWallet, version: undefined };
+    await openForm();
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Chưa tải được dữ liệu mới nhất, vui lòng tải lại");
+    expect(putBodies).toHaveLength(0);
+  });
+
+  it("reloads the form with the latest wallet after a 1006 conflict, then saves with the new version (QT-11)", async () => {
+    let conflicted = false;
+    mswServer.use(http.put(`${base}/wallets/${walletId}`, async ({ request }) => {
+      putBodies.push(await request.json() as Record<string, unknown>);
+      if (!conflicted) {
+        conflicted = true;
+        // Người khác vừa lưu: bản trên BE đã đổi tên pháp nhân và lên version 9.
+        current = { ...current, legalName: "Công ty B", version: 9 };
+        return HttpResponse.json({ message: "Dữ liệu đã được người khác thay đổi.", code: "CONCURRENT_MODIFICATION" }, { status: 409 });
+      }
+      return HttpResponse.json({ ...current, version: 10 });
+    }));
+    await openForm();
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Dữ liệu đã được người khác cập nhật, đã tải lại bản mới");
+    expect(screen.getByLabelText(/Tên pháp nhân/)).toHaveValue("Công ty B");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(putBodies).toHaveLength(2));
+    expect(putBodies.map((body) => body.version)).toEqual([2, 9]);
   });
 
   it("blocks continuing while a required document is missing", async () => {

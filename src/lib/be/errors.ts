@@ -15,6 +15,12 @@ export type BeError = {
 
 const SERVER_MESSAGE = "Hệ thống đang gặp sự cố, vui lòng thử lại sau";
 
+/**
+ * Tên mã lỗi BE của xung đột khóa lạc quan QT-11 (mã số 1006, HTTP 409). `toBeError` lấy tên này làm `code`; route
+ * handler phải chuyển `code` về trình duyệt để form nhận diện đúng xung đột phiên bản, không đoán theo mọi 409.
+ */
+export const CONCURRENT_MODIFICATION_CODE = "CONCURRENT_MODIFICATION";
+
 const STATUS_MESSAGES: Record<number, string> = {
   400: "Dữ liệu không hợp lệ",
   401: "Phiên đăng nhập đã hết hạn",

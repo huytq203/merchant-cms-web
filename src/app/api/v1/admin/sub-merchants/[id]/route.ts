@@ -29,5 +29,10 @@ export async function PUT(request: Request, context: Context) {
   if (detail instanceof NextResponse) return detail;
   const { version, ...values } = body.data;
   const result = await updateSubMerchant(id, values, version);
-  return result.success ? NextResponse.json(result.data) : NextResponse.json({ message: domainErrorMessage(result.error) }, { status: toDomainHttpStatus(result.error) });
+  if (result.success) return NextResponse.json(result.data);
+  // Kèm `code` của BE để form nhận diện xung đột phiên bản QT-11 (1006) theo mã, không theo mọi 409.
+  return NextResponse.json(
+    { message: domainErrorMessage(result.error), code: result.error.code },
+    { status: toDomainHttpStatus(result.error) },
+  );
 }

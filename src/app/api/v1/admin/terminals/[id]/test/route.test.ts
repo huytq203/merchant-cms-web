@@ -46,6 +46,14 @@ describe("terminal detail route", () => {
     expect(updateTerminal).toHaveBeenCalledWith(id, withoutVersion, 1);
   });
 
+  it("forwards the QT-11 conflict code so the form can reload (TB-7)", async () => {
+    const message = "Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu.";
+    updateTerminal.mockResolvedValue({ success: false, error: { status: 409, code: "CONCURRENT_MODIFICATION", message } });
+    const response = await PUT(request(values), context);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ message, code: "CONCURRENT_MODIFICATION" });
+  });
+
   it("lets an untouched legacy terminal without a province save, but asks for one once the address changes", async () => {
     getTerminal.mockResolvedValue({ success: true, data: { ...detail, terminalType: "POS", address: "Hà Nội", province: null } });
     updateTerminal.mockResolvedValue({ success: true, data: detail });

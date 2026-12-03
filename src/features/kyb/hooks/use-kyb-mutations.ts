@@ -25,19 +25,24 @@ export function useRefreshProfile(merchantId: string) {
 type WalletSaveInput = {
   values: Partial<WalletFormValues>;
   stagingIds: StagingIds;
+  /**
+   * QT-11: version người gọi đã chốt lúc nạp form. Không đọc từ `wallet` lúc Lưu, vì hồ sơ có thể được nạp lại ngầm
+   * trong khi form vẫn giữ nội dung cũ; gửi version mới đó sẽ ghi đè thay đổi người dùng chưa thấy.
+   */
+  version: number;
   /** Needed only when the dossier is already verified and the change sends it back to review. */
   otp?: SensitiveOtp;
 };
 
-export function useSaveWallet(wallet: EnterpriseWallet) {
+export function useSaveWallet(walletId: string) {
   return useMutation({
-    mutationFn: ({ values, stagingIds, otp }: WalletSaveInput) => kybRequest<EnterpriseWallet>(
-      `/wallets/${wallet.id}`,
+    mutationFn: ({ values, stagingIds, version, otp }: WalletSaveInput) => kybRequest<EnterpriseWallet>(
+      `/wallets/${walletId}`,
       {
         method: "PUT",
         body: JSON.stringify({
           ...toWalletUpdate(values, stagingIds),
-          version: wallet.version ?? 0,
+          version,
           ...(otp ? { otp } : {}),
         }),
       },

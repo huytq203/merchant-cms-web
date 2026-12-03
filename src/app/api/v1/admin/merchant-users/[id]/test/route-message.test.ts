@@ -54,7 +54,7 @@ describe("merchant user PUT route", () => {
     });
     const response = await PUT(stale, { params: Promise.resolve({ id }) });
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ message: conflictMessage });
+    expect(await response.json()).toEqual({ message: conflictMessage, code: "CONCURRENT_MODIFICATION" });
   });
 
   it.each([{ fullName: "Tên Mới", version: 1 }, { fullName: "Tên Mới", phone: "", version: 1 }])("saves without a phone (keeps the old one): %j", async (payload) => {

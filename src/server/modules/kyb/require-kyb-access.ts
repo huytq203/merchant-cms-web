@@ -60,6 +60,10 @@ export async function requireOwnedWallet(walletId: string, user: SessionUser): P
 
 export function toRouteResponse<T>(result: ServiceResult<T>, status = 200): NextResponse {
   if (result.success) return NextResponse.json(result.data, { status });
-  return NextResponse.json({ message: domainErrorMessage(result.error) }, { status: toDomainHttpStatus(result.error) });
+  // Kèm `code` của BE để form phân biệt xung đột phiên bản QT-11 (1006) với các 409 nghiệp vụ khác.
+  return NextResponse.json(
+    { message: domainErrorMessage(result.error), code: result.error.code },
+    { status: toDomainHttpStatus(result.error) },
+  );
 }
 

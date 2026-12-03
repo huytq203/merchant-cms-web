@@ -159,6 +159,71 @@ describe("terminals container", () => {
     expect(within(dialog).queryByRole("button", { name: "Lưu thay đổi" })).not.toBeInTheDocument();
   });
 
+  describe("QT-11 version on edit", () => {
+    const detail = { ...row, province: "Hà Nội", version: 7 };
+
+    async function editName(name: string) {
+      renderContainer();
+      await userEvent.click(await screen.findByRole("button", { name: "Sửa Quầy 1" }));
+      const input = await screen.findByRole("textbox", { name: /Tên Terminal/ });
+      await userEvent.clear(input);
+      await userEvent.type(input, name);
+    }
+
+    it("sends the version loaded with the form", async () => {
+      let body: Record<string, unknown> = {};
+      mswServer.use(
+        http.get(`${base}/${row.id}`, () => HttpResponse.json(detail)),
+        http.put(`${base}/${row.id}`, async ({ request }) => {
+          body = await request.json() as Record<string, unknown>;
+          return HttpResponse.json({ ...detail, version: 8 });
+        }),
+      );
+      await editName("Quầy mới");
+      await userEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+      await waitFor(() => expect(body).toMatchObject({ name: "Quầy mới", version: 7 }));
+    });
+
+    it("blocks saving without calling the BE when the detail came without a version", async () => {
+      let called = false;
+      mswServer.use(
+        http.get(`${base}/${row.id}`, () => HttpResponse.json({ ...detail, version: undefined })),
+        http.put(`${base}/${row.id}`, () => {
+          called = true;
+          return HttpResponse.json(detail);
+        }),
+      );
+      await editName("Quầy mới");
+      await userEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Chưa tải được dữ liệu mới nhất, vui lòng tải lại");
+      expect(called).toBe(false);
+    });
+
+    it("reloads the form with the latest detail after a 1006 conflict, then saves with the new version", async () => {
+      const versions: unknown[] = [];
+      let reads = 0;
+      mswServer.use(
+        http.get(`${base}/${row.id}`, () => {
+          reads += 1;
+          // Từ lần đọc thứ hai: bản người khác vừa lưu, tên mới và version 9.
+          return HttpResponse.json(reads === 1 ? detail : { ...detail, name: "Quầy người khác sửa", version: 9 });
+        }),
+        http.put(`${base}/${row.id}`, async ({ request }) => {
+          versions.push((await request.json() as { version?: unknown }).version);
+          return versions.length === 1
+            ? HttpResponse.json({ message: "Dữ liệu đã được người khác thay đổi.", code: "CONCURRENT_MODIFICATION" }, { status: 409 })
+            : HttpResponse.json({ ...detail, version: 10 });
+        }),
+      );
+      await editName("Quầy mới");
+      await userEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Dữ liệu đã được người khác cập nhật, đã tải lại bản mới");
+      expect(screen.getByRole("textbox", { name: /Tên Terminal/ })).toHaveValue("Quầy người khác sửa");
+      await userEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+      await waitFor(() => expect(versions).toEqual([7, 9]));
+    });
+  });
+
   it("shows the error in a modal when the detail fails to load for editing", async () => {
     mswServer.use(http.get(`${base}/${row.id}`, () => HttpResponse.json({ message: "Không tải được chi tiết" }, { status: 500 })));
     renderContainer();

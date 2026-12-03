@@ -40,6 +40,7 @@ describe("lock route", () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({
       message: "Không thể khoá quản trị viên cuối cùng. Hãy gán quyền quản trị cho người khác trước.",
+      code: "FORBIDDEN",
     });
   });
 });

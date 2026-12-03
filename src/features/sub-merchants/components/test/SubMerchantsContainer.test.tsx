@@ -43,6 +43,8 @@ const detail: SubMerchantDetail = {
   phone: { value: '123', ...ownField },
   address: { value: 'Addr', ...ownField },
   updatedAt: null,
+  // QT-11: BE luôn trả `version`; form chốt số này lúc nạp và gửi lại khi Lưu.
+  version: 4,
 };
 const base = '/api/v1/admin/sub-merchants';
 function renderContainer(data?: { rows: SubMerchantRow[]; total: number }, canLock = true, merchantId?: string) {
@@ -130,8 +132,51 @@ describe('sub merchants container', () => {
     await userEvent.clear(screen.getByRole('textbox', { name: /Tên Sub-merchant/ }));
     await userEvent.type(screen.getByRole('textbox', { name: /Tên Sub-merchant/ }), 'Edited shop');
     await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
-    await waitFor(() => expect(body).toMatchObject({ name: 'Edited shop' }));
+    await waitFor(() => expect(body).toMatchObject({ name: 'Edited shop', version: 4 }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  async function openEdit() {
+    renderContainer({ rows: [row], total: 1 });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa Shop' }));
+    return screen.findByRole('textbox', { name: /Tên Sub-merchant/ });
+  }
+
+  it('blocks saving without calling the BE when the detail came without a version (QT-11)', async () => {
+    let called = false;
+    mswServer.use(
+      http.get(`${base}/one`, () => HttpResponse.json({ ...detail, version: undefined })),
+      http.put(`${base}/one`, () => { called = true; return HttpResponse.json(detail); }),
+    );
+    expect(await openEdit()).toHaveValue('Shop');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa tải được dữ liệu mới nhất, vui lòng tải lại');
+    expect(called).toBe(false);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('reloads the form with the latest detail after a 1006 conflict, then saves with the new version (QT-11)', async () => {
+    const versions: unknown[] = [];
+    let reads = 0;
+    mswServer.use(
+      http.get(`${base}/one`, () => {
+        reads += 1;
+        // Từ lần đọc thứ hai: bản người khác vừa lưu, tên mới và version 5.
+        return HttpResponse.json(reads === 1 ? detail : { ...detail, name: 'Shop người khác sửa', version: 5 });
+      }),
+      http.put(`${base}/one`, async ({ request }) => {
+        versions.push(((await request.json()) as { version?: unknown }).version);
+        return versions.length === 1
+          ? HttpResponse.json({ message: 'Dữ liệu đã được người khác thay đổi.', code: 'CONCURRENT_MODIFICATION' }, { status: 409 })
+          : HttpResponse.json({ ...detail, version: 6 });
+      }),
+    );
+    expect(await openEdit()).toHaveValue('Shop');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Dữ liệu đã được người khác cập nhật, đã tải lại bản mới');
+    expect(screen.getByRole('textbox', { name: /Tên Sub-merchant/ })).toHaveValue('Shop người khác sửa');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(versions).toEqual([4, 5]));
   });
 
   it('validates the lock reason, sends a valid reason, and keeps a server error visible', async () => {

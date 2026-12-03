@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyFetchError, domainErrorMessage, merchantDomainErrorMessage, toBeError, toDomainHttpStatus, toHttpStatus } from "@/lib/be/errors";
+import { CONCURRENT_MODIFICATION_CODE, classifyFetchError, domainErrorMessage, merchantDomainErrorMessage, toBeError, toDomainHttpStatus, toHttpStatus } from "@/lib/be/errors";
 
 describe("toBeError", () => {
   it("reads code and detail from a RestApiResponse error", () => {
@@ -23,6 +23,16 @@ describe("toBeError", () => {
   ])("takes the code from the enum in message, not from the numeric status field (%s)", (code, numeric, detail) => {
     const error = toBeError(400, { success: false, status: numeric, message: code, detail });
     expect(error).toEqual({ status: 400, code, message: detail });
+  });
+
+  it("maps the QT-11 conflict envelope (status 1006) to CONCURRENT_MODIFICATION_CODE", () => {
+    const error = toBeError(409, {
+      success: false,
+      message: "CONCURRENT_MODIFICATION",
+      detail: "Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu.",
+      status: "1006",
+    });
+    expect(error.code).toBe(CONCURRENT_MODIFICATION_CODE);
   });
 
   it("reads errorCode, message and field details from an ErrorResponse", () => {

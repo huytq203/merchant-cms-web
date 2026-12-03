@@ -44,7 +44,8 @@ function serve(profile: MerchantProfile) {
 }
 
 function profileOf(status: MerchantProfile["status"], wallet: EnterpriseWallet = verifiedWallet): MerchantProfile {
-  return { id: merchantId, status, name: "Quán A", enterpriseWalletId: walletId, enterpriseWallet: wallet };
+  // QT-11: hồ sơ BE luôn trả `version`; form chốt số này lúc nạp và gửi lại khi Lưu.
+  return { id: merchantId, status, name: "Quán A", enterpriseWalletId: walletId, enterpriseWallet: wallet, version: 3 };
 }
 
 function renderContainer(canManage = true) {
@@ -137,6 +138,78 @@ describe("ĐVCNTT profile", () => {
     await waitFor(() => expect(calls).toEqual(["save", "submit"]));
     expect(body).toMatchObject({ mccCode: "5812", name: "Quán A", supportContact: "Nguyễn Vận Hành 1900 1755" });
     expect(body).not.toHaveProperty("adminPassword");
+  });
+
+  it("sends the version loaded with the form (QT-11)", async () => {
+    let body: Record<string, unknown> = {};
+    serve(profileOf("DRAFT"));
+    mswServer.use(http.put(`${base}/merchants/${merchantId}`, async ({ request }) => {
+      body = await request.json() as Record<string, unknown>;
+      return HttpResponse.json({ ...profileOf("DRAFT"), version: 4 });
+    }));
+    renderContainer();
+    await pickIndustry();
+    await userEvent.type(await screen.findByLabelText(/Người liên hệ/), "Nguyễn Vận Hành 1900 1755");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(body.version).toBe(3));
+  });
+
+  it("blocks saving without calling the BE when the dossier came without a version (QT-11)", async () => {
+    let called = false;
+    serve({ ...profileOf("DRAFT"), version: undefined });
+    mswServer.use(http.put(`${base}/merchants/${merchantId}`, () => {
+      called = true;
+      return HttpResponse.json(profileOf("DRAFT"));
+    }));
+    renderContainer();
+    await pickIndustry();
+    await userEvent.type(await screen.findByLabelText(/Người liên hệ/), "Nguyễn Vận Hành 1900 1755");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    expect(await screen.findByText("Chưa tải được dữ liệu mới nhất, vui lòng tải lại")).toBeInTheDocument();
+    expect(called).toBe(false);
+  });
+
+  it("reloads the form with the latest dossier after a 1006 conflict, then saves with the new version (QT-11)", async () => {
+    const versions: unknown[] = [];
+    let reads = 0;
+    mswServer.use(
+      http.get("/api/v1/admin/business-categories", () => HttpResponse.json(categories)),
+      http.get(`${base}/merchants/${merchantId}/status-history`, () => HttpResponse.json({ rows: [], total: 0 })),
+      http.get(`${base}/merchants/${merchantId}`, () => {
+        reads += 1;
+        // Lần đọc thứ hai trở đi là bản người khác vừa lưu: version mới và người liên hệ mới.
+        return HttpResponse.json(reads === 1
+          ? profileOf("DRAFT")
+          : { ...profileOf("DRAFT"), version: 5, mccCode: "5812", supportContact: "Người khác 1900 1000" });
+      }),
+      http.put(`${base}/merchants/${merchantId}`, async ({ request }) => {
+        const body = await request.json() as Record<string, unknown>;
+        versions.push(body.version);
+        return versions.length === 1
+          ? HttpResponse.json({ message: "Dữ liệu đã được người khác thay đổi.", code: "CONCURRENT_MODIFICATION" }, { status: 409 })
+          : HttpResponse.json({ ...profileOf("DRAFT"), version: 6 });
+      }),
+    );
+    renderContainer();
+    await pickIndustry();
+    await userEvent.type(await screen.findByLabelText(/Người liên hệ/), "Nguyễn Vận Hành 1900 1755");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    expect(await screen.findByText("Dữ liệu đã được người khác cập nhật, đã tải lại bản mới")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Người liên hệ/)).toHaveValue("Người khác 1900 1000");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(versions).toEqual([3, 5]));
+  });
+
+  it("does not reload the form for a 409 that is not a version conflict", async () => {
+    serve(profileOf("DRAFT"));
+    mswServer.use(http.put(`${base}/merchants/${merchantId}`, () =>
+      HttpResponse.json({ message: "Hồ sơ đang chờ duyệt", code: "MERCHANT_INVALID_STATUS_TRANSITION" }, { status: 409 })));
+    renderContainer();
+    await pickIndustry();
+    await userEvent.type(await screen.findByLabelText(/Người liên hệ/), "Nguyễn Vận Hành 1900 1755");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    expect(await screen.findByText("Hồ sơ đang chờ duyệt")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Người liên hệ/)).toHaveValue("Nguyễn Vận Hành 1900 1755");
   });
 
   it("shows field errors and does not call the server when required values are missing", async () => {

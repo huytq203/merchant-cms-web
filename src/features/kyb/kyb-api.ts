@@ -14,6 +14,12 @@ function errorMessage(body: unknown): string {
   return "Yêu cầu thất bại";
 }
 
+/** Mã lỗi BE do route chuyển về (vd. `CONCURRENT_MODIFICATION` của QT-11) để form nhận diện lỗi theo mã. */
+function errorCode(body: unknown): string | undefined {
+  if (typeof body === "object" && body !== null && "code" in body && typeof body.code === "string") return body.code;
+  return undefined;
+}
+
 /** JSON request to the KYB routes; a BE 401 is surfaced as an error and never logs the user out. */
 export async function kybRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
@@ -22,7 +28,7 @@ export async function kybRequest<T>(path: string, init?: RequestInit): Promise<T
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   const body = await readBody(response);
-  if (!response.ok) throw new ApiError(response.status, errorMessage(body));
+  if (!response.ok) throw new ApiError(response.status, errorMessage(body), errorCode(body));
   return body as T;
 }
 

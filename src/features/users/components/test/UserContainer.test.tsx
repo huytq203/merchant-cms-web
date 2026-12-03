@@ -29,6 +29,8 @@ const row = {
   subMerchantIds: [],
   createdAt: "2026-10-05T10:00:00",
   updatedAt: "2026-10-05T10:00:00",
+  // QT-11: BE luôn trả `version`; form sửa chốt số này lúc mở và gửi lại khi Lưu.
+  version: 2,
 };
 const base = "/api/v1/merchant/merchant-users";
 
@@ -322,6 +324,66 @@ describe("user container", () => {
     const alert = await dialog.findByRole("alert");
     expect(alert).toHaveTextContent("Đã cập nhật thông tin");
     expect(alert).toHaveTextContent("Nhóm quyền lỗi");
+  });
+
+  describe("QT-11 version on edit", () => {
+    async function renameTo(name: string) {
+      await userEvent.click(await screen.findByRole("button", { name: /Sửa Test User/ }));
+      const dialog = await openDialog();
+      const fullName = await dialog.findByRole("textbox", { name: /Họ và tên/ });
+      await userEvent.clear(fullName);
+      await userEvent.type(fullName, name);
+      await userEvent.click(dialog.getByRole("button", { name: "Lưu thay đổi" }));
+      return dialog;
+    }
+
+    it("sends the version of the user the form was opened with", async () => {
+      let body: Record<string, unknown> = {};
+      mswServer.use(http.put(`${base}/${userId}`, async ({ request }) => {
+        body = await request.json() as Record<string, unknown>;
+        return HttpResponse.json({ ...row, version: 3 });
+      }));
+      await renderReadyContainer();
+      await renameTo("Renamed User");
+      await waitFor(() => expect(body).toMatchObject({ fullName: "Renamed User", version: 2 }));
+    });
+
+    it("blocks saving without calling the BE when the user came without a version", async () => {
+      let called = false;
+      mswServer.use(
+        http.get(base, () => HttpResponse.json({ rows: [{ ...row, version: undefined }], total: 1 })),
+        http.put(`${base}/${userId}`, () => {
+          called = true;
+          return HttpResponse.json(row);
+        }),
+      );
+      renderWithClient();
+      await screen.findByText("Vận hành");
+      const dialog = await renameTo("Renamed User");
+      expect(await dialog.findByRole("alert")).toHaveTextContent("Chưa tải được dữ liệu mới nhất, vui lòng tải lại");
+      expect(called).toBe(false);
+    });
+
+    it("reloads the form with the latest user after a 1006 conflict, then saves with the new version", async () => {
+      const versions: unknown[] = [];
+      mswServer.use(
+        // Bản người khác vừa lưu: họ tên mới và version 5.
+        http.get(`${base}/${userId}`, () => HttpResponse.json({ ...row, fullName: "Tên người khác sửa", version: 5 })),
+        http.put(`${base}/${userId}`, async ({ request }) => {
+          versions.push((await request.json() as { version?: unknown }).version);
+          return versions.length === 1
+            ? HttpResponse.json({ message: "Dữ liệu đã được người khác thay đổi.", code: "CONCURRENT_MODIFICATION" }, { status: 409 })
+            : HttpResponse.json({ ...row, version: 6 });
+        }),
+      );
+      await renderReadyContainer();
+      await renameTo("Renamed User");
+      const dialog = await openDialog();
+      expect(await dialog.findByRole("alert")).toHaveTextContent("Dữ liệu đã được người khác cập nhật, đã tải lại bản mới");
+      expect(dialog.getByRole("textbox", { name: /Họ và tên/ })).toHaveValue("Tên người khác sửa");
+      await userEvent.click(dialog.getByRole("button", { name: "Lưu thay đổi" }));
+      await waitFor(() => expect(versions).toEqual([2, 5]));
+    });
   });
 
   it("offers a second add-user action in the empty result state", async () => {

@@ -69,7 +69,8 @@ describe("sub merchant detail route", () => {
     updateSubMerchant.mockResolvedValue({ success: false, error: { status: 409, code: "CONCURRENT_MODIFICATION", message: conflictMessage } });
     const conflict = await PUT(put({ ...values, version: 0 }), ctx);
     expect(conflict.status).toBe(409);
-    expect(await conflict.json()).toEqual({ message: conflictMessage });
+    // `code` được chuyển về trình duyệt để form nhận đúng xung đột QT-11 (1006), không đoán theo mọi 409.
+    expect(await conflict.json()).toEqual({ message: conflictMessage, code: "CONCURRENT_MODIFICATION" });
   });
 
   it("updates own detail with version (TB-7)", async () => {

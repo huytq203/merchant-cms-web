@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormModal } from '@/components/modal/FormModal';
+import { readLoadedVersion } from '@/lib/http/optimistic-lock';
 import type { BusinessCategoryOption } from '@/features/business-categories/utils';
 import { subMerchantFormSchema, type SubMerchantFormValues } from '../schemas';
 import type { SubMerchantDetail } from '../types';
@@ -53,8 +54,13 @@ export function SubMerchantFormModal({
     defaultValues: defaultFormValues,
     mode: 'onChange',
   });
+  // QT-11: version được chốt cùng lúc nạp nội dung vào form, nên luôn khớp với dữ liệu người dùng đang sửa (kể cả khi
+  // form được nạp lại sau xung đột 1006). Không đoán 0 khi thiếu: để undefined cho bước Lưu chặn lại.
+  const loadedVersion = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (open) form.reset(toFormValues(editTarget));
+    if (!open) return;
+    form.reset(toFormValues(editTarget));
+    loadedVersion.current = readLoadedVersion(editTarget?.version);
   }, [open, editTarget, form]);
   // Hồ sơ Master thường về sau khi form đã mở: chỉ điền ngành mặc định nếu người dùng chưa chọn gì.
   useEffect(() => {
@@ -69,7 +75,7 @@ export function SubMerchantFormModal({
       form.setError('contractStagingId', { type: 'required', message: CONTRACT_REQUIRED_MESSAGE });
       return;
     }
-    return onSubmit(toSubmitValues(values, editTarget ? (editTarget.version ?? 0) : undefined));
+    return onSubmit(toSubmitValues(values, editTarget ? loadedVersion.current : undefined));
   };
 
   return (

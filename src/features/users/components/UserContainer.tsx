@@ -25,7 +25,8 @@ interface Props {
 
 export function UserContainer({ filter, merchantIds, merchants, actorId, canApproveScope }: Props) {
   const dialogs = useUserDialogs();
-  const actions = useUserActions(dialogs.close);
+  // Sau xung đột QT-11 mở lại form sửa bằng bản mới nhất; gọi thẳng dialogs.openFor để giữ câu báo đã nạp lại.
+  const actions = useUserActions(dialogs.close, (user) => dialogs.openFor("edit", user));
   const navigation = useUserListNavigation(filter);
   const merchantId = filter.merchantId ?? merchantIds[0] ?? "";
   // Choices of the "Nhóm quyền" and "Phạm vi" filters. A failed load only empties the list: the filter still works for "Tất cả".

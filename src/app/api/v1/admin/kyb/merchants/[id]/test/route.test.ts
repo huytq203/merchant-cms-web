@@ -94,7 +94,7 @@ describe("KYB merchant routes", () => {
     updateMerchant.mockResolvedValue({ success: false, error: { status: 409, code: "CONCURRENT_MODIFICATION", message: conflictMessage } });
     const conflict = await PUT(put({ ...values, version: 2 }), context(merchantId));
     expect(conflict.status).toBe(409);
-    expect(await conflict.json()).toMatchObject({ message: conflictMessage });
+    expect(await conflict.json()).toEqual({ message: conflictMessage, code: "CONCURRENT_MODIFICATION" });
   });
 
   it("submits an owned merchant and keeps BE conflicts", async () => {

@@ -55,5 +55,10 @@ function messageHeaders(message?: string): HeadersInit | undefined {
 }
 
 export function serviceResponse<T>(result: { success: true; data: T; message?: string } | { success: false; error: { message: string; status: number; code: string } }, status = 200): NextResponse {
-  return result.success ? NextResponse.json(result.data, { status, headers: messageHeaders(result.message) }) : NextResponse.json({ message: merchantDomainErrorMessage(result.error) }, { status: toDomainHttpStatus(result.error) });
+  if (result.success) return NextResponse.json(result.data, { status, headers: messageHeaders(result.message) });
+  // Kèm `code` của BE để form nhận diện lỗi theo mã (vd. xung đột phiên bản QT-11 1006), không đoán theo HTTP status.
+  return NextResponse.json(
+    { message: merchantDomainErrorMessage(result.error), code: result.error.code },
+    { status: toDomainHttpStatus(result.error) },
+  );
 }

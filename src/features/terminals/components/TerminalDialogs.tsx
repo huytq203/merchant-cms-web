@@ -47,13 +47,13 @@ export function TerminalDialogs({ dialogs, actions, canManage }: Props) {
       />
       {(activeDialog === "create" || (isEditing && detail.data)) && (
         <TerminalFormModal
-          key={detail.data?.id ?? "create"}
+          key={`${detail.data?.id ?? "create"}:${actions.formRevision}`}
           open
           onOpenChange={onOpenChange}
           detail={isEditing ? detail.data : null}
-          onSubmit={(values) => actions.submitSave(isEditing && detail.data ? { ...values, version: detail.data.version ?? 0 } : values)}
+          onSubmit={actions.submitSave}
           isSubmitting={actions.save.isPending}
-          error={actions.save.error?.message}
+          error={actions.saveError}
         />
       )}
       <TerminalLockModal

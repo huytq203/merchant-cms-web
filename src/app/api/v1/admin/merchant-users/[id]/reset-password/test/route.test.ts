@@ -53,7 +53,7 @@ describe("reset password route", () => {
     resetUserPassword.mockResolvedValue({ success: false, error: { status: 503, code: "HTTP_503", message: "Chưa đặt lại được mật khẩu. Vui lòng thử lại." } });
     const response = await POST(request(), context);
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ message: "Chưa đặt lại được mật khẩu. Vui lòng thử lại." });
+    expect(await response.json()).toEqual({ message: "Chưa đặt lại được mật khẩu. Vui lòng thử lại.", code: "HTTP_503" });
   });
 
   it("denies a caller without the user-management permission", async () => {

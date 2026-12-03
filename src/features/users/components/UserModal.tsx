@@ -75,8 +75,11 @@ function UserFormModal({ onOpenChange, merchantId, merchantIds, merchants = [], 
   );
 }
 
-/** Form state lives only while the modal is open, so each opening starts from the chosen user. */
+/**
+ * Form state lives only while the modal is open, so each opening starts from the chosen user. The key also carries the
+ * QT-11 version: after a 1006 conflict the dialog is given the latest user and the form starts again from it.
+ */
 export function UserModal({ open, user, ...rest }: Props) {
   if (!open) return null;
-  return <UserFormModal key={user?.id ?? "create"} user={user} {...rest} />;
+  return <UserFormModal key={user ? `${user.id}:${user.version ?? ""}` : "create"} user={user} {...rest} />;
 }
