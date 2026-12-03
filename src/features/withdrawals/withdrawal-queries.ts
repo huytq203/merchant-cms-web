@@ -6,10 +6,14 @@ import { withdrawalPocketSchema, withdrawalStatusGroupSchema } from "./schemas/w
 import type {
   Withdrawal,
   WithdrawalBalance,
-  WithdrawalReceivingAccountResult,
+  WithdrawalCutoffPreview,
+  WithdrawalCutoffPreviewQuery,
   WithdrawalListFilter,
   WithdrawalListResult,
   WithdrawalPocket,
+  WithdrawalPreview,
+  WithdrawalPreviewQuery,
+  WithdrawalReceivingAccountResult,
 } from "./types/types";
 
 export const WITHDRAWALS_ENDPOINT = "/v1/admin/withdrawals";
@@ -95,5 +99,52 @@ export const withdrawalQueries = {
       query: { subMerchantId, ...(bankAccountId ? { bankAccountId } : {}), ...(pocket ? { pocket } : {}) },
     }),
     enabled: subMerchantId !== "" && ready,
+  }),
+  /**
+   * C1 + C2: xem trước 1 lệnh rút (`BY_AMOUNT` hoặc `BY_CUTOFF_DATE` 1 nguồn).
+   * Query key chứa đủ tham số để đổi số tiền, nguồn hoặc TK nhận đều tính lại phí F trước cấn trừ ký quỹ Q.
+   */
+  preview: (params: WithdrawalPreviewQuery, enabled = true) => queryOptions({
+    queryKey: [
+      "withdrawals",
+      "preview",
+      params.subMerchantId,
+      params.withdrawalMode ?? "",
+      params.pocket ?? "",
+      params.amount ?? 0,
+      params.cutoffDate ?? "",
+      params.bankAccountId ?? "",
+    ] as const,
+    queryFn: () => apiClient.get<WithdrawalPreview>(`${WITHDRAWALS_ENDPOINT}/preview`, {
+      query: {
+        subMerchantId: params.subMerchantId,
+        ...(params.withdrawalMode ? { withdrawalMode: params.withdrawalMode } : {}),
+        ...(params.cutoffDate ? { cutoffDate: params.cutoffDate } : {}),
+        ...(params.amount !== undefined ? { amount: String(params.amount) } : {}),
+        ...(params.pocket ? { pocket: params.pocket } : {}),
+        ...(params.bankAccountId ? { bankAccountId: params.bankAccountId } : {}),
+      },
+    }),
+    enabled: enabled && params.subMerchantId !== "",
+  }),
+  /**
+   * C1 (FR-MER-WITHDRAW-01/02): xem trước "Rút đến ngày" tách sẵn 0–2 lệnh theo nguồn (WALLET trước, OTHER sau).
+   */
+  cutoffPreview: (params: WithdrawalCutoffPreviewQuery, enabled = true) => queryOptions({
+    queryKey: [
+      "withdrawals",
+      "cutoff-preview",
+      params.subMerchantId,
+      params.cutoffDate ?? "",
+      params.bankAccountId ?? "",
+    ] as const,
+    queryFn: () => apiClient.get<WithdrawalCutoffPreview>(`${WITHDRAWALS_ENDPOINT}/cutoff-preview`, {
+      query: {
+        subMerchantId: params.subMerchantId,
+        ...(params.cutoffDate ? { cutoffDate: params.cutoffDate } : {}),
+        ...(params.bankAccountId ? { bankAccountId: params.bankAccountId } : {}),
+      },
+    }),
+    enabled: enabled && params.subMerchantId !== "",
   }),
 };

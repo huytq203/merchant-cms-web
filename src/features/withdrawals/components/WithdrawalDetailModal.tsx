@@ -23,11 +23,11 @@ function WithdrawalSections({ withdrawal }: { withdrawal: Withdrawal }) {
     <div className="space-y-4">
       <div className="space-y-1 rounded-xl bg-secondary p-4">
         <p className="font-mono text-2xl font-bold tabular-nums text-brand-ink">{formatAmount(withdrawal.amount)}</p>
-        {/* Sub request: setoff and fee are inside the amount. Old ADD_ON request: fee on top, so the wallet total is shown. */}
+        {/* Thứ tự C2 (FR-MER-WITHDRAW-07): phí F tính trên G trước, rồi cấn trừ ký quỹ Q, cuối cùng thực nhận B. */}
         <p className="text-sm text-muted-foreground">
+          Phí <b className="font-mono text-foreground">{money(fee)}</b> ·{" "}
           {setoff > 0 ? <>Cấn trừ ký quỹ <b className="font-mono text-foreground">{formatAmount(setoff)}</b> · </> : null}
-          Phí <b className="font-mono text-foreground">{money(fee)}</b> · Thực nhận{" "}
-          <b className="font-mono text-foreground">{money(net)}</b>
+          Thực nhận <b className="font-mono text-foreground">{money(net)}</b>
           {totalDebit !== null ? <> · Tổng trừ ví <b className="font-mono text-foreground">{formatAmount(totalDebit)}</b></> : null}
         </p>
       </div>

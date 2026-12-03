@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/http/api-client";
-import { describeWithdrawalError, readFieldErrors, withdrawalFailureKind } from "../withdrawal-errors";
+import {
+  describeWithdrawalError,
+  isHardWithdrawalBlockerError,
+  readFieldErrors,
+  withdrawalFailureKind,
+} from "../withdrawal-errors";
 
 describe("describeWithdrawalError", () => {
   it("keeps the BE message so an amount above the balance stays visible", () => {
@@ -136,5 +141,26 @@ describe("pocket refusals (GĐ6)", () => {
 
   it("a bare 503 stays the ledger not answering", () => {
     expect(withdrawalFailureKind(new ApiError(503, "x", "HTTP_503"))).toBe("ledgerUnavailable");
+  });
+});
+
+describe("C1 + C3 withdrawal error codes", () => {
+  it.each([
+    ["6470", "MERCHANT_WITHDRAWAL_MASTER_LOCKED", "masterLocked", "Merchant chính đang bị khóa nên không thể tạo lệnh rút tiền", true],
+    ["6471", "MERCHANT_WITHDRAWAL_SUB_LOCKED", "subLocked", "Điểm bán đang bị khóa nên không thể tạo lệnh rút tiền", true],
+    ["6472", "MERCHANT_WITHDRAWAL_SUB_TERMINATED", "subTerminated", "Điểm bán đã chấm dứt hoạt động nên không thể tạo lệnh rút tiền", true],
+    ["5902", "MERCHANT_TERMINATED_FOR_WRITE", "masterTerminated", "Merchant chính đã chấm dứt hoạt động nên không thể thao tác", true],
+    ["6473", "MERCHANT_WITHDRAWAL_AMOUNT_EXCEEDS_AVAILABLE", "amountExceedsAvailable", "Số tiền rút vượt quá số dư khả dụng của nguồn đã chọn", false],
+    ["6474", "MERCHANT_WITHDRAWAL_MODE_INVALID", "modeInvalid", "Hình thức rút tiền không hợp lệ", false],
+    ["6475", "MERCHANT_WITHDRAWAL_CUTOFF_NOTHING_ELIGIBLE", "cutoffNothingEligible", "Không có nguồn tiền nào đủ điều kiện rút đến ngày này", false],
+    ["6476", "MERCHANT_WITHDRAWAL_CUTOFF_AMOUNT_REQUIRED", "cutoffAmountRequired", "Vui lòng nhập số tiền cần rút", false],
+  ] as const)("nhận diện mã %s / %s và giữ nguyên câu tiếng Việt từ BE", (numeric, name, kind, message, hardBlocker) => {
+    const byNum = new ApiError(409, message, numeric);
+    const byName = new ApiError(409, message, name);
+    expect(withdrawalFailureKind(byNum)).toBe(kind);
+    expect(withdrawalFailureKind(byName)).toBe(kind);
+    expect(describeWithdrawalError(byNum)).toBe(message);
+    expect(describeWithdrawalError(byName)).toBe(message);
+    expect(isHardWithdrawalBlockerError(byNum)).toBe(hardBlocker);
   });
 });

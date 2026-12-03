@@ -17,20 +17,55 @@ export const AUTOMATIC_SETTLEMENT_BLOCKER =
   "Điểm bán đang rút tự động theo chu kỳ: hệ thống tự tạo lệnh rút, không cần tạo lệnh rút thủ công.";
 
 /**
- * Why the payout is zero, said on the review step next to the zero-net confirmation. When the escrow setoff takes the
- * whole amount, say so and what is still missing (it is set off on the next withdrawal); otherwise the fee took what
- * the setoff left.
+ * Giải thích lý do thực nhận = 0 theo thứ tự C2 (phí F trên G trước, sau đó cấn trừ ký quỹ Q = min(H, G − F)).
+ * Giữ câu giải thích rõ khi toàn bộ khoản rút dùng để bù ký quỹ hoặc khi gồm cả phí và cấn trừ.
  */
-export function zeroNetExplanation(statement: { readyAmount: number; setoff: number; escrowShortfallAfter?: number | null }): string {
+export function zeroNetExplanation(statement: {
+  readyAmount: number;
+  setoff: number;
+  fee?: number;
+  escrowShortfallAfter?: number | null;
+}): string {
+  const carried = statement.escrowShortfallAfter ?? 0;
   if (statement.setoff > 0 && statement.setoff >= statement.readyAmount) {
-    const carried = statement.escrowShortfallAfter ?? 0;
     return [
       `Toàn bộ ${formatAmount(statement.readyAmount)} dùng để bù ký quỹ.`,
       "Không có tiền chuyển về tài khoản.",
       carried > 0 ? `Ký quỹ còn thiếu ${formatAmount(carried)} sẽ được cấn ở lần rút sau.` : null,
     ].filter(Boolean).join(" ");
   }
-  return "Số tiền thực nhận bằng 0: toàn bộ khoản rút bị cấn trừ hoặc dùng để trả phí, bạn sẽ không nhận được tiền về tài khoản.";
+  if (statement.setoff > 0 && (statement.fee ?? 0) > 0) {
+    return [
+      `Số tiền thực nhận bằng 0: toàn bộ ${formatAmount(statement.readyAmount)} được dùng để trả phí rút (${formatAmount(statement.fee ?? 0)}) và cấn trừ ký quỹ (${formatAmount(statement.setoff)}).`,
+      "Bạn sẽ không nhận được tiền về tài khoản.",
+      carried > 0 ? `Ký quỹ còn thiếu ${formatAmount(carried)} sẽ được cấn ở lần rút sau.` : null,
+    ].filter(Boolean).join(" ");
+  }
+  return "Số tiền thực nhận bằng 0: toàn bộ khoản rút bị trừ phí hoặc cấn trừ ký quỹ, bạn sẽ không nhận được tiền về tài khoản.";
+}
+
+/**
+ * C1: kiểm tra nhanh số tiền người dùng nhập ở chế độ "Rút theo số tiền" trước khi gọi `/preview`.
+ * BE vẫn là nguồn quyết định cuối cùng (trả 6473 nếu vượt khả dụng tại thời điểm tạo).
+ */
+export function parseCustomWithdrawalAmount(raw: string): number | null {
+  const digits = raw.replace(/[.,\s]/g, "").trim();
+  if (!/^\d+$/.test(digits)) return null;
+  const parsed = Number(digits);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) return null;
+  return parsed;
+}
+
+/** Thông báo lỗi tiếng Việt cho ô nhập số tiền ở chế độ "Rút theo số tiền"; null khi hợp lệ. */
+export function customAmountError(raw: string, availableAmount: number): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return "Vui lòng nhập số tiền cần rút";
+  const parsed = parseCustomWithdrawalAmount(trimmed);
+  if (parsed === null) return "Số tiền phải là số nguyên lớn hơn 0";
+  if (availableAmount > 0 && parsed > availableAmount) {
+    return `Số tiền rút vượt quá số dư khả dụng ${formatAmount(availableAmount)} của nguồn đã chọn`;
+  }
+  return null;
 }
 
 /**

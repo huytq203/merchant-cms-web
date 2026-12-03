@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   withdrawalBalanceSchema,
+  withdrawalBatchCreateResponseSchema,
   withdrawalCreateBodySchema,
+  withdrawalCutoffCreateBodySchema,
+  withdrawalCutoffOtpBodySchema,
+  withdrawalCutoffPreviewSchema,
   withdrawalFormSchema,
-  withdrawalPocketSchema,
+  withdrawalModeSchema,
   withdrawalOtpChallengeBodySchema,
+  withdrawalPocketSchema,
+  withdrawalPreviewSchema,
   withdrawalResponseSchema,
   withdrawalStatusGroupSchema,
   withdrawalStatusSchema,
@@ -240,5 +246,93 @@ describe("withdrawal pockets (GĐ6)", () => {
     expect(withdrawalOtpChallengeBodySchema.parse({ subMerchantId, amount: 5, pocket: "WALLET" }).pocket).toBe("WALLET");
     expect(withdrawalOtpChallengeBodySchema.safeParse({ subMerchantId, amount: 5, pocket: "X" }).success).toBe(false);
     expect(withdrawalPocketSchema.options).toEqual(["WALLET", "OTHER"]);
+  });
+});
+
+describe("C1 + C2 withdrawal schemas", () => {
+  const subMerchantId = "11111111-1111-4111-8111-111111111111";
+  const otp = { otpSessionId: "s-1", otp: "123456" };
+  const previewRaw = {
+    cutoffDate: "2026-12-03",
+    lineCount: 2,
+    orderAmount: 2_000_000,
+    setoff: 500_000,
+    fee: 5_500,
+    netReceived: 1_494_500,
+    shortfallAfter: 0,
+    setoffEnabled: true,
+    zeroNet: false,
+    pocket: "WALLET",
+    withdrawCap: 2_500_000,
+    fundsAmount: 0,
+    fundCount: 0,
+    withdrawalMode: "BY_AMOUNT",
+    grossAmount: 2_000_000,
+    feeAmount: 5_500,
+    escrowSetoffAmount: 500_000,
+    netPayoutAmount: 1_494_500,
+    requiresZeroPayoutConfirmation: false,
+    availableAmount: 2_500_000,
+  };
+
+  it("parse kết quả preview 1 lệnh (C1 + C2) và hỗ trợ fallback khi BE thiếu trường alias", () => {
+    const parsed = withdrawalPreviewSchema.parse(previewRaw);
+    expect(parsed).toMatchObject({
+      withdrawalMode: "BY_AMOUNT",
+      grossAmount: 2_000_000,
+      feeAmount: 5_500,
+      escrowSetoffAmount: 500_000,
+      netPayoutAmount: 1_494_500,
+      requiresZeroPayoutConfirmation: false,
+      availableAmount: 2_500_000,
+    });
+    const minimal = withdrawalPreviewSchema.parse({
+      lineCount: 1,
+      orderAmount: 100_000,
+      setoff: 94_500,
+      fee: 5_500,
+      netReceived: 0,
+      zeroNet: true,
+    });
+    expect(minimal).toMatchObject({
+      grossAmount: 100_000,
+      feeAmount: 5_500,
+      escrowSetoffAmount: 94_500,
+      netPayoutAmount: 0,
+      requiresZeroPayoutConfirmation: true,
+    });
+  });
+
+  it("parse kết quả cutoff-preview kèm orders và skippedPockets", () => {
+    const parsed = withdrawalCutoffPreviewSchema.parse({
+      merchantId,
+      subMerchantId,
+      cutoffDate: "2026-12-03",
+      totalOrderCount: 1,
+      totalGrossAmount: 2_000_000,
+      anyRequiresZeroPayoutConfirmation: false,
+      orders: [previewRaw],
+      skippedPockets: [{ pocket: "OTHER", pocketLabel: "Số dư thu-chi hộ khác", reasonCode: "NOTHING_READY", reasonMessage: "Không có khoản sẵn sàng" }],
+    });
+    expect(parsed.orders).toHaveLength(1);
+    expect(parsed.skippedPockets[0]?.reasonMessage).toBe("Không có khoản sẵn sàng");
+  });
+
+  it("validate cutoff-otp và by-cutoff-date body yêu cầu ít nhất một nguồn > 0 và idempotencyKey <= 90", () => {
+    expect(withdrawalModeSchema.options).toEqual(["BY_CUTOFF_DATE", "BY_AMOUNT"]);
+    expect(withdrawalCutoffOtpBodySchema.safeParse({ subMerchantId, walletAmount: 100_000 }).success).toBe(true);
+    expect(withdrawalCutoffOtpBodySchema.safeParse({ subMerchantId, walletAmount: 0, otherAmount: 0 }).success).toBe(false);
+    expect(withdrawalCutoffCreateBodySchema.safeParse({ subMerchantId, otherAmount: 500_000, idempotencyKey: "k1", otp }).success).toBe(true);
+    expect(withdrawalCutoffCreateBodySchema.safeParse({ subMerchantId, otherAmount: 500_000, idempotencyKey: "k".repeat(91), otp }).success).toBe(false);
+  });
+
+  it("parse batch response và các trường C2 mới trên MerchantWithdrawalPortalResponse", () => {
+    const parsed = withdrawalBatchCreateResponseSchema.parse({
+      cutoffDate: "2026-12-03",
+      orderCount: 1,
+      totalGrossAmount: 5_000_000,
+      orders: [{ ...response, feeBaseAmount: 5_000_000, grossAmount: 5_000_000, feeAmount: 5_500, escrowSetoffAmount: 0, netPayoutAmount: 4_994_500, zeroNetConfirmed: false, withdrawalMode: "BY_CUTOFF_DATE" }],
+    });
+    expect(parsed.orders[0]).toMatchObject({ feeBaseAmount: 5_000_000, withdrawalMode: "BY_CUTOFF_DATE", netPayoutAmount: 4_994_500 });
   });
 });

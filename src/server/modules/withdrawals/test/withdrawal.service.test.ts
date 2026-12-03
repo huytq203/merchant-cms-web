@@ -2,7 +2,15 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mswServer } from "@/test/msw";
 import {
-  createWithdrawal, getWithdrawal, getWithdrawalBalance, listWithdrawals, requestWithdrawalOtp,
+  createWithdrawal,
+  createWithdrawalsByCutoffDate,
+  getWithdrawal,
+  getWithdrawalBalance,
+  getWithdrawalCutoffPreview,
+  getWithdrawalPreview,
+  listWithdrawals,
+  requestWithdrawalCutoffOtp,
+  requestWithdrawalOtp,
 } from "../withdrawal.service";
 
 const base = "https://merchant.test";
@@ -260,5 +268,178 @@ describe("withdrawal service pockets (GĐ6)", () => {
     expect(query!.get("pocket")).toBe("WALLET");
     await listWithdrawals({ page: 1, pageSize: 10 });
     expect(query!.has("pocket")).toBe(false);
+  });
+});
+
+// C1 + C2: preview 1 lệnh, cutoff-preview tách 0–2 nguồn, cutoff-otp-challenge và by-cutoff-date.
+describe("withdrawal service C1/C2 endpoints", () => {
+  const subMerchantId = "11111111-1111-4111-8111-111111111111";
+  const bankAccountId = "44444444-4444-4444-8444-444444444444";
+  const previewDto = {
+    cutoffDate: "2026-12-03",
+    lineCount: 2,
+    orderAmount: 1_000_000,
+    setoff: 200_000,
+    fee: 5_500,
+    netReceived: 794_500,
+    shortfallAfter: 0,
+    setoffEnabled: true,
+    zeroNet: false,
+    pocket: "WALLET",
+    withdrawCap: 3_000_000,
+    fundsAmount: 0,
+    fundCount: 0,
+    withdrawalMode: "BY_AMOUNT",
+    grossAmount: 1_000_000,
+    feeAmount: 5_500,
+    escrowSetoffAmount: 200_000,
+    netPayoutAmount: 794_500,
+    requiresZeroPayoutConfirmation: false,
+    availableAmount: 3_000_000,
+  };
+
+  it("getWithdrawalPreview chuyển tiếp đúng query params và parse đầy đủ trường C2", async () => {
+    let query: URLSearchParams | undefined;
+    mswServer.use(http.get(`${path}/preview`, ({ request }) => {
+      query = new URL(request.url).searchParams;
+      return HttpResponse.json(envelope(previewDto));
+    }));
+    const result = await getWithdrawalPreview({
+      subMerchantId,
+      withdrawalMode: "BY_AMOUNT",
+      amount: 1_000_000,
+      pocket: "WALLET",
+      bankAccountId,
+    });
+    expect(Object.fromEntries(query!)).toEqual({
+      subMerchantId,
+      withdrawalMode: "BY_AMOUNT",
+      amount: "1000000",
+      pocket: "WALLET",
+      bankAccountId,
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        grossAmount: 1_000_000,
+        feeAmount: 5_500,
+        escrowSetoffAmount: 200_000,
+        netPayoutAmount: 794_500,
+        requiresZeroPayoutConfirmation: false,
+        availableAmount: 3_000_000,
+      },
+    });
+  });
+
+  it("getWithdrawalCutoffPreview parse danh sách lệnh tách nguồn kèm skippedPockets", async () => {
+    let query: URLSearchParams | undefined;
+    mswServer.use(http.get(`${path}/cutoff-preview`, ({ request }) => {
+      query = new URL(request.url).searchParams;
+      return HttpResponse.json(envelope({
+        merchantId,
+        subMerchantId,
+        cutoffDate: "2026-12-03",
+        totalOrderCount: 1,
+        totalGrossAmount: 1_000_000,
+        anyRequiresZeroPayoutConfirmation: true,
+        orders: [{ ...previewDto, withdrawalMode: "BY_CUTOFF_DATE", netReceived: 0, netPayoutAmount: 0, zeroNet: true, requiresZeroPayoutConfirmation: true }],
+        skippedPockets: [{ pocket: "OTHER", pocketLabel: "Số dư thu-chi hộ khác", reasonCode: "NOTHING_READY", reasonMessage: "Không có khoản sẵn sàng rút" }],
+      }));
+    }));
+    const result = await getWithdrawalCutoffPreview({ subMerchantId, cutoffDate: "2026-12-03", bankAccountId });
+    expect(Object.fromEntries(query!)).toEqual({ subMerchantId, cutoffDate: "2026-12-03", bankAccountId });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        totalOrderCount: 1,
+        anyRequiresZeroPayoutConfirmation: true,
+        skippedPockets: [{ pocket: "OTHER", reasonMessage: "Không có khoản sẵn sàng rút" }],
+      },
+    });
+  });
+
+  it("requestWithdrawalCutoffOtp gửi đúng body lên /cutoff-otp-challenge", async () => {
+    let body: unknown;
+    mswServer.use(http.post(`${path}/cutoff-otp-challenge`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json(envelope({ otpSessionId: "s-cut", maskedRecipient: "a***@b.vn", expiresInSeconds: 300, canResendAfterSeconds: 60 }));
+    }));
+    const result = await requestWithdrawalCutoffOtp({
+      subMerchantId,
+      bankAccountId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+    });
+    expect(result).toMatchObject({ success: true, data: { otpSessionId: "s-cut" } });
+    expect(body).toEqual({
+      subMerchantId,
+      bankAccountId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+    });
+  });
+
+  it("createWithdrawalsByCutoffDate gửi sensitiveOtp + confirmZeroNet lên /by-cutoff-date và parse batch 2 lệnh", async () => {
+    let body: unknown;
+    mswServer.use(http.post(`${path}/by-cutoff-date`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json(envelope({
+        cutoffDate: "2026-12-03",
+        orderCount: 2,
+        totalGrossAmount: 3_500_000,
+        orders: [
+          { ...record, pocket: "WALLET", pocketLabel: "Yêu cầu chi tiền", amount: 2_000_000, feeBaseAmount: 2_000_000, withdrawalMode: "BY_CUTOFF_DATE" },
+          { ...record, id: "77777777-7777-4777-8777-777777777777", pocket: "OTHER", pocketLabel: "Lệnh rút", amount: 1_500_000, withdrawalMode: "BY_CUTOFF_DATE" },
+        ],
+      }), { status: 201 });
+    }));
+    const result = await createWithdrawalsByCutoffDate({
+      subMerchantId,
+      bankAccountId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+      reason: "Rút cuối ngày",
+      idempotencyKey: "cutoff-k1",
+      confirmZeroNet: true,
+      otp: { otpSessionId: "s-cut", otp: "654321" },
+    });
+    expect(body).toEqual({
+      subMerchantId,
+      bankAccountId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+      reason: "Rút cuối ngày",
+      idempotencyKey: "cutoff-k1",
+      confirmZeroNet: true,
+      sensitiveOtp: { otpSessionId: "s-cut", otp: "654321" },
+    });
+    expect(result).toMatchObject({ success: true, data: { orderCount: 2, totalGrossAmount: 3_500_000 } });
+    if (result.success) {
+      expect(result.data.orders).toHaveLength(2);
+      expect(result.data.orders[0]?.feeBaseAmount).toBe(2_000_000);
+    }
+  });
+
+  it("createWithdrawal chuyển tiếp withdrawalMode=BY_AMOUNT khi rút theo số tiền", async () => {
+    let body: unknown;
+    mswServer.use(http.post(path, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json(envelope({ ...record, withdrawalMode: "BY_AMOUNT", feeBaseAmount: 1_000_000 }));
+    }));
+    const result = await createWithdrawal({
+      subMerchantId,
+      bankAccountId,
+      pocket: "WALLET",
+      withdrawalMode: "BY_AMOUNT",
+      amount: 1_000_000,
+      idempotencyKey: "k-amt",
+      otp: { otpSessionId: "s", otp: "123456" },
+    });
+    expect(body).toMatchObject({ withdrawalMode: "BY_AMOUNT", pocket: "WALLET", amount: 1_000_000 });
+    expect(result).toMatchObject({ success: true, data: { withdrawalMode: "BY_AMOUNT", feeBaseAmount: 1_000_000 } });
   });
 });

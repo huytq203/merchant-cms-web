@@ -1,14 +1,48 @@
 import type { BankAccountStatus } from "@/features/bank-accounts/types";
 import type {
   PocketWithdrawalView,
+  SkippedPocket,
   Withdrawal,
   WithdrawalBalance,
+  WithdrawalBatchCreateResult,
+  WithdrawalCutoffPreview,
+  WithdrawalMode,
   WithdrawalPocket,
+  WithdrawalPreview,
   WithdrawalStatus,
   WithdrawalStatusGroup,
 } from "../schemas/withdrawal.schema";
 
-export type { PocketWithdrawalView, Withdrawal, WithdrawalBalance, WithdrawalPocket, WithdrawalStatus, WithdrawalStatusGroup };
+export type {
+  PocketWithdrawalView,
+  SkippedPocket,
+  Withdrawal,
+  WithdrawalBalance,
+  WithdrawalBatchCreateResult,
+  WithdrawalCutoffPreview,
+  WithdrawalMode,
+  WithdrawalPocket,
+  WithdrawalPreview,
+  WithdrawalStatus,
+  WithdrawalStatusGroup,
+};
+
+/** Tham số truy vấn xem trước 1 lệnh rút (`GET /preview`). */
+export interface WithdrawalPreviewQuery {
+  subMerchantId: string;
+  withdrawalMode?: WithdrawalMode;
+  cutoffDate?: string;
+  amount?: number;
+  pocket?: WithdrawalPocket;
+  bankAccountId?: string;
+}
+
+/** Tham số truy vấn xem trước "Rút đến ngày" tách nguồn (`GET /cutoff-preview`). */
+export interface WithdrawalCutoffPreviewQuery {
+  subMerchantId: string;
+  cutoffDate?: string;
+  bankAccountId?: string;
+}
 
 export interface WithdrawalListFilter {
   page: number;

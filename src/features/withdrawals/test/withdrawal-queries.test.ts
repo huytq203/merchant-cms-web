@@ -68,3 +68,22 @@ describe("withdrawal pockets (GĐ6)", () => {
     expect(withdrawalQueries.list(filter).queryKey).not.toEqual(withdrawalQueries.list({ page: 1, pageSize: 10 }).queryKey);
   });
 });
+
+describe("C1 preview & cutoffPreview query options", () => {
+  it("tách query key theo số tiền, nguồn, hình thức và chỉ bật khi có Sub", () => {
+    const q1 = withdrawalQueries.preview({ subMerchantId: "a", withdrawalMode: "BY_AMOUNT", pocket: "WALLET", amount: 500_000 });
+    const q2 = withdrawalQueries.preview({ subMerchantId: "a", withdrawalMode: "BY_AMOUNT", pocket: "WALLET", amount: 800_000 });
+    expect(q1.queryKey).not.toEqual(q2.queryKey);
+    expect(q1.enabled).toBe(true);
+    expect(withdrawalQueries.preview({ subMerchantId: "" }).enabled).toBe(false);
+    expect(withdrawalQueries.preview({ subMerchantId: "a" }, false).enabled).toBe(false);
+  });
+
+  it("tách query key cutoffPreview theo Sub, ngày chốt và TK nhận", () => {
+    const c1 = withdrawalQueries.cutoffPreview({ subMerchantId: "a", cutoffDate: "2026-12-03" });
+    const c2 = withdrawalQueries.cutoffPreview({ subMerchantId: "a", cutoffDate: "2026-12-02" });
+    expect(c1.queryKey).not.toEqual(c2.queryKey);
+    expect(c1.enabled).toBe(true);
+    expect(withdrawalQueries.cutoffPreview({ subMerchantId: "" }).enabled).toBe(false);
+  });
+});

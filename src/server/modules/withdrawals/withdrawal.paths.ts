@@ -10,4 +10,9 @@ export const withdrawalPaths = {
   create: MERCHANT,
   balance: `${MERCHANT}/balance`,
   otpChallenge: `${MERCHANT}/otp-challenge`,
+  // C1 + C2: xem trước 1 lệnh, xem trước rút đến ngày tách 0-2 nguồn, OTP và tạo atomic 1-2 lệnh.
+  preview: `${MERCHANT}/preview`,
+  cutoffPreview: `${MERCHANT}/cutoff-preview`,
+  cutoffOtpChallenge: `${MERCHANT}/cutoff-otp-challenge`,
+  createByCutoffDate: `${MERCHANT}/by-cutoff-date`,
 } as const;

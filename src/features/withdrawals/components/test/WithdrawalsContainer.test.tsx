@@ -36,6 +36,13 @@ const makeWithdrawal = (overrides: Partial<Withdrawal> = {}): Withdrawal => ({
   requestType: "MANUAL",
   amount: 5_000_000,
   fee: 5_500,
+  feeBaseAmount: 5_000_000,
+  grossAmount: 5_000_000,
+  feeAmount: 5_500,
+  escrowSetoffAmount: 0,
+  netPayoutAmount: 4_994_500,
+  zeroNetConfirmed: false,
+  withdrawalMode: null,
   currency: "VND",
   bankCode: "VCB",
   bankAccountMasked: "xxxx1789",
@@ -948,5 +955,248 @@ describe("withdrawal pockets (GĐ6)", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Nguồn tiền")).toBeInTheDocument();
     expect(within(dialog).getByText("Số dư thu-chi hộ khác")).toBeInTheDocument();
+  });
+});
+
+// C1 + C2 + C3: Rút theo số tiền (custom amount), Rút đến ngày tách 1–2 lệnh/1 OTP, thứ tự phí trước ký quỹ, Master/Sub khóa.
+describe("C1 + C2 + C3 withdrawal portal flows", () => {
+  const makePreview = (overrides: Record<string, unknown> = {}) => ({
+    cutoffDate: "2026-12-03",
+    lineCount: 2,
+    orderAmount: 1_000_000,
+    setoff: 200_000,
+    fee: 5_500,
+    netReceived: 794_500,
+    shortfallAfter: 0,
+    setoffEnabled: true,
+    zeroNet: false,
+    pocket: "WALLET",
+    withdrawCap: 3_000_000,
+    fundsAmount: 0,
+    fundCount: 0,
+    withdrawalMode: "BY_AMOUNT",
+    grossAmount: 1_000_000,
+    feeAmount: 5_500,
+    escrowSetoffAmount: 200_000,
+    netPayoutAmount: 794_500,
+    requiresZeroPayoutConfirmation: false,
+    availableAmount: 3_000_000,
+    ...overrides,
+  });
+
+  it("C1 BY_AMOUNT: nhập số tiền tùy chỉnh gọi /preview theo thứ tự C2, rồi gửi withdrawalMode=BY_AMOUNT", async () => {
+    pocketBalanceReturns();
+    const previewQueries: Record<string, string>[] = [];
+    const createBodies: unknown[] = [];
+    mswServer.use(
+      http.get(`${base}/preview`, ({ request }) => {
+        previewQueries.push(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json(makePreview());
+      }),
+      http.post(base, async ({ request }) => {
+        createBodies.push(await request.json());
+        return HttpResponse.json(
+          makeWithdrawal({ amount: 1_000_000, fee: 5_500, setoffAmount: 200_000, netReceived: 794_500, pocket: "WALLET", withdrawalMode: "BY_AMOUNT" }),
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderContainer();
+    const dialog = await openCreateModal();
+    await pickSub(dialog);
+    await userEvent.click(await within(dialog).findByRole("radio", { name: /Số dư thu hộ ví/ }));
+    const amountInput = await within(dialog).findByRole("textbox", { name: /Số tiền muốn rút/ });
+    await userEvent.clear(amountInput);
+    await userEvent.type(amountInput, "1000000");
+
+    const panel = await within(dialog).findByRole("region", { name: "Số tiền sẵn sàng rút" });
+    await within(panel).findByText("794.500 vnđ");
+    expect(previewQueries.at(-1)).toMatchObject({
+      subMerchantId,
+      withdrawalMode: "BY_AMOUNT",
+      amount: "1000000",
+      pocket: "WALLET",
+    });
+
+    // Kiểm tra thứ tự C2 trong panel: Phí rút tạm tính đứng trước Cấn trừ ký quỹ.
+    const labels = Array.from(panel.querySelectorAll("dt")).map((el) => el.textContent);
+    expect(labels.indexOf("Phí rút tạm tính")).toBeLessThan(labels.indexOf("Cấn trừ ký quỹ"));
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tiếp tục" }));
+    expect(await within(dialog).findByText(/sau phí rút 5\.500 vnđ và cấn trừ ký quỹ 200\.000 vnđ/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tiếp tục" }));
+    await within(dialog).findByRole("textbox", { name: "Digit 1 of 6" });
+    await sendWithCode(dialog);
+    await screen.findByRole("heading", { name: "Đã gửi yêu cầu rút tiền" });
+    expect(createBodies[0]).toMatchObject({
+      subMerchantId,
+      pocket: "WALLET",
+      withdrawalMode: "BY_AMOUNT",
+      amount: 1_000_000,
+    });
+  });
+
+  it("C1 BY_AMOUNT: chặn nhập số tiền vượt quá khả dụng nguồn và hiện lỗi 6473 từ BE", async () => {
+    pocketBalanceReturns();
+    mswServer.use(http.get(`${base}/preview`, () => HttpResponse.json(makePreview())));
+    renderContainer();
+    const dialog = await openCreateModal();
+    await pickSub(dialog);
+    await userEvent.click(await within(dialog).findByRole("radio", { name: /Số dư thu hộ ví/ }));
+    const amountInput = await within(dialog).findByRole("textbox", { name: /Số tiền muốn rút/ });
+    await userEvent.clear(amountInput);
+    await userEvent.type(amountInput, "5000000");
+    expect(await within(dialog).findByText(/vượt quá số dư khả dụng 3\.000\.000 vnđ/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Tiếp tục" })).toBeDisabled();
+  });
+
+  it("C1 BY_CUTOFF_DATE: xem trước tách 2 lệnh + skippedPockets, xác thực 1 OTP tạo đồng thời 2 lệnh", async () => {
+    pocketBalanceReturns();
+    const otpBodies: unknown[] = [];
+    const batchBodies: unknown[] = [];
+    mswServer.use(
+      http.get(`${base}/cutoff-preview`, () =>
+        HttpResponse.json({
+          merchantId,
+          subMerchantId,
+          cutoffDate: "2026-12-03",
+          totalOrderCount: 2,
+          totalGrossAmount: 3_500_000,
+          anyRequiresZeroPayoutConfirmation: false,
+          orders: [
+            makePreview({ pocket: "WALLET", withdrawalMode: "BY_CUTOFF_DATE", grossAmount: 2_000_000, feeAmount: 5_500, escrowSetoffAmount: 500_000, netPayoutAmount: 1_494_500 }),
+            makePreview({ pocket: "OTHER", withdrawalMode: "BY_CUTOFF_DATE", grossAmount: 1_500_000, feeAmount: 5_500, escrowSetoffAmount: 0, netPayoutAmount: 1_494_500 }),
+          ],
+          skippedPockets: [],
+        }),
+      ),
+      http.post(`${base}/cutoff-otp-challenge`, async ({ request }) => {
+        otpBodies.push(await request.json());
+        return HttpResponse.json(challenge);
+      }),
+      http.post(`${base}/by-cutoff-date`, async ({ request }) => {
+        batchBodies.push(await request.json());
+        return HttpResponse.json(
+          {
+            cutoffDate: "2026-12-03",
+            orderCount: 2,
+            totalGrossAmount: 3_500_000,
+            orders: [
+              makeWithdrawal({ id: "aaaaaaa1-1111-4111-8111-111111111111", transactionCode: "WD-W1", pocket: "WALLET", pocketLabel: "Yêu cầu chi tiền", amount: 2_000_000 }),
+              makeWithdrawal({ id: "aaaaaaa2-2222-4222-8222-222222222222", transactionCode: "WD-O1", pocket: "OTHER", pocketLabel: "Lệnh rút", amount: 1_500_000 }),
+            ],
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderContainer();
+    const dialog = await openCreateModal();
+    await pickSub(dialog);
+    await userEvent.click(await within(dialog).findByRole("tab", { name: "Rút đến ngày" }));
+
+    expect(await within(dialog).findByText("Yêu cầu chi tiền")).toBeInTheDocument();
+    expect(within(dialog).getByText("Lệnh rút")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Tổng rút 3\.500\.000 vnđ/)).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tiếp tục" }));
+    expect(await within(dialog).findByText(/xác thực bằng 1 mã OTP/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tiếp tục" }));
+    await within(dialog).findByRole("textbox", { name: "Digit 1 of 6" });
+    await sendWithCode(dialog);
+
+    expect(await screen.findByRole("heading", { name: "Đã gửi 2 yêu cầu rút tiền" })).toBeInTheDocument();
+    expect(within(dialog).getByText("WD-W1")).toBeInTheDocument();
+    expect(within(dialog).getByText("WD-O1")).toBeInTheDocument();
+    expect(otpBodies).toEqual([{
+      subMerchantId,
+      bankAccountId: bankOption.id,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+    }]);
+    expect(batchBodies[0]).toMatchObject({
+      subMerchantId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+      otp: { otpSessionId: "session-1", otp: "123456" },
+    });
+  });
+
+  it("C1 + C2 BY_CUTOFF_DATE: hiện skippedPockets và bắt tick xác nhận riêng khi có lệnh thực nhận bằng 0", async () => {
+    pocketBalanceReturns();
+    const batchBodies: unknown[] = [];
+    mswServer.use(
+      http.get(`${base}/cutoff-preview`, () =>
+        HttpResponse.json({
+          merchantId,
+          subMerchantId,
+          cutoffDate: "2026-12-03",
+          totalOrderCount: 1,
+          totalGrossAmount: 500_000,
+          anyRequiresZeroPayoutConfirmation: true,
+          orders: [
+            makePreview({
+              pocket: "WALLET",
+              withdrawalMode: "BY_CUTOFF_DATE",
+              grossAmount: 500_000,
+              feeAmount: 5_500,
+              escrowSetoffAmount: 494_500,
+              netPayoutAmount: 0,
+              zeroNet: true,
+              requiresZeroPayoutConfirmation: true,
+            }),
+          ],
+          skippedPockets: [
+            { pocket: "OTHER", pocketLabel: "Số dư thu-chi hộ khác", reasonCode: "NOTHING_READY", reasonMessage: "Không có khoản sẵn sàng đến ngày chốt" },
+          ],
+        }),
+      ),
+      http.post(`${base}/cutoff-otp-challenge`, () => HttpResponse.json(challenge)),
+      http.post(`${base}/by-cutoff-date`, async ({ request }) => {
+        batchBodies.push(await request.json());
+        return HttpResponse.json(
+          { cutoffDate: "2026-12-03", orderCount: 1, totalGrossAmount: 500_000, orders: [makeWithdrawal({ amount: 500_000, netReceived: 0 })] },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderContainer();
+    const dialog = await openCreateModal();
+    await pickSub(dialog);
+    await userEvent.click(await within(dialog).findByRole("tab", { name: "Rút đến ngày" }));
+
+    expect(await within(dialog).findByText(/Không có khoản sẵn sàng đến ngày chốt/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Thực nhận bằng 0")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tiếp tục" }));
+
+    const next = within(dialog).getByRole("button", { name: "Tiếp tục" });
+    expect(next).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Tôi hiểu/ }));
+    expect(next).toBeEnabled();
+    await userEvent.click(next);
+    await within(dialog).findByRole("textbox", { name: "Digit 1 of 6" });
+    await sendWithCode(dialog);
+    await screen.findByRole("heading", { name: "Đã gửi yêu cầu rút tiền" });
+    expect(batchBodies[0]).toMatchObject({ confirmZeroNet: true, walletAmount: 500_000 });
+  });
+
+  it.each([
+    ["6470", "Merchant chính đang bị khóa nên không thể tạo lệnh rút tiền"],
+    ["6471", "Điểm bán đang bị khóa nên không thể tạo lệnh rút tiền"],
+    ["6472", "Điểm bán đã chấm dứt hoạt động nên không thể tạo lệnh rút tiền"],
+    ["5902", "Merchant chính đã chấm dứt hoạt động nên không thể tạo lệnh rút tiền"],
+  ])("C3: hiện nguyên văn câu tiếng Việt từ BE cho mã %s, không có nút Thử lại và chặn đi tiếp", async (code, message) => {
+    mswServer.use(http.get(`${base}/balance`, () => codeError(code, message)));
+    renderContainer();
+    const dialog = await openCreateModal();
+    await pickSub(dialog);
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Thử lại" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Tiếp tục" })).toBeDisabled();
   });
 });

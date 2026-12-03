@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withdrawalBlocker } from "../withdrawal-limits";
+import { customAmountError, parseCustomWithdrawalAmount, withdrawalBlocker, zeroNetExplanation } from "../withdrawal-limits";
 
 const balance = {
   readyAmount: 5_000_000,
@@ -46,5 +46,24 @@ describe("withdrawalBlocker", () => {
     expect(withdrawalBlocker({ ...balance, readyAmount: 5_000 })).toMatch(/tối thiểu/);
     expect(withdrawalBlocker({ ...balance, maximumAmount: 1_000_000 })).toMatch(/tối đa mỗi lần/);
     expect(withdrawalBlocker({ ...balance, dailyLimitRemaining: 1_000_000 })).toMatch(/hạn mức rút còn lại/);
+  });
+});
+
+describe("C1 + C2 amount validation & zero-net explanation", () => {
+  it("parse và kiểm tra số tiền rút tùy chỉnh không vượt quá khả dụng của nguồn", () => {
+    expect(parseCustomWithdrawalAmount("1.500.000")).toBe(1_500_000);
+    expect(parseCustomWithdrawalAmount("0")).toBeNull();
+    expect(parseCustomWithdrawalAmount("abc")).toBeNull();
+    expect(customAmountError("", 1_000_000)).toMatch(/nhập số tiền/);
+    expect(customAmountError("0", 1_000_000)).toMatch(/lớn hơn 0/);
+    expect(customAmountError("1500000", 1_000_000)).toMatch(/vượt quá số dư khả dụng/);
+    expect(customAmountError("800000", 1_000_000)).toBeNull();
+  });
+
+  it("giải thích thực nhận bằng 0 theo thứ tự C2 (phí trước, cấn trừ ký quỹ sau)", () => {
+    const text = zeroNetExplanation({ readyAmount: 100_000, fee: 5_500, setoff: 94_500, escrowShortfallAfter: 50_000 });
+    expect(text).toContain("trả phí rút (5.500 vnđ)");
+    expect(text).toContain("cấn trừ ký quỹ (94.500 vnđ)");
+    expect(text).toContain("50.000 vnđ");
   });
 });

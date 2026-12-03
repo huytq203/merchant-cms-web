@@ -1,103 +1,162 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SensitiveOtpChallenge } from "@/lib/schemas/sensitive-otp";
-import { withdrawalFormSchema, type PocketWithdrawalView, type WithdrawalPocket } from "../schemas/withdrawal.schema";
+import type {
+  PocketWithdrawalView,
+  Withdrawal,
+  WithdrawalCutoffPreview,
+  WithdrawalMode,
+  WithdrawalPocket,
+} from "../schemas/withdrawal.schema";
 import { describeWithdrawalError, readFieldErrors, withdrawalFailureKind } from "../utils/withdrawal-errors";
-import { AUTOMATIC_SETTLEMENT_BLOCKER, withdrawalBlocker } from "../utils/withdrawal-limits";
+import {
+  AUTOMATIC_SETTLEMENT_BLOCKER,
+  customAmountError,
+  parseCustomWithdrawalAmount,
+  withdrawalBlocker,
+} from "../utils/withdrawal-limits";
 import { withdrawalQueries } from "../withdrawal-queries";
-import { useCreateWithdrawal, useWithdrawalOtpChallenge } from "./use-withdrawal-mutations";
-import type { Withdrawal, WithdrawalBalance } from "../types/types";
+import {
+  useCreateWithdrawal,
+  useCreateWithdrawalsByCutoffDate,
+  useWithdrawalCutoffOtpChallenge,
+  useWithdrawalOtpChallenge,
+} from "./use-withdrawal-mutations";
+import {
+  buildCutoffOtpBody,
+  parseSingleWithdrawalFields,
+  shouldReturnToFormOnFailure,
+  statementFromBalance,
+  statementFromPreview,
+  todayIsoDate,
+  type WithdrawalCreateStep,
+  type WithdrawalFormErrors,
+  type WithdrawalFormFields,
+  type WithdrawalStatement,
+  type WithdrawalSubChoice,
+} from "./use-withdrawal-create-helpers";
 
-/** Một Sub mà người dùng được chọn để rút (đã lọc theo phạm vi gán của phiên). */
-export type WithdrawalSubChoice = { id: string; label: string };
-
-/**
- * SRS v2 (18/11/2026): mỗi Sub đúng 1 TK nên form chỉ chọn Sub; TK nhận là TK đang gán cho Sub, hiển thị chứ không
- * chọn. Không còn chặn phía FE theo trạng thái TK: Chờ xác minh vẫn rút được, Sub chưa gán TK (5736) hay TK Khóa (5738)
- * do BE trả lời bằng câu tiếng Việt và màn hình hiện nguyên văn.
- */
-export type WithdrawalFormFields = {
-  subMerchantId: string;
-  reason: string;
-};
-
-export type WithdrawalFormErrors = Partial<Record<keyof WithdrawalFormFields, string>>;
-export type WithdrawalCreateStep = "form" | "confirm" | "otp" | "sent";
-
-/** The figures the merchant reviewed. The code and the request are tied to this amount, so a later refetch cannot change them. */
-export type WithdrawalStatement = Pick<WithdrawalBalance, "readyAmount" | "setoff" | "zeroNet" | "escrowShortfallAfter"> & {
-  fee: number;
-  netReceived: number;
-  /** Nguồn tiền của lệnh (GĐ6); null khi BE chưa tách ngăn. Mã OTP và lệnh gắn với đúng ngăn này. */
-  pocket: WithdrawalPocket | null;
+export type {
+  WithdrawalCreateStep,
+  WithdrawalFormErrors,
+  WithdrawalFormFields,
+  WithdrawalStatement,
+  WithdrawalSubChoice,
 };
 
 const BLANK: WithdrawalFormFields = { subMerchantId: "", reason: "" };
 
-/** BE takes the amount from the Sub's ready rows; the user never types it. The assigned account id goes along when known. */
-function parseFields(values: WithdrawalFormFields, bankAccountId: string | undefined, amount: number, pocket: WithdrawalPocket | null) {
-  return withdrawalFormSchema.safeParse({
-    subMerchantId: values.subMerchantId,
-    ...(bankAccountId ? { bankAccountId } : {}),
-    ...(pocket ? { pocket } : {}),
-    amount,
-    ...(values.reason.trim() ? { reason: values.reason } : {}),
-  });
-}
-
-/** Account, review, email code, result. Everything entered survives a rejected send. */
+/**
+ * Luồng 4 bước tạo lệnh rút tiền trên Merchant Portal:
+ * Bước 1 (form): chọn Sub → chọn hình thức ("Rút theo số tiền" 1 nguồn hoặc "Rút đến ngày" tách 1–2 nguồn).
+ * Bước 2 (confirm): xem lại thứ tự C2 (G → F → Q → B) và tick xác nhận riêng nếu thực nhận = 0.
+ * Bước 3 (otp): xác thực 1 mã OTP (tạo 1 lệnh hoặc tạo atomic 1–2 lệnh).
+ * Bước 4 (sent): hiển thị 1 hoặc 2 lệnh đã gửi.
+ */
 export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice[] = []) {
   const [step, setStep] = useState<WithdrawalCreateStep>("form");
-  // Người dùng chỉ được gán đúng một Sub thì chọn sẵn, không bắt chọn lại.
   const [values, setValues] = useState<WithdrawalFormFields>({
     ...BLANK,
     subMerchantId: subChoices.length === 1 ? (subChoices[0]?.id ?? "") : "",
   });
   const [errors, setErrors] = useState<WithdrawalFormErrors>({});
+  const [mode, setMode] = useState<WithdrawalMode>("BY_AMOUNT");
+  const [cutoffDate, setCutoffDate] = useState<string>(todayIsoDate);
+  const [pocket, setPocket] = useState<WithdrawalPocket | null>(null);
+  // null = rút toàn bộ khả dụng của ngăn đang chọn (dùng số liệu pocketBalance); khác null = người dùng đang nhập số tiền tùy chọn.
+  const [customAmountInput, setCustomAmountInput] = useState<string | null>(null);
   const [statement, setStatement] = useState<WithdrawalStatement | null>(null);
+  const [cutoffStatement, setCutoffStatement] = useState<WithdrawalCutoffPreview | null>(null);
   const [zeroNetAsked, setZeroNetAsked] = useState(false);
   const [zeroNetAccepted, setZeroNetAccepted] = useState(false);
   const [challenge, setChallenge] = useState<SensitiveOtpChallenge | null>(null);
   const [otpFailure, setOtpFailure] = useState<string | null>(null);
-  const [created, setCreated] = useState<Withdrawal | null>(null);
-  // Nguồn tiền đã chọn (GĐ6). Gắn với Sub: đổi Sub thì chọn lại, vì số của hai ngăn khác nhau theo Sub.
-  const [pocket, setPocket] = useState<WithdrawalPocket | null>(null);
+  const [createdOrders, setCreatedOrders] = useState<Withdrawal[]>([]);
+
   const receivingAccount = useQuery(withdrawalQueries.receivingAccount(values.subMerchantId));
   const account = receivingAccount.data?.account ?? null;
   const accountId = account?.id;
-  // Phí xem trước theo ngân hàng của TK đang gán. Chờ biết TK rồi mới hỏi số dư, để chỉ hỏi một lần và kèm id TK.
   const overview = useQuery(withdrawalQueries.balance(values.subMerchantId, accountId ?? "", !receivingAccount.isPending));
-  // GĐ6: BE đã tách ngăn thì số dư hai ngăn nằm trong `pockets`; BE cũ (hoặc wallet-core chưa trả ngăn) để rỗng và màn
-  // chạy như trước, không có bước chọn nguồn và không gửi `pocket`.
   const pockets = overview.data?.pockets ?? {};
   const hasPockets = Object.keys(pockets).length > 0;
-  // Sau khi chọn nguồn, đọc lại số dư của riêng ngăn đó: đây mới là số lệnh sẽ đòi (đã cắt theo trần ngăn).
+  const isCutoffMode = hasPockets && mode === "BY_CUTOFF_DATE";
+
   const pocketBalance = useQuery({
     ...withdrawalQueries.balance(values.subMerchantId, accountId ?? "", !receivingAccount.isPending, pocket ?? undefined),
-    enabled: values.subMerchantId !== "" && !receivingAccount.isPending && hasPockets && pocket !== null,
+    enabled: values.subMerchantId !== "" && !receivingAccount.isPending && hasPockets && !isCutoffMode && pocket !== null,
   });
   const balance = hasPockets && pocket ? pocketBalance : overview;
-  // Có hai ngăn mà chưa chọn: chưa có số nào để duyệt.
-  const needsPocket = hasPockets && pocket === null;
+
+  const pocketAvailableAmount = pocket ? (pockets[pocket]?.withdrawableAmount ?? balance.data?.readyAmount ?? 0) : 0;
+  const amountError =
+    !isCutoffMode && hasPockets && pocket !== null && customAmountInput !== null
+      ? customAmountError(customAmountInput, pocketAvailableAmount)
+      : null;
+  const parsedCustomAmount = customAmountInput !== null ? parseCustomWithdrawalAmount(customAmountInput) : null;
+  const isCustomAmountActive =
+    !isCutoffMode &&
+    hasPockets &&
+    pocket !== null &&
+    customAmountInput !== null &&
+    parsedCustomAmount !== null &&
+    amountError === null &&
+    parsedCustomAmount !== balance.data?.readyAmount;
+
+  const amountPreview = useQuery(
+    withdrawalQueries.preview(
+      {
+        subMerchantId: values.subMerchantId,
+        withdrawalMode: "BY_AMOUNT",
+        amount: parsedCustomAmount ?? undefined,
+        pocket: pocket ?? undefined,
+        bankAccountId: accountId,
+      },
+      isCustomAmountActive && !overview.data?.automaticSettlement,
+    ),
+  );
+
+  const cutoffPreview = useQuery(
+    withdrawalQueries.cutoffPreview(
+      { subMerchantId: values.subMerchantId, cutoffDate, bankAccountId: accountId },
+      values.subMerchantId !== "" &&
+        !receivingAccount.isPending &&
+        isCutoffMode &&
+        !overview.data?.automaticSettlement,
+    ),
+  );
+
+  const needsPocket = hasPockets && !isCutoffMode && pocket === null;
   const blocker = overview.data?.automaticSettlement
     ? AUTOMATIC_SETTLEMENT_BLOCKER
-    : needsPocket ? null : withdrawalBlocker(balance.data);
-  const requestOtp = useWithdrawalOtpChallenge();
-  const creation = useCreateWithdrawal();
-  const zeroNetRequired = Boolean(statement?.zeroNet) || zeroNetAsked;
+    : isCutoffMode || needsPocket
+      ? null
+      : withdrawalBlocker(balance.data);
 
-  /**
-   * Đổi nguồn (hoặc Sub): bỏ bản xem lại và mã OTP đã phát — mã gắn với (Sub, số tiền, ngăn) cũ nên không dùng cho ngăn
-   * mới (BE cũng từ chối). Số dư của ngăn mới được đọc lại vì khoá query có ngăn.
-   */
-  const resetForPocketChange = (next: WithdrawalPocket | null) => {
-    setPocket(next);
+  const requestOtp = useWithdrawalOtpChallenge();
+  const requestCutoffOtp = useWithdrawalCutoffOtpChallenge();
+  const creation = useCreateWithdrawal();
+  const cutoffCreation = useCreateWithdrawalsByCutoffDate();
+
+  const zeroNetRequired =
+    Boolean(statement?.zeroNet) ||
+    Boolean(cutoffStatement?.anyRequiresZeroPayoutConfirmation) ||
+    zeroNetAsked;
+
+  const resetReviewAndOtp = () => {
     setStatement(null);
+    setCutoffStatement(null);
     setChallenge(null);
     setZeroNetAsked(false);
     setZeroNetAccepted(false);
     setOtpFailure(null);
     creation.reset();
+    cutoffCreation.reset();
+  };
+
+  const resetForPocketChange = (next: WithdrawalPocket | null) => {
+    setPocket(next);
+    setCustomAmountInput(null);
+    resetReviewAndOtp();
   };
 
   const choosePocket = (next: WithdrawalPocket) => {
@@ -105,27 +164,42 @@ export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice
     resetForPocketChange(next);
   };
 
+  const changeMode = (next: WithdrawalMode) => {
+    if (next === mode) return;
+    setMode(next);
+    setCustomAmountInput(null);
+    resetReviewAndOtp();
+  };
+
+  const changeCutoffDate = (next: string) => {
+    if (next === cutoffDate) return;
+    setCutoffDate(next);
+    resetReviewAndOtp();
+  };
+
+  const changeAmountInput = (next: string) => {
+    setCustomAmountInput(next);
+    resetReviewAndOtp();
+  };
+
+  const fillMaxAmount = () => {
+    if (pocketAvailableAmount <= 0) return;
+    setCustomAmountInput(null);
+    resetReviewAndOtp();
+  };
+
   const change = <K extends keyof WithdrawalFormFields>(field: K, value: WithdrawalFormFields[K]) => {
-    // Đổi Sub thì TK và số dư hiển thị theo Sub mới (query theo Sub), không giữ gì của Sub cũ — kể cả nguồn đã chọn.
     if (field === "subMerchantId") resetForPocketChange(null);
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setOtpFailure(null);
     creation.reset();
+    cutoffCreation.reset();
   };
 
-  const review = (event: FormEvent) => {
-    event.preventDefault();
-    const parsed = parseFields(values, accountId, balance.data?.readyAmount ?? 0, hasPockets ? pocket : null);
-    if (!values.subMerchantId) return setErrors({ subMerchantId: "Chọn Sub-merchant" });
-    // Đã tách ngăn thì mỗi lệnh phải chọn đúng một nguồn (BE từ chối 6336 nếu thiếu).
-    if (needsPocket) return;
-    // Sub chưa gán TK: không có nơi nhận tiền, BE đã/ sẽ báo 5736 ở khung số dư.
-    if (!account || !balance.data || blocker || !parsed.success) return;
-    const { readyAmount, setoff, fee, netReceived, zeroNet, escrowShortfallAfter } = balance.data;
-    // Phí chưa biết (chưa có TK) luôn đi kèm blocker nên không tới đây; giữ chặn để bước xem lại không hiện số đoán.
-    if (fee === null || netReceived === null) return;
-    setStatement({ readyAmount, setoff, fee, netReceived, zeroNet, escrowShortfallAfter, pocket: hasPockets ? pocket : null });
+  const enterConfirmStep = (nextSingle: WithdrawalStatement | null, nextCutoff: WithdrawalCutoffPreview | null) => {
+    setStatement(nextSingle);
+    setCutoffStatement(nextCutoff);
     setZeroNetAsked(false);
     setZeroNetAccepted(false);
     setOtpFailure(null);
@@ -133,32 +207,69 @@ export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice
     setStep("confirm");
   };
 
-  /** The code is tied to (Sub, amount); the assigned account id rides along so BE can check it is still the Sub's account. */
-  const challengeBody = (amount: number, statementPocket: WithdrawalPocket | null) => ({
-    subMerchantId: values.subMerchantId,
-    ...(accountId ? { bankAccountId: accountId } : {}),
-    ...(statementPocket ? { pocket: statementPocket } : {}),
-    amount,
-  });
+  const reviewCutoff = () => {
+    if (!account || !cutoffPreview.data || overview.data?.automaticSettlement) return;
+    if (cutoffPreview.data.orders.length === 0) return;
+    enterConfirmStep(null, cutoffPreview.data);
+  };
 
-  /** Asks BE to email a code for this Sub and amount, then shows the code step. A failure stays on the review step. */
+  const reviewSingle = () => {
+    if (needsPocket || !account || blocker || amountError) return;
+    const next = isCustomAmountActive
+      ? amountPreview.data
+        ? statementFromPreview(amountPreview.data, pocket)
+        : null
+      : balance.data
+        ? statementFromBalance(balance.data, pocket, hasPockets)
+        : null;
+    if (!next) return;
+    const parsed = parseSingleWithdrawalFields(values, accountId, next);
+    if (!parsed.success) return;
+    enterConfirmStep(next, null);
+  };
+
+  const review = (event: FormEvent) => {
+    event.preventDefault();
+    if (!values.subMerchantId) return setErrors({ subMerchantId: "Chọn Sub-merchant" });
+    if (isCutoffMode) return reviewCutoff();
+    reviewSingle();
+  };
+
+  const requestCurrentChallenge = async (): Promise<SensitiveOtpChallenge | null> => {
+    if (cutoffStatement) {
+      return requestCutoffOtp.mutateAsync(buildCutoffOtpBody(values.subMerchantId, accountId, cutoffStatement));
+    }
+    if (!statement) return null;
+    return requestOtp.mutateAsync({
+      subMerchantId: values.subMerchantId,
+      ...(accountId ? { bankAccountId: accountId } : {}),
+      ...(statement.pocket ? { pocket: statement.pocket } : {}),
+      amount: statement.readyAmount,
+    });
+  };
+
   const sendCode = async () => {
-    if (!statement || (zeroNetRequired && !zeroNetAccepted)) return;
+    if ((!statement && !cutoffStatement) || (zeroNetRequired && !zeroNetAccepted)) return;
     setOtpFailure(null);
     try {
-      setChallenge(await requestOtp.mutateAsync(challengeBody(statement.readyAmount, statement.pocket)));
+      const next = await requestCurrentChallenge();
+      if (!next) return;
+      setChallenge(next);
       setStep("otp");
     } catch (error) {
       setOtpFailure(describeWithdrawalError(error));
     }
   };
 
-  /** Đọc lại cả số tổng (có hai ngăn) lẫn số của ngăn đang chọn. */
-  const refetchBalances = async () => {
-    await Promise.all([overview.refetch(), ...(hasPockets && pocket ? [pocketBalance.refetch()] : [])]);
+  const refetchStep1Data = async () => {
+    await Promise.all([
+      overview.refetch(),
+      ...(hasPockets && !isCutoffMode && pocket ? [pocketBalance.refetch()] : []),
+      ...(isCustomAmountActive ? [amountPreview.refetch()] : []),
+      ...(isCutoffMode ? [cutoffPreview.refetch()] : []),
+    ]);
   };
 
-  /** A refused send goes back to the step that can fix it; a code or amount BE refused never stays on screen as valid. */
   const routeFailure = async (error: unknown) => {
     setOtpFailure(describeWithdrawalError(error));
     const kind = withdrawalFailureKind(error);
@@ -166,31 +277,35 @@ export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice
       setZeroNetAsked(true);
       setZeroNetAccepted(false);
       setStep("confirm");
-    } else if (kind === "statementChanged" || kind === "nothingReady" || kind === "automaticMode") {
-      // 5782: the Sub switched to automatic settlement; reading it again shows the automatic-mode blocker.
+    } else if (shouldReturnToFormOnFailure(kind)) {
       setStep("form");
-      await refetchBalances();
-    } else if (kind === "overdraftOutstanding" || kind === "pocketRequired" || kind === "pocketBalanceUnavailable") {
-      // 6331: dư nợ Trả sau vừa phủ hết ngăn khác; 6336/6330: thiếu nguồn hoặc chưa đọc được số theo ngăn. Về bước 1 và
-      // đọc lại số của cả hai ngăn để merchant chọn lại với số đúng; câu của BE vẫn hiện.
-      setStep("form");
-      await refetchBalances();
+      await refetchStep1Data();
     } else if (kind === "bankAccountRequired" || kind === "accountLocked") {
-      // 5736/5738: the Sub's account was removed or locked meanwhile; back to step 1, which shows the account again
-      // and keeps the BE message on screen.
       setStep("form");
-      await Promise.all([receivingAccount.refetch(), balance.refetch()]);
+      await Promise.all([receivingAccount.refetch(), refetchStep1Data()]);
     }
   };
 
   const confirm = async (otp: string) => {
-    if (!statement || !challenge) return;
-    const parsed = parseFields(values, accountId, statement.readyAmount, statement.pocket);
-    if (!parsed.success) return;
+    if (!challenge) return;
+    const sensitiveOtp = { otpSessionId: challenge.otpSessionId, otp };
     setOtpFailure(null);
     try {
-      const sensitiveOtp = { otpSessionId: challenge.otpSessionId, otp };
-      setCreated(await creation.create(parsed.data, sensitiveOtp, zeroNetRequired && zeroNetAccepted));
+      if (cutoffStatement) {
+        const body = {
+          ...buildCutoffOtpBody(values.subMerchantId, accountId, cutoffStatement),
+          ...(values.reason.trim() ? { reason: values.reason.trim() } : {}),
+        };
+        const batch = await cutoffCreation.create(body, sensitiveOtp, zeroNetRequired && zeroNetAccepted);
+        setCreatedOrders(batch.orders);
+        setStep("sent");
+        return;
+      }
+      if (!statement) return;
+      const parsed = parseSingleWithdrawalFields(values, accountId, statement);
+      if (!parsed.success) return;
+      const order = await creation.create(parsed.data, sensitiveOtp, zeroNetRequired && zeroNetAccepted);
+      setCreatedOrders([order]);
       setStep("sent");
     } catch (error) {
       await routeFailure(error);
@@ -198,10 +313,11 @@ export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice
   };
 
   const resend = async () => {
-    if (!statement) return;
+    if (!statement && !cutoffStatement) return;
     setOtpFailure(null);
     try {
-      setChallenge(await requestOtp.mutateAsync(challengeBody(statement.readyAmount, statement.pocket)));
+      const next = await requestCurrentChallenge();
+      if (next) setChallenge(next);
     } catch (error) {
       setOtpFailure(describeWithdrawalError(error));
     }
@@ -209,6 +325,7 @@ export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice
 
   const back = () => {
     creation.reset();
+    cutoffCreation.reset();
     setOtpFailure(null);
     setStep(step === "otp" ? "confirm" : "form");
   };
@@ -217,24 +334,40 @@ export function useWithdrawalCreateFlow(subChoices: readonly WithdrawalSubChoice
     step,
     values,
     subChoices,
-    errors: { ...readFieldErrors(creation.error), ...errors },
+    errors: { ...readFieldErrors(creation.error ?? cutoffCreation.error), ...errors },
+    mode,
+    isCutoffMode,
+    cutoffDate,
+    changeMode,
+    changeCutoffDate,
     receivingAccount,
     account,
+    overview,
     balance,
+    amountPreview,
+    cutoffPreview,
     pocket,
     pockets: pockets as Partial<Record<WithdrawalPocket, PocketWithdrawalView>>,
     hasPockets,
     needsPocket,
     choosePocket,
+    customAmountInput,
+    pocketAvailableAmount,
+    amountError,
+    isCustomAmountActive,
+    changeAmountInput,
+    fillMaxAmount,
     blocker,
     statement,
+    cutoffStatement,
     challenge,
-    created,
+    created: createdOrders[0] ?? null,
+    createdOrders,
     otpFailure,
     zeroNetRequired,
     zeroNetAccepted,
-    isSending: creation.isPending,
-    isRequestingCode: requestOtp.isPending,
+    isSending: creation.isPending || cutoffCreation.isPending,
+    isRequestingCode: requestOtp.isPending || requestCutoffOtp.isPending,
     change,
     acceptZeroNet: setZeroNetAccepted,
     review,

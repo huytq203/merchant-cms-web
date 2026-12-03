@@ -58,16 +58,16 @@ export function getWithdrawalColumns(actions: WithdrawalColumnActions, page: num
       cell: ({ row }) => <span className="font-mono font-semibold tabular-nums">{formatAmount(row.original.amount)}</span>,
     },
     {
-      id: "setoff",
-      header: "Cấn trừ ký quỹ",
-      meta: { align: "right" },
-      cell: ({ row }) => <span className="font-mono tabular-nums">{formatAmount(row.original.setoffAmount)}</span>,
-    },
-    {
       id: "fee",
       header: "Phí rút",
       meta: { align: "right" },
       cell: ({ row }) => <span className="font-mono tabular-nums text-danger">{money(row.original.fee)}</span>,
+    },
+    {
+      id: "setoff",
+      header: "Cấn trừ ký quỹ",
+      meta: { align: "right" },
+      cell: ({ row }) => <span className="font-mono tabular-nums">{formatAmount(row.original.setoffAmount)}</span>,
     },
     {
       id: "net",

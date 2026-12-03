@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  cutoffOrderAmounts,
   isAwaitingApproval,
   orderTypeLabel,
   pocketSourceLabel,
   toReceivingAccount,
   toWithdrawalCreateRequest,
+  toWithdrawalCutoffCreateRequest,
   withdrawalBreakdown,
   withdrawalTitle,
 } from "../withdrawal-mapper";
@@ -116,5 +118,53 @@ describe("pocket labels (GĐ6)", () => {
     expect(pocketSourceLabel("WALLET")).toBe("Số dư thu hộ ví");
     expect(pocketSourceLabel("OTHER")).toBe("Số dư thu-chi hộ khác");
     expect(pocketSourceLabel(null)).toBe("—");
+  });
+});
+
+describe("C1 mappers (withdrawalMode & cutoff batch)", () => {
+  it("chuyển tiếp withdrawalMode và cutoffDate trong toWithdrawalCreateRequest khi có", () => {
+    expect(toWithdrawalCreateRequest({ ...input, withdrawalMode: "BY_AMOUNT", pocket: "WALLET" })).toMatchObject({
+      withdrawalMode: "BY_AMOUNT",
+      pocket: "WALLET",
+      amount: 250_000,
+    });
+    expect(toWithdrawalCreateRequest({ ...input, withdrawalMode: "BY_CUTOFF_DATE", cutoffDate: "2026-12-03" })).toMatchObject({
+      withdrawalMode: "BY_CUTOFF_DATE",
+      cutoffDate: "2026-12-03",
+    });
+  });
+
+  it("toWithdrawalCutoffCreateRequest đổi otp thành sensitiveOtp và chỉ gửi trường có giá trị", () => {
+    const mapped = toWithdrawalCutoffCreateRequest({
+      subMerchantId: input.subMerchantId,
+      bankAccountId: input.bankAccountId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+      reason: "Rút cuối ngày",
+      idempotencyKey: "cutoff-1",
+      otp: input.otp,
+      confirmZeroNet: true,
+    });
+    expect(mapped).toEqual({
+      subMerchantId: input.subMerchantId,
+      bankAccountId: input.bankAccountId,
+      cutoffDate: "2026-12-03",
+      walletAmount: 2_000_000,
+      otherAmount: 1_500_000,
+      reason: "Rút cuối ngày",
+      idempotencyKey: "cutoff-1",
+      sensitiveOtp: input.otp,
+      confirmZeroNet: true,
+    });
+    expect(mapped).not.toHaveProperty("otp");
+  });
+
+  it("cutoffOrderAmounts trích walletAmount và otherAmount > 0 từ danh sách lệnh xem trước", () => {
+    expect(cutoffOrderAmounts([
+      { pocket: "WALLET", grossAmount: 2_000_000 },
+      { pocket: "OTHER", grossAmount: 1_500_000 },
+    ])).toEqual({ walletAmount: 2_000_000, otherAmount: 1_500_000 });
+    expect(cutoffOrderAmounts([{ pocket: "OTHER", grossAmount: 500_000 }])).toEqual({ otherAmount: 500_000 });
   });
 });

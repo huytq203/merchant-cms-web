@@ -24,6 +24,17 @@ export const withdrawalStatusGroupSchema = z.enum(["PENDING", "PROCESSING", "COM
 export const withdrawalRequestTypeSchema = z.enum(["MANUAL", "AUTO_SWEEP"]);
 
 /**
+ * C1 (SRS 5 FR-MER-WITHDRAW-01/02/03): hai hình thức tạo lệnh rút trên Portal.
+ * - `BY_AMOUNT`: rút theo số tiền từ đúng 1 nguồn (WALLET hoặc OTHER) → tạo 1 lệnh.
+ * - `BY_CUTOFF_DATE`: rút đến ngày chốt → tách sẵn 1–2 lệnh theo nguồn bằng 1 OTP atomic.
+ */
+export const withdrawalModeSchema = z.enum(["BY_CUTOFF_DATE", "BY_AMOUNT"]);
+export type WithdrawalMode = z.infer<typeof withdrawalModeSchema>;
+
+/** Giá trị withdrawalMode lạ từ BE mới đọc là null thay vì làm hỏng cả bản ghi. */
+const optionalWithdrawalMode = withdrawalModeSchema.nullish().catch(null).transform((value) => value ?? null);
+
+/**
  * GĐ6 (chi hộ): tiền của một Sub nằm ở hai ngăn. WALLET = "Số dư thu hộ ví" (lệnh gọi là "Yêu cầu chi tiền"),
  * OTHER = "Số dư thu-chi hộ khác" (lệnh gọi là "Lệnh rút"). Mỗi lệnh rút lấy tiền từ đúng một ngăn.
  */
@@ -57,6 +68,20 @@ const withdrawalRecordSchema = z.object({
   requestType: withdrawalRequestTypeSchema,
   amount: z.number().int().nonnegative(),
   fee: z.number().int().nonnegative().nullish(),
+  /** C2 (SRS 5 FR-MER-WITHDRAW-07): cơ sở tính phí (= G); null ở lệnh tạo trước khi triển khai C2. */
+  feeBaseAmount: z.number().int().nonnegative().nullish(),
+  /** C2: tổng số tiền rút G (= amount). */
+  grossAmount: z.number().int().nonnegative().nullish(),
+  /** C2: phí rút F tính trên G (= fee). */
+  feeAmount: z.number().int().nonnegative().nullish(),
+  /** C2: cấn trừ ký quỹ Q = min(H, G − F) (= setoffAmount). */
+  escrowSetoffAmount: z.number().int().nonnegative().nullish(),
+  /** C2: thực nhận B = G − F − Q (= receivedAmount). */
+  netPayoutAmount: z.number().int().nullish(),
+  /** C2: true nếu lệnh thực nhận bằng 0 đã được xác nhận riêng. */
+  zeroNetConfirmed: z.boolean().nullish(),
+  /** C1: hình thức rút của lệnh (BY_CUTOFF_DATE | BY_AMOUNT); null cho lệnh cũ. */
+  withdrawalMode: optionalWithdrawalMode,
   /** Part of the amount set off against the Master's escrow (inside `amount`); missing from an older BE = 0. */
   setoffAmount: z.number().int().nonnegative().nullish(),
   /** What the bank pays out (BE `receivedAmount`): DEDUCT = amount − setoff − fee, ADD_ON = amount − setoff. */
@@ -88,9 +113,16 @@ export const withdrawalResponseSchema = withdrawalRecordSchema.transform((record
   transactionCode: record.transactionCode ?? null,
   requestType: record.requestType,
   amount: record.amount,
-  fee: record.fee ?? null,
-  setoffAmount: record.setoffAmount ?? 0,
-  netReceived: record.receivedAmount ?? null,
+  fee: record.fee ?? record.feeAmount ?? null,
+  feeBaseAmount: record.feeBaseAmount ?? null,
+  grossAmount: record.grossAmount ?? record.amount,
+  feeAmount: record.feeAmount ?? record.fee ?? null,
+  escrowSetoffAmount: record.escrowSetoffAmount ?? record.setoffAmount ?? 0,
+  netPayoutAmount: record.netPayoutAmount ?? record.receivedAmount ?? null,
+  zeroNetConfirmed: record.zeroNetConfirmed ?? false,
+  withdrawalMode: record.withdrawalMode,
+  setoffAmount: record.setoffAmount ?? record.escrowSetoffAmount ?? 0,
+  netReceived: record.receivedAmount ?? record.netPayoutAmount ?? null,
   // Unknown or missing mode reads as ADD_ON, like BE (MerchantWithdrawalRequestMapper.receivedAmount) and the DB default.
   payoutFeeMode: record.payoutFeeMode === "DEDUCT" ? ("DEDUCT" as const) : ("ADD_ON" as const),
   currency: record.currency,
@@ -120,6 +152,10 @@ export const withdrawalFormSchema = z.object({
    * (để lệnh phát lại cũ vẫn đi qua) mà để BE trả câu tiếng Việt.
    */
   pocket: withdrawalPocketSchema.optional(),
+  /** C1: hình thức rút (BY_AMOUNT | BY_CUTOFF_DATE). Không gửi thì BE mặc định BY_CUTOFF_DATE để tương thích ngược. */
+  withdrawalMode: withdrawalModeSchema.optional(),
+  /** C1: ngày chốt (`yyyy-MM-dd`) khi rút theo ngày chốt 1 lệnh. */
+  cutoffDate: z.iso.date("Ngày chốt không hợp lệ").optional(),
   amount: z.coerce
     .number<number>("Số tiền không hợp lệ")
     .int("Số tiền phải là số nguyên")
@@ -242,7 +278,132 @@ export const withdrawalOtpChallengeBodySchema = z.object({
   amount: z.number().int("Số tiền phải là số nguyên").min(1, "Số tiền phải lớn hơn 0").max(Number.MAX_SAFE_INTEGER),
 });
 
+/**
+ * C1 + C2: kết quả xem trước 1 lệnh rút (`MerchantWithdrawalPreviewResponse`).
+ * Thứ tự C2: Số tiền rút (grossAmount) → Phí rút (feeAmount tính trên G) → Cấn trừ ký quỹ (escrowSetoffAmount) → Thực nhận (netPayoutAmount).
+ */
+export const withdrawalPreviewSchema = z
+  .object({
+    cutoffDate: z.string().nullish().transform((value) => value ?? null),
+    lineCount: z.number().int().nonnegative(),
+    orderAmount: z.number().int().nonnegative(),
+    setoff: z.number().int().nonnegative(),
+    fee: z.number().int().nonnegative().nullish().transform((value) => value ?? 0),
+    netReceived: z.number().int().nullish().transform((value) => value ?? 0),
+    shortfallAfter: z.number().int().nonnegative().nullish().transform((value) => value ?? 0),
+    setoffEnabled: z.boolean().nullish().transform((value) => value ?? false),
+    zeroNet: z.boolean(),
+    pocket: optionalPocket,
+    withdrawCap: z.number().int().nonnegative().nullish().transform((value) => value ?? null),
+    fundsAmount: z.number().int().nonnegative().nullish().transform((value) => value ?? 0),
+    fundCount: z.number().int().nonnegative().nullish().transform((value) => value ?? 0),
+    withdrawalMode: withdrawalModeSchema.nullish().catch(null).transform((value) => value ?? "BY_CUTOFF_DATE"),
+    grossAmount: z.number().int().nonnegative().nullish(),
+    feeAmount: z.number().int().nonnegative().nullish(),
+    escrowSetoffAmount: z.number().int().nonnegative().nullish(),
+    netPayoutAmount: z.number().int().nullish(),
+    requiresZeroPayoutConfirmation: z.boolean().nullish(),
+    availableAmount: z.number().int().nonnegative().nullish(),
+  })
+  .transform((raw) => ({
+    cutoffDate: raw.cutoffDate,
+    lineCount: raw.lineCount,
+    orderAmount: raw.orderAmount,
+    setoff: raw.setoff,
+    fee: raw.fee,
+    netReceived: raw.netReceived,
+    shortfallAfter: raw.shortfallAfter,
+    setoffEnabled: raw.setoffEnabled,
+    zeroNet: raw.zeroNet,
+    pocket: raw.pocket,
+    withdrawCap: raw.withdrawCap,
+    fundsAmount: raw.fundsAmount,
+    fundCount: raw.fundCount,
+    withdrawalMode: raw.withdrawalMode,
+    grossAmount: raw.grossAmount ?? raw.orderAmount,
+    feeAmount: raw.feeAmount ?? raw.fee,
+    escrowSetoffAmount: raw.escrowSetoffAmount ?? raw.setoff,
+    netPayoutAmount: raw.netPayoutAmount ?? raw.netReceived,
+    requiresZeroPayoutConfirmation: raw.requiresZeroPayoutConfirmation ?? raw.zeroNet,
+    availableAmount: raw.availableAmount ?? raw.withdrawCap ?? raw.orderAmount,
+  }));
+
+/** Một nguồn bị bỏ qua khi xem trước "Rút đến ngày" vì không đủ điều kiện (kèm lý do tiếng Việt từ BE). */
+export const skippedPocketSchema = z.object({
+  pocket: withdrawalPocketSchema,
+  pocketLabel: z.string(),
+  reasonCode: z.string().nullish().transform((value) => value ?? ""),
+  reasonMessage: z.string(),
+});
+
+/**
+ * C1 (FR-MER-WITHDRAW-01/02): kết quả xem trước "Rút đến ngày" tách sẵn 0, 1 hoặc 2 lệnh theo nguồn
+ * (`WALLET` trước, `OTHER` sau, cấn trừ ký quỹ nối tiếp).
+ */
+export const withdrawalCutoffPreviewSchema = z.object({
+  merchantId: z.uuid(),
+  subMerchantId: z.uuid(),
+  cutoffDate: z.string(),
+  totalOrderCount: z.number().int().nonnegative(),
+  totalGrossAmount: z.number().int().nonnegative(),
+  anyRequiresZeroPayoutConfirmation: z.boolean(),
+  orders: z.array(withdrawalPreviewSchema),
+  skippedPockets: z.array(skippedPocketSchema).nullish().transform((value) => value ?? []),
+});
+
+/**
+ * C1: yêu cầu phát 1 OTP duy nhất cho thao tác "Rút đến ngày" tạo 1–2 lệnh tách nguồn.
+ * Phải có ít nhất một nguồn (walletAmount hoặc otherAmount) > 0.
+ */
+export const withdrawalCutoffOtpBodySchema = z
+  .object({
+    subMerchantId: z.uuid("Chọn Sub-merchant"),
+    bankAccountId: z.uuid("Tài khoản nhận tiền không hợp lệ").optional(),
+    cutoffDate: z.iso.date("Ngày chốt không hợp lệ").optional(),
+    walletAmount: z.number().int("Số tiền nguồn Ví phải là số nguyên").min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    otherAmount: z.number().int("Số tiền nguồn Thu-Chi hộ khác phải là số nguyên").min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  })
+  .refine(
+    (data) => (data.walletAmount ?? 0) > 0 || (data.otherAmount ?? 0) > 0,
+    { message: "Cần ít nhất một nguồn có số tiền rút lớn hơn 0" },
+  );
+
+/**
+ * C1: yêu cầu tạo 1–2 lệnh tách nguồn trong 1 transaction atomic bằng 1 OTP (`POST /by-cutoff-date`).
+ * BE giới hạn `idempotencyKey` tối đa 90 ký tự vì sẽ gắn hậu tố nguồn khi tách lệnh.
+ */
+export const withdrawalCutoffCreateBodySchema = z
+  .object({
+    subMerchantId: z.uuid("Chọn Sub-merchant"),
+    bankAccountId: z.uuid("Tài khoản nhận tiền không hợp lệ").optional(),
+    cutoffDate: z.iso.date("Ngày chốt không hợp lệ").optional(),
+    walletAmount: z.number().int("Số tiền nguồn Ví phải là số nguyên").min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    otherAmount: z.number().int("Số tiền nguồn Thu-Chi hộ khác phải là số nguyên").min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    reason: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự").optional(),
+    idempotencyKey: z.string().trim().min(1, "Thiếu mã chống gửi trùng").max(90),
+    otp: sensitiveOtpSchema,
+    confirmZeroNet: z.boolean().optional(),
+  })
+  .refine(
+    (data) => (data.walletAmount ?? 0) > 0 || (data.otherAmount ?? 0) > 0,
+    { message: "Cần ít nhất một nguồn có số tiền rút lớn hơn 0" },
+  );
+
+/** C1: kết quả 201 Created từ `POST /by-cutoff-date` gồm 1 hoặc 2 lệnh tách nguồn. */
+export const withdrawalBatchCreateResponseSchema = z.object({
+  cutoffDate: z.string(),
+  orderCount: z.number().int().nonnegative(),
+  totalGrossAmount: z.number().int().nonnegative(),
+  orders: z.array(withdrawalResponseSchema),
+});
+
 export type WithdrawalOtpChallengeBody = z.infer<typeof withdrawalOtpChallengeBodySchema>;
+export type WithdrawalPreview = z.infer<typeof withdrawalPreviewSchema>;
+export type SkippedPocket = z.infer<typeof skippedPocketSchema>;
+export type WithdrawalCutoffPreview = z.infer<typeof withdrawalCutoffPreviewSchema>;
+export type WithdrawalCutoffOtpBody = z.infer<typeof withdrawalCutoffOtpBodySchema>;
+export type WithdrawalCutoffCreateBody = z.infer<typeof withdrawalCutoffCreateBodySchema>;
+export type WithdrawalBatchCreateResult = z.infer<typeof withdrawalBatchCreateResponseSchema>;
 
 export type WithdrawalStatus = z.infer<typeof withdrawalStatusSchema>;
 export type WithdrawalStatusGroup = z.infer<typeof withdrawalStatusGroupSchema>;

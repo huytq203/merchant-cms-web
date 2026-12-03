@@ -24,9 +24,35 @@ const CODES = {
   pocketRequired: ["6336", "MERCHANT_WITHDRAWAL_POCKET_REQUIRED"],
   pocketBalanceUnavailable: ["6330", "MERCHANT_WITHDRAWAL_POCKET_BALANCE_UNAVAILABLE"],
   overdraftOutstanding: ["6331", "MERCHANT_WITHDRAWAL_OVERDRAFT_OUTSTANDING"],
+  // C3: Master hoặc Sub bị khóa / chấm dứt — hiển thị nguyên văn câu tiếng Việt BE trả về, không cho rút.
+  masterLocked: ["6470", "MERCHANT_WITHDRAWAL_MASTER_LOCKED"],
+  subLocked: ["6471", "MERCHANT_WITHDRAWAL_SUB_LOCKED"],
+  subTerminated: ["6472", "MERCHANT_WITHDRAWAL_SUB_TERMINATED"],
+  masterTerminated: ["5902", "MERCHANT_TERMINATED_FOR_WRITE", "MERCHANT_TERMINATED"],
+  // C1: kiểm tra hình thức rút, vượt khả dụng nguồn và điều kiện rút đến ngày.
+  amountExceedsAvailable: ["6473", "MERCHANT_WITHDRAWAL_AMOUNT_EXCEEDS_AVAILABLE"],
+  modeInvalid: ["6474", "MERCHANT_WITHDRAWAL_MODE_INVALID"],
+  cutoffNothingEligible: ["6475", "MERCHANT_WITHDRAWAL_CUTOFF_NOTHING_ELIGIBLE"],
+  cutoffAmountRequired: ["6476", "MERCHANT_WITHDRAWAL_CUTOFF_AMOUNT_REQUIRED"],
 } as const;
 
 export type WithdrawalFailureKind = keyof typeof CODES | "other";
+
+/** Các mã lỗi chặn nghiệp vụ cứng (C3 Master/Sub bị khóa/chấm dứt, chưa gán TK, TK khóa): hiện nguyên văn BE, không có nút thử lại. */
+const HARD_BLOCKER_KINDS: ReadonlySet<WithdrawalFailureKind> = new Set([
+  "bankAccountRequired",
+  "accountLocked",
+  "masterLocked",
+  "subLocked",
+  "subTerminated",
+  "masterTerminated",
+  "automaticMode",
+]);
+
+/** Trả true khi lỗi là chặn nghiệp vụ (không phải lỗi mạng/sổ cái tạm thời) nên không cần nút "Thử lại". */
+export function isHardWithdrawalBlockerError(error: unknown): boolean {
+  return HARD_BLOCKER_KINDS.has(withdrawalFailureKind(error));
+}
 
 const LEDGER_UNAVAILABLE_TEXT = "Chưa đọc được số dư từ sổ cái. Vui lòng thử lại sau ít phút.";
 const POCKET_BALANCE_UNAVAILABLE_TEXT = "Chưa đọc được số dư theo nguồn tiền từ sổ cái. Vui lòng thử lại sau ít phút.";

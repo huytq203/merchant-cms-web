@@ -25,13 +25,14 @@ type Props = {
 /** Mounted only while open, so every opening starts from an empty form and a fresh idempotency key. */
 export function WithdrawalCreateModal({ onClose, onViewDetail, subChoices }: Props) {
   const flow = useWithdrawalCreateFlow(subChoices);
-  const { step, created } = flow;
+  const { step, createdOrders, cutoffStatement } = flow;
+  const wide = step === "form" || Boolean(cutoffStatement) || createdOrders.length > 1;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size={step === "form" ? "md" : "sm"}>
-        {step === "sent" && created ? (
-          <WithdrawalSentStep withdrawal={created} onViewDetail={() => onViewDetail(created)} onClose={onClose} />
+      <DialogContent size={wide ? "md" : "sm"}>
+        {step === "sent" && createdOrders.length > 0 ? (
+          <WithdrawalSentStep orders={createdOrders} onViewDetail={onViewDetail} onClose={onClose} />
         ) : (
           <>
             <DialogHeader>

@@ -1,6 +1,6 @@
 import type { BadgeProps } from "@/components/ui/badge/Badge";
 import type { StatusTone } from "@/components/page/StatusBadge";
-import type { WithdrawalPocket, WithdrawalStatus, WithdrawalStatusGroup } from "../schemas/withdrawal.schema";
+import type { WithdrawalMode, WithdrawalPocket, WithdrawalStatus, WithdrawalStatusGroup } from "../schemas/withdrawal.schema";
 
 type StatusOption = { value: WithdrawalStatus; label: string; variant: BadgeProps["variant"] };
 
@@ -43,6 +43,12 @@ export const POCKET_SOURCE_LABELS: Record<WithdrawalPocket, string> = {
 export const POCKET_ORDER_LABELS: Record<WithdrawalPocket, string> = {
   WALLET: "Yêu cầu chi tiền",
   OTHER: "Lệnh rút",
+};
+
+/** C1 (SRS 5 FR-MER-WITHDRAW-01/02/03): nhãn hiển thị 2 hình thức tạo lệnh rút trên Portal. */
+export const WITHDRAWAL_MODE_LABELS: Record<WithdrawalMode, string> = {
+  BY_AMOUNT: "Rút theo số tiền",
+  BY_CUTOFF_DATE: "Rút đến ngày",
 };
 
 /**

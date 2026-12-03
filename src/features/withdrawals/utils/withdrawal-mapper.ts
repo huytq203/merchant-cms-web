@@ -1,7 +1,14 @@
 import type { BankAccount } from "@/features/bank-accounts/types";
 import { bankDisplayName } from "@/features/bank-accounts/utils/bank-mapper";
 import { EMPTY_VALUE, POCKET_ORDER_LABELS, POCKET_SOURCE_LABELS } from "../constants/Withdrawal.constants";
-import type { Withdrawal, WithdrawalCreateBody, WithdrawalPocket, WithdrawalStatus } from "../schemas/withdrawal.schema";
+import type {
+  Withdrawal,
+  WithdrawalCreateBody,
+  WithdrawalCutoffCreateBody,
+  WithdrawalPocket,
+  WithdrawalPreview,
+  WithdrawalStatus,
+} from "../schemas/withdrawal.schema";
 import type { WithdrawalReceivingAccount } from "../types/types";
 
 /** The portal only creates requests; a PENDING one still waits for the checker. */
@@ -20,17 +27,18 @@ export type WithdrawalBreakdown = {
 };
 
 /**
- * How a request's amount splits. Every Sub request is DEDUCT: setoff and fee come OUT of the amount (the fee is worked
- * out on what is left after the setoff), so net = amount − setoff − fee and nothing is added on top — showing
- * "amount + fee" as a wallet total was wrong for them (FM26I4MEO, 11/11/2026). Only an old ADD_ON request had the fee
- * charged on top, so only it keeps a wallet total. BE's own net (`receivedAmount`) wins when sent.
+ * Cách tách số tiền của một lệnh rút theo C2 (SRS 5 FR-MER-WITHDRAW-07):
+ * - Lệnh DEDUCT (mọi lệnh Sub): phí F tính trên toàn bộ số tiền rút G trước, sau đó cấn trừ ký quỹ
+ *   Q = min(thiếu ký quỹ H, G − F), thực nhận B = G − F − Q. Không cộng thêm phí vào tổng trừ ví.
+ * - Lệnh cũ ADD_ON: phí thu ngoài số rút, giữ `totalDebit = amount + fee`.
+ * Giá trị `netReceived` do BE trả về luôn được ưu tiên.
  */
 export function withdrawalBreakdown(
   withdrawal: Pick<Withdrawal, "amount" | "fee" | "setoffAmount" | "netReceived" | "payoutFeeMode">,
 ): WithdrawalBreakdown {
   const { amount, fee, setoffAmount: setoff, payoutFeeMode } = withdrawal;
   const addOn = payoutFeeMode === "ADD_ON";
-  const computed = addOn ? amount - setoff : fee === null ? null : amount - setoff - fee;
+  const computed = addOn ? amount - setoff : fee === null ? null : amount - fee - setoff;
   return {
     setoff,
     fee,
@@ -48,11 +56,43 @@ export function toWithdrawalCreateRequest(body: WithdrawalCreateBody) {
     subMerchantId: body.subMerchantId,
     ...(body.bankAccountId ? { bankAccountId: body.bankAccountId } : {}),
     ...(body.pocket ? { pocket: body.pocket } : {}),
+    ...(body.withdrawalMode ? { withdrawalMode: body.withdrawalMode } : {}),
+    ...(body.cutoffDate ? { cutoffDate: body.cutoffDate } : {}),
     amount: body.amount,
     idempotencyKey: body.idempotencyKey,
     sensitiveOtp: body.otp,
     ...(body.reason ? { reason: body.reason } : {}),
     ...(body.confirmZeroNet ? { confirmZeroNet: true } : {}),
+  };
+}
+
+/**
+ * C1: chuyển đổi body BFF sang payload BE cho `POST /by-cutoff-date` (đổi `otp` sang `sensitiveOtp`,
+ * chỉ gửi các trường tùy chọn khi có giá trị).
+ */
+export function toWithdrawalCutoffCreateRequest(body: WithdrawalCutoffCreateBody) {
+  return {
+    subMerchantId: body.subMerchantId,
+    ...(body.bankAccountId ? { bankAccountId: body.bankAccountId } : {}),
+    ...(body.cutoffDate ? { cutoffDate: body.cutoffDate } : {}),
+    ...(body.walletAmount !== undefined ? { walletAmount: body.walletAmount } : {}),
+    ...(body.otherAmount !== undefined ? { otherAmount: body.otherAmount } : {}),
+    ...(body.reason ? { reason: body.reason } : {}),
+    idempotencyKey: body.idempotencyKey,
+    sensitiveOtp: body.otp,
+    ...(body.confirmZeroNet ? { confirmZeroNet: true } : {}),
+  };
+}
+
+/** Trích cặp `walletAmount` / `otherAmount` từ danh sách lệnh xem trước "Rút đến ngày" để gắn vào OTP và lệnh tạo. */
+export function cutoffOrderAmounts(
+  orders: readonly Pick<WithdrawalPreview, "pocket" | "grossAmount">[],
+): { walletAmount?: number; otherAmount?: number } {
+  const wallet = orders.find((order) => order.pocket === "WALLET");
+  const other = orders.find((order) => order.pocket === "OTHER");
+  return {
+    ...(wallet && wallet.grossAmount > 0 ? { walletAmount: wallet.grossAmount } : {}),
+    ...(other && other.grossAmount > 0 ? { otherAmount: other.grossAmount } : {}),
   };
 }
 

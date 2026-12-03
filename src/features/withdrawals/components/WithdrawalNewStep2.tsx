@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { bankDisplayName } from "@/features/bank-accounts/utils/bank-mapper";
 import { formatAmount } from "@/lib/utils/helper";
-import { EMPTY_VALUE } from "../constants/Withdrawal.constants";
+import { EMPTY_VALUE, WITHDRAWAL_MODE_LABELS } from "../constants/Withdrawal.constants";
 import type { WithdrawalCreateFlow } from "../hooks/use-withdrawal-create-flow";
 import { zeroNetExplanation } from "../utils/withdrawal-limits";
 import { pocketSourceLabel } from "../utils/withdrawal-mapper";
+import { CutoffOrderCard, SkippedPocketsNotice } from "./WithdrawalCutoffPreviewPanel";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -20,33 +21,73 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Step 2: read the request back. Continuing sends the email code, which is tied to this account and amount. */
+/**
+ * Bước 2: xem lại toàn bộ số liệu trước khi phát OTP.
+ * - Thứ tự C2: Số tiền rút (G) → Phí rút (F tính trên G) → Cấn trừ ký quỹ (Q) → Thực nhận (B).
+ * - Chế độ "Rút đến ngày": liệt kê 1–2 lệnh tách nguồn và xác nhận 1 OTP tạo đồng thời.
+ * - Khi thực nhận = 0: bắt buộc tick checkbox xác nhận riêng trước khi gửi OTP.
+ */
 export function WithdrawalNewStep2({ flow }: { flow: WithdrawalCreateFlow }) {
-  const { values, account: selectedBank, statement, otpFailure, isRequestingCode, zeroNetRequired, zeroNetAccepted } = flow;
+  const {
+    values, account: selectedBank, statement, cutoffStatement,
+    otpFailure, isRequestingCode, zeroNetRequired, zeroNetAccepted,
+  } = flow;
   const bankText = selectedBank
     ? `${bankDisplayName(selectedBank.bankCode)} ${selectedBank.accountNumberMasked}`
     : EMPTY_VALUE;
-  if (!statement) return null;
+
+  if (!statement && !cutoffStatement) return null;
+
+  const zeroNetMessage = statement
+    ? zeroNetExplanation(statement)
+    : "Có lệnh có số tiền thực nhận bằng 0: toàn bộ khoản rút bị trừ phí hoặc cấn trừ ký quỹ, bạn sẽ không nhận được tiền về tài khoản cho lệnh đó.";
 
   return (
     <div className="mt-2 space-y-4">
-      <div className="rounded-xl border border-border bg-secondary px-4 py-3">
-        <p className="text-sm text-muted-foreground">Số tiền rút</p>
-        <p className="font-mono text-2xl font-bold tabular-nums text-brand-ink">{formatAmount(statement.readyAmount)}</p>
-        <p className="text-sm text-muted-foreground">
-          Thực nhận <b>{formatAmount(statement.netReceived)}</b> sau cấn trừ ký quỹ {formatAmount(statement.setoff)} và phí {formatAmount(statement.fee)}.
-        </p>
-      </div>
+      {cutoffStatement ? (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-border bg-secondary px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              {WITHDRAWAL_MODE_LABELS.BY_CUTOFF_DATE} ({cutoffStatement.cutoffDate}) · {cutoffStatement.totalOrderCount} lệnh
+            </p>
+            <p className="font-mono text-2xl font-bold tabular-nums text-brand-ink">
+              {formatAmount(cutoffStatement.totalGrossAmount)}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {cutoffStatement.orders.length > 1
+                ? "Hệ thống tách 2 lệnh theo nguồn (cấn trừ ký quỹ nối tiếp) và xác thực bằng 1 mã OTP."
+                : "Xác thực bằng 1 mã OTP để tạo lệnh rút đến ngày đã chọn."}
+            </p>
+          </div>
+          <div className="space-y-2">
+            {cutoffStatement.orders.map((order, index) => (
+              <CutoffOrderCard key={order.pocket ?? index} order={order} index={index} />
+            ))}
+          </div>
+          <SkippedPocketsNotice skipped={cutoffStatement.skippedPockets} />
+        </div>
+      ) : statement ? (
+        <div className="rounded-xl border border-border bg-secondary px-4 py-3">
+          <p className="text-sm text-muted-foreground">Số tiền rút</p>
+          <p className="font-mono text-2xl font-bold tabular-nums text-brand-ink">{formatAmount(statement.readyAmount)}</p>
+          {/* Thứ tự C2: phí F tính trên G trước, sau đó cấn trừ ký quỹ Q = min(H, G − F), cuối cùng thực nhận B. */}
+          <p className="text-sm text-muted-foreground">
+            Thực nhận <b>{formatAmount(statement.netReceived)}</b> sau phí rút {formatAmount(statement.fee)} và cấn trừ ký quỹ {formatAmount(statement.setoff)}.
+          </p>
+        </div>
+      ) : null}
+
       <dl>
-        {/* Nguồn tiền của lệnh (GĐ6): hiện khi BE đã tách ngăn. Mã OTP và lệnh gắn với đúng nguồn này. */}
-        {statement.pocket ? <Row label="Nguồn tiền">{pocketSourceLabel(statement.pocket)}</Row> : null}
+        {statement?.withdrawalMode ? <Row label="Hình thức rút">{WITHDRAWAL_MODE_LABELS[statement.withdrawalMode]}</Row> : null}
+        {statement?.pocket ? <Row label="Nguồn tiền">{pocketSourceLabel(statement.pocket)}</Row> : null}
         <Row label="Tài khoản nhận">{bankText}</Row>
         <Row label="Chủ tài khoản">{selectedBank?.accountName ?? EMPTY_VALUE}</Row>
         <Row label="Ghi chú">{values.reason.trim() || EMPTY_VALUE}</Row>
       </dl>
+
       {zeroNetRequired ? (
         <Notice tone="warning">
-          <p>{zeroNetExplanation(statement)}</p>
+          <p>{zeroNetMessage}</p>
           <div className="mt-2">
             <Checkbox
               label="Tôi hiểu và vẫn muốn gửi yêu cầu"
@@ -56,8 +97,8 @@ export function WithdrawalNewStep2({ flow }: { flow: WithdrawalCreateFlow }) {
           </div>
         </Notice>
       ) : null}
-      {/* CẦN CHỐT 12: số cấn trừ ở đây tính cho từng nguồn như thể đó là lệnh duy nhất; lệnh tạo sau cấn phần còn thiếu thật. */}
-      {statement.pocket ? (
+
+      {statement?.pocket ? (
         <p className="text-sm text-muted-foreground">Cấn trừ ký quỹ tính lại khi tạo lệnh, theo số ký quỹ còn thiếu lúc đó.</p>
       ) : null}
       <Notice tone="info">
