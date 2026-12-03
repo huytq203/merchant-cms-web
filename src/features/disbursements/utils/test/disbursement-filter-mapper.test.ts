@@ -87,4 +87,19 @@ describe("URL round trip", () => {
   it("keeps a reversed amount range so the form can report it", () => {
     expect(parseOrderSearchParams({ amountFrom: "900", amountTo: "100" })).toMatchObject({ amountFrom: 900, amountTo: 100 });
   });
+
+  it("round-trips salaryPayout filter through URL, search and export bodies (TB-1)", () => {
+    const parsedTrue = parseOrderSearchParams({ salaryPayout: "true" });
+    expect(parsedTrue.salaryPayout).toBe(true);
+    expect(toOrderSearchParams(parsedTrue).get("salaryPayout")).toBe("true");
+    expect(toSearchBody(parsedTrue).filter).toEqual({ salaryPayout: true });
+    expect(toExportBody(parsedTrue).filter).toEqual({ salaryPayout: true });
+
+    const parsedFalse = parseOrderSearchParams({ salaryPayout: "false" });
+    expect(parsedFalse.salaryPayout).toBe(false);
+    expect(toOrderSearchParams(parsedFalse).get("salaryPayout")).toBe("false");
+    expect(toSearchBody(parsedFalse).filter).toEqual({ salaryPayout: false });
+
+    expect(parseOrderSearchParams({ salaryPayout: "invalid" }).salaryPayout).toBeUndefined();
+  });
 });

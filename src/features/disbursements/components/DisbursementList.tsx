@@ -10,6 +10,7 @@ import { createIndexColumn } from "@/components/page/IndexColumn";
 import { Notice } from "@/components/page/Notice";
 import { ResultCard } from "@/components/page/ResultCard";
 import { ResultState } from "@/components/page/ResultState";
+import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { Table } from "@/components/ui/table/Table";
 import { useSubMerchantOptions } from "@/features/sub-merchants/hooks/use-sub-merchant-options";
@@ -59,6 +60,15 @@ function columns(subLabel: (id: string) => string, page: number, pageSize: numbe
             </p>
           ) : null}
         </div>
+      ),
+    },
+    {
+      id: "salaryPayout",
+      header: "Chi hộ lương",
+      cell: ({ row }) => (
+        row.original.salaryPayout
+          ? <Badge variant="soft-primary">Chi hộ lương</Badge>
+          : <span className="text-muted-foreground">Không</span>
       ),
     },
     {

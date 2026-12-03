@@ -59,9 +59,12 @@ export function nameGateReason(inquiry: NameInquiry | null, mismatchAccepted: bo
 
 // ------------------------------------------------------------------ dịch vụ, số dư
 
-/** Hình thức Chi hộ dùng được trên Portal; API không có màn nên không tính. Dịch vụ tắt thì không còn hình thức nào. */
+/**
+ * Hình thức Chi hộ dùng được trên Portal; API không có màn nên không tính.
+ * Dịch vụ tắt hoặc Merchant chỉ EWA (TB-1, QT-20) thì không cho tạo đơn lẻ/lô trên Portal.
+ */
 export function availableModes(service: DisbursementService): { single: boolean; batch: boolean } {
-  if (!service.disbursementEnabled) return { single: false, batch: false };
+  if (!service.disbursementEnabled || service.ewaOnly) return { single: false, batch: false };
   return { single: service.channels.includes("SINGLE"), batch: service.channels.includes("BATCH") };
 }
 

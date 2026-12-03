@@ -58,6 +58,8 @@ describe("availableModes", () => {
     expect(availableModes({ ...overviewFixture.service, channels: ["SINGLE", "API"] })).toEqual({ single: true, batch: false });
     // Dịch vụ tắt thì không còn hình thức nào, kể cả khi danh sách kênh còn dữ liệu cũ.
     expect(availableModes({ ...overviewFixture.service, disbursementEnabled: false })).toEqual({ single: false, batch: false });
+    // TB-1 (QT-20): Merchant chỉ EWA bị chặn tạo lệnh đơn lẻ và theo lô trên Portal.
+    expect(availableModes({ ...overviewFixture.service, ewaOnly: true })).toEqual({ single: false, batch: false });
   });
 });
 

@@ -177,4 +177,13 @@ describe("DisbursementDetail", () => {
     show({ fee: null, timeline: [] });
     expect(screen.getByText("Chưa có thông tin phí")).toBeInTheDocument();
   });
+
+  it("displays salaryPayout badge on detail when true and Chi hộ thường when false (TB-1)", () => {
+    show({ salaryPayout: true });
+    const info = screen.getByRole("region", { name: "Thông tin lệnh" });
+    expect(within(info).getByText("Loại chi hộ").nextSibling).toHaveTextContent("Chi hộ lương");
+    cleanup();
+    show({ salaryPayout: false });
+    expect(within(screen.getByRole("region", { name: "Thông tin lệnh" })).getByText("Loại chi hộ").nextSibling).toHaveTextContent("Chi hộ thường");
+  });
 });

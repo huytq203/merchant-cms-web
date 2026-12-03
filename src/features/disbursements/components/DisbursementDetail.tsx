@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { bankDisplayName } from "@/features/bank-accounts/utils/bank-mapper";
+import { Badge } from "@/components/ui/badge/Badge";
 import { Card } from "@/components/ui/card/Card";
 import { formatAmount } from "@/lib/utils/helper";
 import { formatVnDateTime } from "@/lib/utils/vn-time";
@@ -63,6 +64,9 @@ export function DisbursementDetail({ detail, subLabel }: Props) {
           <dl className="space-y-2">
             <Row label="Mã yêu cầu">{detail.merchantRequestCode}</Row>
             <Row label="Hình thức">{channelLabel(detail.channel)}</Row>
+            <Row label="Loại chi hộ">
+              {detail.salaryPayout ? <Badge variant="soft-primary">Chi hộ lương</Badge> : "Chi hộ thường"}
+            </Row>
             <Row label="Sub-merchant">{subLabel ?? EMPTY}</Row>
             <Row label="Nguồn tiền">{fundingSourceLabel(detail.fundingSource)}</Row>
             <Row label="Tạo lúc">{formatVnDateTime(detail.createdAt)}</Row>

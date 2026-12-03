@@ -26,16 +26,24 @@ const asRange = (value: unknown): DateRange | undefined => (value && !(value ins
 /** Số tiền ô lọc: để trống = không lọc; chữ lạ hay số thập phân = NaN để schema báo lỗi chứ không đoán ý người dùng. */
 const amountOf = (text: string): number | undefined => (text.trim() === "" ? undefined : parseAmountInput(text.trim()));
 
+const SALARY_PAYOUT_OPTIONS = [
+  { value: "true", label: "Chi hộ lương" },
+  { value: "false", label: "Chi hộ thường" },
+];
+
 /**
  * Bộ lọc danh sách lệnh chi hộ: mã lệnh / mã YC / mã Ref, Sub (nhiều, chỉ các Sub trong phạm vi của người dùng), hình
- * thức, trạng thái, ngân hàng nhận, khoảng tiền, thời gian tạo và thành công. Lọc theo lô (đi từ trang lô sang) được giữ
- * lại và có nút bỏ. Sai khoảng thì báo ngay, không gọi BE.
+ * thức, trạng thái, Chi hộ lương (TB-1), ngân hàng nhận, khoảng tiền, thời gian tạo và thành công. Lọc theo lô (đi từ
+ * trang lô sang) được giữ lại và có nút bỏ. Sai khoảng thì báo ngay, không gọi BE.
  */
 export function DisbursementFilters({ initial, onSearch }: Props) {
   const [code, setCode] = useState(initial.code ?? "");
   const [subMerchantIds, setSubMerchantIds] = useState<string[]>(initial.subMerchantIds ?? []);
   const [channel, setChannel] = useState<string>(initial.channel ?? "");
   const [status, setStatus] = useState<string>(initial.status ?? "");
+  const [salaryPayout, setSalaryPayout] = useState<string>(
+    initial.salaryPayout === undefined ? "" : String(initial.salaryPayout),
+  );
   const [bankCode, setBankCode] = useState(initial.bankCode ?? "");
   const [amountFrom, setAmountFrom] = useState(initial.amountFrom === undefined ? "" : String(initial.amountFrom));
   const [amountTo, setAmountTo] = useState(initial.amountTo === undefined ? "" : String(initial.amountTo));
@@ -50,6 +58,7 @@ export function DisbursementFilters({ initial, onSearch }: Props) {
     const batch = batchOverride ?? batchId;
     const parsedChannel = orderChannelSchema.safeParse(channel);
     const parsedStatus = orderStatusSchema.safeParse(status);
+    const parsedSalaryPayout = salaryPayout === "true" ? true : salaryPayout === "false" ? false : undefined;
     const from = amountOf(amountFrom);
     const to = amountOf(amountTo);
     const checked = orderFilterFormSchema.safeParse({
@@ -57,6 +66,7 @@ export function DisbursementFilters({ initial, onSearch }: Props) {
       ...(subMerchantIds.length > 0 ? { subMerchantIds } : {}),
       ...(parsedChannel.success ? { channel: parsedChannel.data } : {}),
       ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
+      ...(parsedSalaryPayout !== undefined ? { salaryPayout: parsedSalaryPayout } : {}),
       ...(bankCode ? { bankCode } : {}),
       ...(from !== undefined ? { amountFrom: from } : {}),
       ...(to !== undefined ? { amountTo: to } : {}),
@@ -79,6 +89,7 @@ export function DisbursementFilters({ initial, onSearch }: Props) {
     setSubMerchantIds([]);
     setChannel("");
     setStatus("");
+    setSalaryPayout("");
     setBankCode("");
     setAmountFrom("");
     setAmountTo("");
@@ -93,7 +104,7 @@ export function DisbursementFilters({ initial, onSearch }: Props) {
 
   return (
     <div className="space-y-3">
-      <FilterCard fieldCount={9} onSubmit={() => submit()} onClear={clear}>
+      <FilterCard fieldCount={10} onSubmit={() => submit()} onClear={clear}>
         <Input
           label="Mã lệnh / mã yêu cầu / mã Ref"
           placeholder="Nhập mã cần tìm (khớp đúng)"
@@ -104,6 +115,7 @@ export function DisbursementFilters({ initial, onSearch }: Props) {
         <SubMerchantMultiFilter value={subMerchantIds} onChange={setSubMerchantIds} />
         <Select label="Hình thức" value={channel} onChange={setChannel} options={DISBURSEMENT_CHANNEL_OPTIONS} placeholder="Tất cả hình thức" />
         <Select label="Trạng thái" value={status} onChange={setStatus} options={DISBURSEMENT_STATUS_OPTIONS} placeholder="Tất cả trạng thái" />
+        <Select label="Chi hộ lương" value={salaryPayout} onChange={setSalaryPayout} options={SALARY_PAYOUT_OPTIONS} placeholder="Tất cả loại chi hộ" />
         <Select
           label="Ngân hàng nhận"
           value={bankCode}

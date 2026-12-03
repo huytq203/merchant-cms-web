@@ -62,6 +62,8 @@ export const overviewSchema = z.object({
     disbursementTopupEnabled: z.boolean(),
     collectionEnabled: z.boolean().optional(),
     refundTopupEnabled: z.boolean().optional(),
+    /** TB-1 (QT-20): Merchant chỉ EWA bị chặn tạo lệnh đơn lẻ/lô trên Portal. */
+    ewaOnly: z.boolean().optional(),
     source: z.string().nullish(),
   }),
   limits: limitsSchema.nullish(),
@@ -126,6 +128,8 @@ export const viewSchema = z.object({
   createdAt: z.string().nullish(),
   completedAt: z.string().nullish(),
   replayed: z.boolean().optional(),
+  /** TB-1 (SRS 1.3, QT-20): cờ lệnh Chi hộ lương. */
+  salaryPayout: z.boolean().optional(),
 });
 
 export const topupSchema = z.object({
@@ -275,6 +279,8 @@ export const orderItemSchema = z.object({
   retryAttempt: z.number().int().nullish(),
   hasReturn: z.boolean().optional(),
   merchantReason: z.string().nullish(),
+  /** TB-1 (SRS 1.3, QT-20): cờ lệnh Chi hộ lương. */
+  salaryPayout: z.boolean().optional(),
 });
 
 export const orderSearchPageSchema = z.object({
@@ -350,6 +356,8 @@ export const orderDetailSchema = z.object({
     .transform((value) => value ?? []),
   createdAt: z.string().nullish(),
   completedAt: z.string().nullish(),
+  /** TB-1 (SRS 1.3, QT-20): cờ lệnh Chi hộ lương. */
+  salaryPayout: z.boolean().optional(),
 });
 
 // ------------------------------------------------------------------ thân yêu cầu từ trình duyệt tới BFF

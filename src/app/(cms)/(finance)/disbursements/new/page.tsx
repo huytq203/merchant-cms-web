@@ -42,9 +42,12 @@ export default async function NewDisbursementPage({ searchParams }: Props) {
   }
   const modes = availableModes(overview.data.service);
   if (!modes.single && !modes.batch) {
+    const emptyMessage = overview.data.service.ewaOnly
+      ? "Merchant chỉ EWA chỉ hỗ trợ tạo lệnh Chi hộ lương qua API, không hỗ trợ tạo lệnh đơn lẻ hoặc theo lô trên Portal."
+      : "Sub-merchant này chưa bật chi hộ đơn lẻ hoặc theo lô.";
     return (
       <Shell picker={picker}>
-        <ServerResultState state="empty" message="Sub-merchant này chưa bật chi hộ đơn lẻ hoặc theo lô." />
+        <ServerResultState state="empty" message={emptyMessage} />
       </Shell>
     );
   }

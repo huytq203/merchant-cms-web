@@ -55,6 +55,10 @@ describe("disbursement errors", () => {
     expect(disbursementFailureKind(new ApiError(400, "x", "MERCHANT_SENSITIVE_OTP_REQUIRED"))).toBe("otpRequired");
     expect(disbursementFailureKind(new ApiError(503, "x", "6328"))).toBe("inquiryUnavailable");
     expect(disbursementFailureKind(new ApiError(409, "x", "MERCHANT_DISBURSEMENT_NOT_ENABLED"))).toBe("notEnabled");
+    expect(disbursementFailureKind(new ApiError(400, "Merchant chỉ EWA chỉ được tạo lệnh Chi hộ lương", "6409"))).toBe("ewaSalaryPayoutRequired");
+    expect(disbursementFailureKind(new ApiError(400, "Merchant chỉ EWA chỉ được tạo lệnh Chi hộ lương", "6413"))).toBe("ewaSalaryPayoutRequired");
+    expect(describeDisbursementError(new ApiError(400, "Merchant chỉ EWA chỉ được tạo lệnh Chi hộ lương qua API", "6413"), "create"))
+      .toBe("Merchant chỉ EWA chỉ được tạo lệnh Chi hộ lương qua API");
     expect(describeDisbursementError(new ApiError(503, "Hệ thống đang gặp sự cố", "HTTP_503"), "inquiry")).toMatch(/tra được tên/);
   });
 });

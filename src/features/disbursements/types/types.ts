@@ -58,6 +58,7 @@ export type OrderListFilter = {
   succeededFrom?: string;
   succeededTo?: string;
   batchId?: string;
+  salaryPayout?: boolean;
 };
 
 /** Phần bộ lọc người dùng nhập (không có phân trang). */
@@ -78,6 +79,7 @@ export type OrderSearchBody = {
     succeededFrom?: string;
     succeededTo?: string;
     batchId?: string;
+    salaryPayout?: boolean;
   };
   page: number;
   size: number;

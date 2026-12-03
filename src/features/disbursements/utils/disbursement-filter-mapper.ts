@@ -24,6 +24,12 @@ const dayParam = (value: string | undefined) => {
   return parsed.success ? parsed.data : undefined;
 };
 
+const boolParam = (value: string | undefined): boolean | undefined => {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return undefined;
+};
+
 /**
  * Đọc bộ lọc từ URL của màn danh sách. Giá trị lạ (trạng thái không có, mã lô không phải UUID, ngày sai...) bị bỏ chứ
  * không chuyển tiếp: URL do người dùng gõ nên không được dùng làm đường vào BE. Khoảng đảo (từ > đến) được giữ để form
@@ -42,6 +48,7 @@ export function parseOrderSearchParams(raw: RawSearchParams): OrderListFilter {
   const createdTo = dayParam(first(raw.createdTo));
   const succeededFrom = dayParam(first(raw.succeededFrom));
   const succeededTo = dayParam(first(raw.succeededTo));
+  const salaryPayout = boolParam(first(raw.salaryPayout));
   return {
     page: intParam(first(raw.page), 1),
     pageSize: intParam(first(raw.pageSize), 10, 100),
@@ -57,13 +64,14 @@ export function parseOrderSearchParams(raw: RawSearchParams): OrderListFilter {
     ...(succeededFrom ? { succeededFrom } : {}),
     ...(succeededTo ? { succeededTo } : {}),
     ...(batchId.success ? { batchId: batchId.data } : {}),
+    ...(salaryPayout !== undefined ? { salaryPayout } : {}),
   };
 }
 
 /** URL của màn danh sách cho một bộ lọc. */
 export function toOrderSearchParams(filter: OrderListFilter): URLSearchParams {
   const params = new URLSearchParams({ page: String(filter.page), pageSize: String(filter.pageSize) });
-  const set = (key: string, value: string | number | undefined) => {
+  const set = (key: string, value: string | number | boolean | undefined) => {
     if (value !== undefined && value !== "") params.set(key, String(value));
   };
   set("code", filter.code);
@@ -78,6 +86,7 @@ export function toOrderSearchParams(filter: OrderListFilter): URLSearchParams {
   set("succeededFrom", filter.succeededFrom);
   set("succeededTo", filter.succeededTo);
   set("batchId", filter.batchId);
+  set("salaryPayout", filter.salaryPayout);
   return params;
 }
 
@@ -98,6 +107,7 @@ export function toExportBody(filter: OrderListFilter): OrderExportBody {
       ...(filter.succeededFrom ? { succeededFrom: filter.succeededFrom } : {}),
       ...(filter.succeededTo ? { succeededTo: filter.succeededTo } : {}),
       ...(filter.batchId ? { batchId: filter.batchId } : {}),
+      ...(filter.salaryPayout !== undefined ? { salaryPayout: filter.salaryPayout } : {}),
     },
   };
   return body;

@@ -155,4 +155,23 @@ describe("DisbursementList", () => {
     expect(push).not.toHaveBeenCalled();
     expect(await screen.findByText("Số tiền từ phải nhỏ hơn hoặc bằng số tiền đến")).toBeInTheDocument();
   });
+
+  it("shows salaryPayout column badge and filters by Chi hộ lương (TB-1)", async () => {
+    const salaryOrder = { ...orderPageFixture.items[0]!, salaryPayout: true };
+    const normalOrder = { ...orderPageFixture.items[1]!, salaryPayout: false };
+    mswServer.use(http.post(searchPath, () => HttpResponse.json({ ...orderPageFixture, items: [salaryOrder, normalOrder], total: 2 })));
+    renderList();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Chi hộ lương" })).toBeInTheDocument();
+    const salaryRow = screen.getByText("PAY-0001").closest("tr") as HTMLElement;
+    expect(within(salaryRow).getByText("Chi hộ lương")).toBeInTheDocument();
+    const normalRow = screen.getByText("L11-001").closest("tr") as HTMLElement;
+    expect(within(normalRow).getByText("Không")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Chi hộ lương" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Chi hộ lương" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+    const url = new URL(String(push.mock.calls[0]?.[0]), "http://x");
+    expect(url.searchParams.get("salaryPayout")).toBe("true");
+  });
 });

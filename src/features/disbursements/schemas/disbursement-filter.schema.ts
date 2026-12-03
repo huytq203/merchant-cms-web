@@ -27,6 +27,8 @@ export const orderFilterFields = {
   succeededFrom: day.optional(),
   succeededTo: day.optional(),
   batchId: z.uuid().optional(),
+  /** TB-1 (QT-20): lọc theo cờ Chi hộ lương. */
+  salaryPayout: z.boolean().optional(),
 };
 
 /**
@@ -62,6 +64,7 @@ const searchFilterSchema = z.object({
   succeededTo: day.optional(),
   batchId: z.uuid().optional(),
   hasReturn: z.boolean().optional(),
+  salaryPayout: z.boolean().optional(),
   sort: z.enum(["createdAt", "completedAt"]).optional(),
 });
 

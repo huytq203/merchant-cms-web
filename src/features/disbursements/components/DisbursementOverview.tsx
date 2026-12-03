@@ -64,7 +64,9 @@ export function DisbursementOverview({ overview, canCreate }: Props) {
           ) : null}
         </div>
       </Card>
-      {!modes.single && !modes.batch ? (
+      {service.ewaOnly ? (
+        <Notice tone="info">Merchant chỉ EWA chỉ hỗ trợ tạo lệnh Chi hộ lương qua API, không hỗ trợ Chi hộ đơn lẻ hoặc theo lô trên Portal.</Notice>
+      ) : !modes.single && !modes.batch ? (
         <Notice tone="info">Sub-merchant chưa bật Chi hộ đơn lẻ hoặc theo lô trên Portal. Chi hộ chỉ gọi được qua API.</Notice>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
