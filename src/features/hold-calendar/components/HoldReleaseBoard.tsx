@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Download } from "lucide-react";
+import { Notice } from "@/components/page/Notice";
 import { ResultState } from "@/components/page/ResultState";
+import { Button } from "@/components/ui/button/Button";
 import { ChartBar } from "@/components/ui/chart/Chart";
 import { Switch } from "@/components/ui/switch/Switch";
 import { Table } from "@/components/ui/table/Table";
 import { shiftVnDate } from "@/lib/utils/vn-time";
 import { holdItemColumns } from "../columns/HoldItemColumn";
 import { HOLD_RANGE_DAYS } from "../constants/hold-labels";
-import { holdCalendarQueries } from "../hold-calendar-queries";
+import { downloadHoldItemsCsv, holdCalendarQueries } from "../hold-calendar-queries";
 import type { HoldCalendar, HoldItemFilter } from "../types";
 
 interface Props {
@@ -57,26 +60,59 @@ export function chartRows(calendar: HoldCalendar, showReleased: boolean) {
     .map(([day, value]) => ({ day: ddMM(day), "Đã giải phóng": value.released, "Sẽ giải phóng": value.upcoming }));
 }
 
-/** Biểu đồ cột và danh sách từng khoản tạm giữ, với toggle "Hiện khoản đã giải phóng" (mục 14). */
+/** Biểu đồ cột và danh sách từng khoản tạm giữ, với toggle "Hiện khoản đã giải phóng" (mục 14) và nút Xuất file (TB-3). */
 export function HoldReleaseBoard({ calendar, today, subMerchantId }: Props) {
   const [showReleased, setShowReleased] = useState(false);
   const [page, setPage] = useState(1);
-  const items = useQuery(holdCalendarQueries.items(itemFilter(calendar, today, showReleased, page, subMerchantId)));
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const filter = itemFilter(calendar, today, showReleased, page, subMerchantId);
+  const items = useQuery(holdCalendarQueries.items(filter));
   const rows = chartRows(calendar, showReleased);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      await downloadHoldItemsCsv({
+        subMerchantId: filter.subMerchantId,
+        state: filter.state,
+        from: filter.from,
+        to: filter.to,
+      });
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : "Không xuất được file khoản tạm giữ, vui lòng thử lại");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="hold-items" className="text-base font-semibold">Các khoản tạm giữ</h2>
-        <Switch
-          label="Hiện khoản đã giải phóng"
-          checked={showReleased}
-          onCheckedChange={(checked) => {
-            setShowReleased(checked);
-            setPage(1);
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Switch
+            label="Hiện khoản đã giải phóng"
+            checked={showReleased}
+            onCheckedChange={(checked) => {
+              setShowReleased(checked);
+              setPage(1);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={exporting}
+            leftIcon={<Download size={16} aria-hidden="true" />}
+            onClick={() => void exportCsv()}
+          >
+            Xuất file
+          </Button>
+        </div>
       </div>
+      {exportError ? <Notice tone="danger">{exportError}</Notice> : null}
       {rows.length > 0 ? (
         <figure className="space-y-1">
           <ChartBar

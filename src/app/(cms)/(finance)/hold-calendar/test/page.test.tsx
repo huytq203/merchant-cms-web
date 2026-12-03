@@ -115,4 +115,43 @@ describe("hold calendar page", () => {
     expect(screen.getByText("Đây là ước tính, không phải cam kết chi trả.")).toBeInTheDocument();
     expect(screen.getByText("Lệch sổ cái")).toBeInTheDocument();
   });
+
+  it("exports CSV with the current filter and displays Vietnamese errors when export fails (TB-3)", async () => {
+    const exportUrls: string[] = [];
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:hold-csv");
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    mswServer.use(
+      http.get("/api/v1/admin/hold-calendar/items/export", ({ request }) => {
+        exportUrls.push(request.url);
+        return new HttpResponse("\uFEFFMã đơn hàng\nHOLDTEST-1\n", {
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="khoan-tam-giu.csv"',
+          },
+        });
+      }),
+    );
+
+    await renderPage({ subMerchantId: subId });
+    await screen.findByRole("table");
+    await userEvent.click(screen.getByRole("button", { name: "Xuất file" }));
+    expect(exportUrls).toHaveLength(1);
+    const firstQuery = new URL(exportUrls[0]!).searchParams;
+    expect(firstQuery.get("subMerchantId")).toBe(subId);
+    expect(firstQuery.get("state")).toBe("HOLDING");
+    expect(click).toHaveBeenCalledTimes(1);
+
+    mswServer.use(
+      http.get("/api/v1/admin/hold-calendar/items/export", () =>
+        HttpResponse.json({ message: "Không xuất được khoản tạm giữ lúc này" }, { status: 500 }),
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Xuất file" }));
+    expect(await screen.findByText("Không xuất được khoản tạm giữ lúc này")).toBeInTheDocument();
+
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
+    click.mockRestore();
+  });
 });

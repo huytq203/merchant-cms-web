@@ -17,3 +17,6 @@ export interface HoldItemFilter {
   page: number;
   pageSize: number;
 }
+
+/** Bộ lọc xuất CSV khoản tạm giữ trên Portal (TB-3, không phân trang). */
+export type HoldItemExportFilter = Pick<HoldItemFilter, "subMerchantId" | "state" | "from" | "to">;
