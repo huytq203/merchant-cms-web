@@ -508,13 +508,48 @@ describe("bank accounts container", () => {
     expect(remove).toBeDisabled();
   });
 
-  it("deletes an account and keeps a BE refusal visible in the dialog, word for word", async () => {
+  it("deletes an account through the OTP step and sends reason + OTP (C10)", async () => {
+    listReturns([{ ...account, assignedSubMerchants: [] }]);
+    let body: Record<string, unknown> = {};
+    mswServer.use(http.delete(`${base}/${account.id}`, async ({ request }) => {
+      body = (await request.json()) as Record<string, unknown>;
+      return new HttpResponse(null, { status: 204 });
+    }));
+    renderContainer();
+    await userEvent.click(await screen.findByRole("button", { name: /Xoá tài khoản/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Lý do/ }), "Không còn dùng");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xoá tài khoản" }));
+    expect(await screen.findByText(/0912•••678/)).toBeInTheDocument();
+    await typeCode("123456");
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    await waitFor(() => expect(body).toEqual({
+      reason: "Không còn dùng",
+      otp: { otpSessionId: "session-1", otp: "123456" },
+    }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("keeps the OTP dialog open on a wrong delete OTP and returns to confirm on a BE business refusal (C10)", async () => {
     listReturns([{ ...account, assignedSubMerchants: [] }]);
     const message = "Tài khoản đang được gán cho Sub-merchant, hãy gỡ Sub-merchant trước khi xóa";
-    mswServer.use(http.delete(`${base}/${account.id}`, () => HttpResponse.json({ message, code: "5756" }, { status: 409 })));
+    let calls = 0;
+    mswServer.use(http.delete(`${base}/${account.id}`, () => {
+      calls += 1;
+      if (calls === 1) {
+        return HttpResponse.json({ message: "wrong", code: "MERCHANT_SENSITIVE_OTP_INVALID" }, { status: 400 });
+      }
+      return HttpResponse.json({ message, code: "5756" }, { status: 409 });
+    }));
     renderContainer();
     await userEvent.click(await screen.findByRole("button", { name: /Xoá tài khoản/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Xoá tài khoản" }));
+    await screen.findByText(/0912•••678/);
+    await typeCode("111111");
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Mã OTP không đúng/);
+    expect(screen.getByRole("textbox", { name: "Digit 1 of 6" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

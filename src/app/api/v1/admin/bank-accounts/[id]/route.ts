@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { invalidIdResponse } from "@/lib/be/route-id";
-import { bankReasonBodySchema, updateBankBodySchema } from "@/features/bank-accounts/schemas/bank-account-request.schema";
+import { bankDeleteBodySchema, updateBankBodySchema } from "@/features/bank-accounts/schemas/bank-account-request.schema";
 import { isBankIdentityChanged } from "@/features/bank-accounts/utils/bank-mapper";
 import { deleteBankAccount, updateBankAccount } from "@/server/modules/bank-accounts/bank-account.service";
 import {
@@ -48,13 +48,14 @@ export async function PUT(request: Request, context: Context) {
 export async function DELETE(request: Request, context: Context) {
   const access = await requireBankAccountAccess("write");
   if (!access.ok) return access.response;
-  const body = bankReasonBodySchema.safeParse(await request.json().catch(() => ({})));
-  if (!body.success) return badRequest(body.error.issues[0]?.message);
   const { id } = await context.params;
   const invalidId = invalidIdResponse(id);
   if (invalidId) return invalidId;
+  // C10 (QT-07): xác thực OTP trước khi gửi yêu cầu xoá sang BE; kiểm tra định dạng body sau id hợp lệ để 404 luôn thắng id xấu.
+  const body = bankDeleteBodySchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) return badRequest(body.error.issues[0]?.message ?? "Cần mã OTP để xoá tài khoản");
   const account = await requireOwnedBankAccount(id, access.user);
   if (account instanceof NextResponse) return account;
-  const result = await deleteBankAccount(id, body.data.reason);
+  const result = await deleteBankAccount(id, body.data);
   return result.success ? new NextResponse(null, { status: 204 }) : bankErrorResponse(result.error);
 }

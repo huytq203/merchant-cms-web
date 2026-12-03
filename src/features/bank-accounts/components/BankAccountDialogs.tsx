@@ -10,6 +10,7 @@ import { BankAccountSaveFlow } from "./BankAccountSaveFlow";
 import { BankConfirmDialog } from "./BankConfirmDialog";
 import { BankDetailModal } from "./BankDetailModal";
 import { BankLoadErrorDialog } from "./BankLoadErrorDialog";
+import { BankOtpDialog } from "./BankOtpDialog";
 
 type Props = { dialogs: ReturnType<typeof useBankAccountDialogs> };
 
@@ -52,12 +53,23 @@ export function BankAccountDialogs({ dialogs }: Props) {
       {/* `?detail=<id>` từ thông báo/push: tải tài khoản rồi mở hộp chi tiết ở trên. */}
       <DetailDeepLink query={bankAccountQueries.detail} onLoaded={(account) => dialogs.openFor("detail", account)} />
       <BankConfirmDialog
-        kind={active === "delete" || active === "default" ? active : null}
+        kind={confirm.challenge === null && (active === "delete" || active === "default") ? active : null}
         account={target}
         isSubmitting={confirm.isPending}
         failure={confirm.failure}
         onConfirm={(reason) => target && void confirm.confirm(active === "delete" ? "delete" : "default", target.id, reason)}
         onClose={closeConfirm}
+      />
+      <BankOtpDialog
+        open={active === "delete" && confirm.challenge !== null}
+        challenge={confirm.challenge}
+        isSubmitting={confirm.isSubmittingOtp}
+        isResending={confirm.isResendingOtp}
+        failure={confirm.failure}
+        notice={confirm.notice}
+        onSubmit={(otp) => void confirm.confirmOtp(otp)}
+        onResend={() => void confirm.resendOtp()}
+        onBack={confirm.backToConfirm}
       />
     </>
   );

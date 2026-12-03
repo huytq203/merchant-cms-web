@@ -42,3 +42,8 @@ export type UpdateBankRequest = Partial<Pick<BankAccountFormValues, "bankCode" |
   assignSubMerchantIds?: string[];
   otp?: BankOtp;
 };
+/** C10 (QT-07): thân xoá TK ngân hàng luôn kèm OTP `BANK_ACCOUNT_CHANGE`. */
+export type DeleteBankRequest = {
+  reason?: string;
+  otp: BankOtp;
+};

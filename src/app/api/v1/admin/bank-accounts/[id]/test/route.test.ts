@@ -64,7 +64,7 @@ describe("bank account detail route", () => {
     getBankAccount.mockResolvedValue({ success: true, data: { ...account, merchantId: foreignMerchantId } });
     expect((await GET(send("GET"), context)).status).toBe(404);
     expect((await PUT(send("PUT", { version: 2 }), context)).status).toBe(404);
-    expect((await DELETE(send("DELETE"), context)).status).toBe(404);
+    expect((await DELETE(send("DELETE", { otp }), context)).status).toBe(404);
     expect(updateBankAccount).not.toHaveBeenCalled();
     expect(deleteBankAccount).not.toHaveBeenCalled();
   });
@@ -116,11 +116,18 @@ describe("bank account detail route", () => {
     expect(await response.json()).toEqual({ message: "Dữ liệu đã thay đổi", code: "VERSION_CONFLICT" });
   });
 
-  it("deletes an owned account with an optional reason", async () => {
+  it("requires a complete OTP when deleting an account (C10)", async () => {
+    expect((await DELETE(send("DELETE"), context)).status).toBe(400);
+    expect((await DELETE(send("DELETE", { reason: "Không còn dùng" }), context)).status).toBe(400);
+    expect((await DELETE(send("DELETE", { otp: { otpSessionId: "s" } }), context)).status).toBe(400);
+    expect(deleteBankAccount).not.toHaveBeenCalled();
+  });
+
+  it("deletes an owned account with OTP and an optional reason (C10)", async () => {
     deleteBankAccount.mockResolvedValue({ success: true, data: undefined });
-    expect((await DELETE(send("DELETE"), context)).status).toBe(204);
-    expect(deleteBankAccount).toHaveBeenCalledWith(id, undefined);
-    await DELETE(send("DELETE", { reason: "Không còn dùng" }), context);
-    expect(deleteBankAccount).toHaveBeenLastCalledWith(id, "Không còn dùng");
+    expect((await DELETE(send("DELETE", { otp }), context)).status).toBe(204);
+    expect(deleteBankAccount).toHaveBeenCalledWith(id, { otp });
+    await DELETE(send("DELETE", { reason: "Không còn dùng", otp }), context);
+    expect(deleteBankAccount).toHaveBeenLastCalledWith(id, { reason: "Không còn dùng", otp });
   });
 });

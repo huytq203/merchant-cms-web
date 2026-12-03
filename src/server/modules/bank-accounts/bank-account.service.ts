@@ -17,6 +17,7 @@ import type {
   BankOtpChallenge,
   BankUpdateResponse,
   CreateBankRequest,
+  DeleteBankRequest,
   UpdateBankRequest,
 } from "@/features/bank-accounts/types";
 import { formatSubMerchantIds } from "@/features/sub-merchants/utils/sub-merchant-ids";
@@ -50,11 +51,11 @@ export const createBankAccount = (body: CreateBankRequest): Promise<BeResult<Ban
 export const updateBankAccount = (id: string, body: UpdateBankRequest): Promise<BeResult<BankUpdateResponse>> =>
   merchantClient().put({ path: bankAccountPaths.update(id), schema: bankUpdateResponseSchema, body });
 
-export const deleteBankAccount = (id: string, reason?: string): Promise<BeResult<undefined>> =>
+export const deleteBankAccount = (id: string, body: DeleteBankRequest): Promise<BeResult<undefined>> =>
   merchantClient().delete({
     path: bankAccountPaths.remove(id),
     schema: emptySchema,
-    body: reason ? { reason } : undefined,
+    body: body.reason ? { reason: body.reason, otp: body.otp } : { otp: body.otp },
   });
 
 export const setDefaultBankAccount = (id: string, reason?: string): Promise<BeResult<BankUpdateResponse>> =>

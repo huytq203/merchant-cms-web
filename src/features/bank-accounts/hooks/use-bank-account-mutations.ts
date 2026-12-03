@@ -2,9 +2,10 @@ import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-q
 import { toast } from "sonner";
 import { apiClient } from "@/lib/http/api-client";
 import { BANK_ACCOUNTS_ENDPOINT } from "../bank-account-queries";
-import type { BankOtpChallenge, BankUpdateResponse, CreateBankRequest, UpdateBankRequest } from "../types";
+import type { BankOtp, BankOtpChallenge, BankUpdateResponse, CreateBankRequest, UpdateBankRequest } from "../types";
 
 type ReasonInput = { id: string; reason?: string };
+type DeleteInput = { id: string; reason?: string; otp: BankOtp };
 
 /**
  * Gán/chuyển Sub đổi TK nhận tiền của Sub (SRS v2), nên làm mới cả danh sách Sub (badge "Tài khoản rút tiền bị khóa",
@@ -66,8 +67,10 @@ export function useSetDefaultBankAccount() {
 export function useDeleteBankAccount() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, reason }: ReasonInput) =>
-      apiClient.delete<undefined>(`${BANK_ACCOUNTS_ENDPOINT}/${id}`, { body: reason ? { reason } : undefined }),
+    mutationFn: ({ id, reason, otp }: DeleteInput) =>
+      apiClient.delete<undefined>(`${BANK_ACCOUNTS_ENDPOINT}/${id}`, {
+        body: reason ? { reason, otp } : { otp },
+      }),
     onSuccess: async (_result, { id }) => {
       await refreshAccounts(client);
       client.removeQueries({ queryKey: ["bank-accounts", "detail", id] });

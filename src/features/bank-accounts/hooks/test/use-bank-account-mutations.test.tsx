@@ -50,15 +50,21 @@ describe("bank account mutation hooks", () => {
     expect(bodies).toEqual([{}, { reason: "Đổi tài khoản chính" }]);
   });
 
-  it("drops the detail of a deleted account and refreshes the list", async () => {
-    mswServer.use(http.delete(`${base}/${id}`, () => new HttpResponse(null, { status: 204 })));
+  it("drops the detail of a deleted account with OTP and refreshes the list (C10)", async () => {
+    const bodies: unknown[] = [];
+    mswServer.use(http.delete(`${base}/${id}`, async ({ request }) => {
+      bodies.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }));
     const { client, wrapper } = setup();
     client.setQueryData(["bank-accounts", "detail", id], { id });
     const invalidate = vi.spyOn(client, "invalidateQueries");
     const { result } = renderHook(() => useDeleteBankAccount(), { wrapper });
+    const otp = { otpSessionId: "session-1", otp: "123456" };
     await act(async () => {
-      await result.current.mutateAsync({ id });
+      await result.current.mutateAsync({ id, reason: "Không dùng nữa", otp });
     });
+    expect(bodies).toEqual([{ reason: "Không dùng nữa", otp }]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["bank-accounts", "list"] });
     expect(client.getQueryData(["bank-accounts", "detail", id])).toBeUndefined();
   });

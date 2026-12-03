@@ -124,15 +124,15 @@ describe("bank account service", () => {
     expect(result).toMatchObject({ success: false, error: { status: 400, code: "MERCHANT_SENSITIVE_OTP_INVALID" } });
   });
 
-  it("deletes with an optional reason and accepts an empty payload", async () => {
+  it("deletes with OTP and an optional reason and accepts an empty payload (C10)", async () => {
     const bodies: unknown[] = [];
     mswServer.use(http.delete(`${accountsUrl}/${id}`, async ({ request }) => {
-      bodies.push(await request.text());
+      bodies.push(await request.json());
       return HttpResponse.json(envelope());
     }));
-    expect(await deleteBankAccount(id)).toEqual({ success: true, data: undefined });
-    expect(await deleteBankAccount(id, "Không còn dùng")).toMatchObject({ success: true });
-    expect(bodies).toEqual(["", JSON.stringify({ reason: "Không còn dùng" })]);
+    expect(await deleteBankAccount(id, { otp })).toEqual({ success: true, data: undefined });
+    expect(await deleteBankAccount(id, { reason: "Không còn dùng", otp })).toMatchObject({ success: true });
+    expect(bodies).toEqual([{ otp }, { reason: "Không còn dùng", otp }]);
   });
 
   it("sets the default account", async () => {
