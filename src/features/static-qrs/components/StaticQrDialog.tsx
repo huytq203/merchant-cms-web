@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { MonitorSmartphone, Plus, RefreshCw, Power } from "lucide-react";
 import { ConfirmModal } from "@/components/modal";
 import { ReasonConfirmModal } from "@/components/modal/ReasonConfirmModal";
@@ -11,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { QRCode } from "@/components/ui/qrcode/QRCode";
 import { formatVnDateTime } from "@/lib/utils/vn-time";
 import { customerDisplayHref, openCustomerDisplay } from "@/features/customer-display/utils/open-display";
+import { paymentMethodQueries } from "@/features/payment-methods/payment-method-queries";
+import { findUnavailableMethod } from "@/features/payment-methods/utils/payment-method-availability";
 import type { StaticQr, StaticQrScope } from "../schemas";
 import { useStaticQr } from "../hooks/use-static-qr";
 
@@ -45,6 +48,15 @@ function ActiveCode({ qr }: { qr: StaticQr }) {
 export function StaticQrDialog({ scope, canManage, onClose }: Props) {
   const open = scope !== null;
   const { query, active, create, rotate, disable } = useStaticQr(scope ?? { subMerchantId: "" }, open);
+  const paymentMethods = useQuery({
+    ...paymentMethodQueries.effective({
+      subMerchantId: scope?.subMerchantId,
+      terminalId: scope?.terminalId ?? undefined,
+    }),
+    enabled: open && Boolean(scope?.subMerchantId),
+    retry: false,
+  });
+  const qrUnavailable = findUnavailableMethod("QR", paymentMethods.data);
   const [confirm, setConfirm] = useState<"rotate" | "disable" | null>(null);
   const actionError = (create.error ?? rotate.error)?.message;
 
@@ -64,6 +76,7 @@ export function StaticQrDialog({ scope, canManage, onClose }: Props) {
             <ResultState state="empty" emptyMessage={canManage ? "Chưa có mã QR tĩnh. Tạo mã để in đặt tại quầy." : "Chưa có mã QR tĩnh. Liên hệ người quản lý Terminal để tạo mã."} />
           ) : null}
           {active ? <ActiveCode qr={active} /> : null}
+          {qrUnavailable?.reason ? <Notice tone="warning">{qrUnavailable.reason}</Notice> : null}
           {actionError ? <Notice tone="danger">{actionError}</Notice> : null}
           <div className="flex flex-wrap justify-end gap-2">
             {active && canManage ? (

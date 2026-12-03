@@ -3,6 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useBusinessCategoryOptions } from '@/features/business-categories/hooks/use-business-category-options';
 import { kybQueries } from '@/features/kyb/kyb-queries';
+import { paymentMethodQueries } from '@/features/payment-methods/payment-method-queries';
+import { fromEffectivePaymentMethods } from '@/features/payment-methods/utils/payment-method-availability';
 import type { SubMerchantDialogs as Dialogs } from '../hooks/use-sub-merchant-dialogs';
 import type { useSubMerchantActions } from '../hooks/use-sub-merchant-actions';
 import { DetailDeepLink } from '@/components/modal';
@@ -30,6 +32,10 @@ export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, merchan
     ...subMerchantQueries.detail(target?.id ?? ''),
     enabled: Boolean(target) && needsDetail,
   });
+  const paymentMethods = useQuery({
+    ...paymentMethodQueries.effective({ subMerchantId: target?.id }),
+    enabled: Boolean(target) && activeDialog === 'detail',
+  });
   const formOpen = activeDialog === 'create' || activeDialog === 'edit';
   const categories = useBusinessCategoryOptions(detail.data?.mccCode, formOpen);
   // Hồ sơ Master cho biết ngành mặc định và việc Master có ký hợp đồng riêng với từng Sub không. Chỉ cần khi thêm mới;
@@ -47,6 +53,7 @@ export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, merchan
         open={activeDialog === 'detail'}
         onOpenChange={closeOnDismiss}
         detail={detail.data ?? null}
+        paymentMethods={paymentMethods.data ? fromEffectivePaymentMethods(paymentMethods.data) : undefined}
         onRefreshLinks={() => void detail.refetch()}
         onEdit={target && (canLock(target) || canUnlock(target)) ? () => dialogs.openFor('edit', target) : undefined}
         onLock={mayLock && target ? () => dialogs.openFor('lock', target) : undefined}

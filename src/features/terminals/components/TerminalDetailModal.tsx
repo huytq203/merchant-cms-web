@@ -3,6 +3,8 @@
 import { Lock, Unlock } from "lucide-react";
 import { Badge, DetailItem, DetailList, DetailModal, DetailSection } from "@/components/modal";
 import { Button } from "@/components/ui/button/Button";
+import { PaymentMethodAvailabilityList } from "@/features/payment-methods/components/PaymentMethodAvailabilityList";
+import type { PaymentMethodStatusItem } from "@/features/payment-methods/utils/payment-method-availability";
 import type { TerminalDetail } from "../types";
 import { canLockTerminal, canUnlockTerminal, terminalTypeLabel } from "../utils/terminal-mapper";
 import { TerminalStatusBadge } from "./TerminalStatusBadge";
@@ -11,6 +13,8 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   detail?: TerminalDetail | null;
+  /** C14: danh sách PTTT từ `/terminals/{id}/overview`, giữ đủ kể cả khi ngừng. */
+  paymentMethods?: readonly PaymentMethodStatusItem[];
   error?: string;
   title?: string;
   onEdit?: () => void;
@@ -34,7 +38,12 @@ function LockAction({ detail, onLock, onUnlock }: Pick<Props, "onLock" | "onUnlo
   return null;
 }
 
-function TerminalFields({ detail, onLock, onUnlock }: Pick<Props, "onLock" | "onUnlock"> & { detail: TerminalDetail }) {
+function TerminalFields({
+  detail,
+  paymentMethods,
+  onLock,
+  onUnlock,
+}: Pick<Props, "paymentMethods" | "onLock" | "onUnlock"> & { detail: TerminalDetail }) {
   const phone = detail.contactPhone;
   return (
     <>
@@ -51,6 +60,11 @@ function TerminalFields({ detail, onLock, onUnlock }: Pick<Props, "onLock" | "on
           </DetailItem>
         </DetailList>
       </DetailSection>
+      {paymentMethods !== undefined ? (
+        <DetailSection title="Phương thức thanh toán">
+          <PaymentMethodAvailabilityList items={paymentMethods} />
+        </DetailSection>
+      ) : null}
       <DetailSection title="Liên hệ">
         <DetailList>
           <DetailItem label="Người liên hệ">{detail.contactPerson || empty}</DetailItem>
@@ -71,7 +85,7 @@ function TerminalFields({ detail, onLock, onUnlock }: Pick<Props, "onLock" | "on
   );
 }
 
-export function TerminalDetailModal({ open, onOpenChange, detail, error, title = "Chi tiết Terminal", onEdit, onLock, onUnlock }: Props) {
+export function TerminalDetailModal({ open, onOpenChange, detail, paymentMethods, error, title = "Chi tiết Terminal", onEdit, onLock, onUnlock }: Props) {
   const header = detail
     ? {
         monogramInitials: initialsOf(detail.name),
@@ -84,7 +98,7 @@ export function TerminalDetailModal({ open, onOpenChange, detail, error, title =
   const sections = error
     ? <p role="alert" className="text-sm text-danger">{error}</p>
     : detail
-      ? <TerminalFields detail={detail} onLock={onLock} onUnlock={onUnlock} />
+      ? <TerminalFields detail={detail} paymentMethods={paymentMethods} onLock={onLock} onUnlock={onUnlock} />
       : <p role="status">Đang tải chi tiết...</p>;
 
   return (

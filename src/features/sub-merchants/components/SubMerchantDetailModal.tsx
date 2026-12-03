@@ -5,6 +5,8 @@ import { Lock, Unlock } from 'lucide-react';
 import { Notice } from '@/components/page/Notice';
 import { StoredFileCard } from '@/features/kyb/components/StoredFileCard';
 import { formatBusinessCategory } from '@/features/business-categories/utils';
+import { PaymentMethodAvailabilityList } from '@/features/payment-methods/components/PaymentMethodAvailabilityList';
+import type { PaymentMethodStatusItem } from '@/features/payment-methods/utils/payment-method-availability';
 import { Badge as TagBadge, DetailItem, DetailList, DetailModal, DetailSection } from '@/components/modal/DetailModal';
 import { Badge } from '@/components/ui/badge/Badge';
 import { Button } from '@/components/ui/button/Button';
@@ -14,6 +16,8 @@ import { canLock, canUnlock } from '../utils/sub-merchant-mapper';
 
 type Props = {
   detail: SubMerchantDetail | null;
+  /** C14: danh sách PTTT hiệu lực kèm trạng thái khả dụng/ngừng của Sub-merchant. */
+  paymentMethods?: readonly PaymentMethodStatusItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Omitted when the outlet cannot be edited, such as a closed one; the Sửa button then disappears. */
@@ -65,7 +69,13 @@ function ContractSection({ detail, onRefreshLinks }: Pick<Props, 'onRefreshLinks
   );
 }
 
-function Sections({ detail, onLock, onUnlock, onRefreshLinks }: Pick<Props, 'onLock' | 'onUnlock' | 'onRefreshLinks'> & { detail: SubMerchantDetail }): ReactNode {
+function Sections({
+  detail,
+  paymentMethods,
+  onLock,
+  onUnlock,
+  onRefreshLinks,
+}: Pick<Props, 'paymentMethods' | 'onLock' | 'onUnlock' | 'onRefreshLinks'> & { detail: SubMerchantDetail }): ReactNode {
   return (
     <>
       <div className="flex flex-wrap gap-2 empty:hidden">
@@ -76,6 +86,11 @@ function Sections({ detail, onLock, onUnlock, onRefreshLinks }: Pick<Props, 'onL
           <DetailItem label="Lĩnh vực kinh doanh" wide>{formatBusinessCategory(detail.businessField, detail.mccCode) || empty}</DetailItem>
         </DetailList>
       </DetailSection>
+      {paymentMethods !== undefined ? (
+        <DetailSection title="Phương thức thanh toán">
+          <PaymentMethodAvailabilityList items={paymentMethods} />
+        </DetailSection>
+      ) : null}
       <ContractSection detail={detail} onRefreshLinks={onRefreshLinks} />
       <DetailSection title="Thông tin pháp lý" aside="Lấy từ Master">
         <DetailList>
@@ -96,7 +111,7 @@ function Sections({ detail, onLock, onUnlock, onRefreshLinks }: Pick<Props, 'onL
 
 const initialsOf = (name: string) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0)).join('') || '?';
 
-export function SubMerchantDetailModal({ detail, open, onOpenChange, onEdit, onLock, onUnlock, onRefreshLinks }: Props) {
+export function SubMerchantDetailModal({ detail, paymentMethods, open, onOpenChange, onEdit, onLock, onUnlock, onRefreshLinks }: Props) {
   if (!detail) return null;
 
   return (
@@ -110,7 +125,7 @@ export function SubMerchantDetailModal({ detail, open, onOpenChange, onEdit, onL
         statusBadge: statusBadge(detail),
         secondaryBadge: detail.isDefault ? <TagBadge tone="info">Mặc định</TagBadge> : undefined,
       }}
-      sections={<Sections detail={detail} onLock={onLock} onUnlock={onUnlock} onRefreshLinks={onRefreshLinks} />}
+      sections={<Sections detail={detail} paymentMethods={paymentMethods} onLock={onLock} onUnlock={onUnlock} onRefreshLinks={onRefreshLinks} />}
       createdAt={formatDateTime(detail.createdAt)}
       updatedAt={formatDateTime(detail.updatedAt)}
       editLabel="Sửa"

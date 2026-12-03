@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog/Dialog";
 import { Input } from "@/components/ui/input/Input";
 import { Notice } from "@/components/page/Notice";
 import { Select } from "@/components/ui/select/Select";
+import { paymentMethodQueries } from "@/features/payment-methods/payment-method-queries";
+import { annotatePaymentMethodOptions, findUnavailableMethod } from "@/features/payment-methods/utils/payment-method-availability";
 import { useSubMerchantOptions } from "@/features/sub-merchants/hooks/use-sub-merchant-options";
 import { BANK_OPTIONS, EXPIRY_OPTIONS, PAYMENT_METHOD_OPTIONS } from "../constants/Order.constants";
 import { useDuplicateOrder } from "../hooks/use-duplicate-order";
@@ -39,6 +42,15 @@ export function OrderFormBody({ onCancel, onSubmit, isSubmitting, error, serverE
   const subMerchantId = form.values.subMerchantId || fallbackSubMerchantId;
   const terminals = useTerminalOptions(subMerchantId);
   const terminalOptions = terminals.data ?? [];
+  const paymentMethods = useQuery({
+    ...paymentMethodQueries.effective({
+      subMerchantId: subMerchantId || undefined,
+      terminalId: form.values.terminalId || undefined,
+    }),
+    retry: false,
+  });
+  const paymentMethodOptions = annotatePaymentMethodOptions(PAYMENT_METHOD_OPTIONS, paymentMethods.data);
+  const unavailableMethod = findUnavailableMethod(form.values.paymentMethod, paymentMethods.data);
   const errors: Record<string, string | undefined> = { ...serverErrors, ...form.errors };
   const amount = Number(form.values.amount);
   const minutes = Number(form.values.expiryMinutes);
@@ -117,7 +129,7 @@ export function OrderFormBody({ onCancel, onSubmit, isSubmitting, error, serverE
             placeholder="Chọn phương thức"
             value={form.values.paymentMethod}
             onChange={(value) => form.change("paymentMethod", value)}
-            options={PAYMENT_METHOD_OPTIONS}
+            options={paymentMethodOptions}
             clearable={false}
             error={errors.paymentMethod}
           />
@@ -139,6 +151,9 @@ export function OrderFormBody({ onCancel, onSubmit, isSubmitting, error, serverE
             error={errors.expiryMinutes}
           />
         </div>
+        {unavailableMethod?.reason ? (
+          <Notice tone="warning">{unavailableMethod.reason}</Notice>
+        ) : null}
         <Input
           label="Nội dung thanh toán"
           placeholder="Ví dụ: Thanh toán đơn hàng DH0001"

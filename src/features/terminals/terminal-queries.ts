@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { apiClient } from "@/lib/http/api-client";
 import { formatSubMerchantIds, parseSubMerchantIds } from "@/features/sub-merchants/utils/sub-merchant-ids";
+import { terminalOverviewSchema, type TerminalOverview } from "@/features/payment-methods/schemas";
 import { terminalApiRoot } from "./constants/terminal.constants";
 import { terminalTypeSchema } from "./schemas";
 import type { TerminalDetail, TerminalListFilter, TerminalListResult } from "./types";
@@ -45,5 +46,12 @@ export const terminalQueries = {
   detail: (id: string) => queryOptions({
     queryKey: ["terminals", "detail", id] as const,
     queryFn: () => apiClient.get<TerminalDetail>(`${terminalApiRoot}/${encodeURIComponent(id)}`),
+  }),
+  overview: (id: string) => queryOptions({
+    queryKey: ["terminals", "overview", id] as const,
+    queryFn: async (): Promise<TerminalOverview> =>
+      terminalOverviewSchema.parse(await apiClient.get<unknown>(`${terminalApiRoot}/${encodeURIComponent(id)}/overview`)),
+    enabled: Boolean(id),
+    staleTime: 30_000,
   }),
 };

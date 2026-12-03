@@ -36,7 +36,21 @@ function renderDialog(canManage = true) {
 let listed: unknown[] = [];
 beforeEach(() => {
   listed = [qr];
-  mswServer.use(http.get(root, () => HttpResponse.json(listed)));
+  mswServer.use(
+    http.get(root, () => HttpResponse.json(listed)),
+    http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
+      masterMerchantId: null,
+      subMerchantId: sub,
+      terminalId: terminal,
+      source: "MASTER",
+      configured: true,
+      active: true,
+      suspendedAt: null,
+      enabledMethods: ["QR"],
+      acceptingMethods: ["QR"],
+      methodAvailability: [{ method: "QR", available: true, suspendedAt: null, reason: null }],
+    })),
+  );
 });
 afterEach(() => {
   cleanup();
@@ -89,5 +103,25 @@ describe("StaticQrDialog", () => {
     expect(rotated).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole("button", { name: "Đổi mã" }));
     await waitFor(() => expect(rotated).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows a warning notice when QR payment method is suspended (C14)", async () => {
+    const reason = "Tạm thời không khả dụng do hình thức thanh toán đang bị ngừng ở cấp Sub-merchant";
+    mswServer.use(
+      http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
+        masterMerchantId: null,
+        subMerchantId: sub,
+        terminalId: terminal,
+        source: "SUB",
+        configured: true,
+        active: false,
+        suspendedAt: "SUB",
+        enabledMethods: ["QR"],
+        acceptingMethods: [],
+        methodAvailability: [{ method: "QR", available: false, suspendedAt: "SUB", reason }],
+      })),
+    );
+    renderDialog();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ const MERCHANT = "/api/v1/merchant/terminals";
 export const terminalPaths = {
   list: MERCHANT,
   detail: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}`,
+  overview: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}/overview`,
   create: MERCHANT,
   update: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}`,
   lock: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}/lock`,

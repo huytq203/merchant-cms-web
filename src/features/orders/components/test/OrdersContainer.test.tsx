@@ -50,6 +50,21 @@ beforeEach(() => {
     { id: "11111111-1111-4111-8111-111111111111", code: "MC1-S001", name: "Halo tech", status: "ACTIVE", isDefault: true },
   ])));
   mswServer.use(http.get("/api/v1/admin/terminals", () => HttpResponse.json({ rows: [], total: 0 })));
+  mswServer.use(http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
+    masterMerchantId: merchantId,
+    subMerchantId: "11111111-1111-4111-8111-111111111111",
+    terminalId: null,
+    source: "MASTER",
+    configured: true,
+    active: true,
+    suspendedAt: null,
+    enabledMethods: ["QR", "DOMESTIC_CARD"],
+    acceptingMethods: ["QR", "DOMESTIC_CARD"],
+    methodAvailability: [
+      { method: "QR", available: true, suspendedAt: null, reason: null },
+      { method: "DOMESTIC_CARD", available: true, suspendedAt: null, reason: null },
+    ],
+  })));
 });
 afterEach(() => {
   window.localStorage.clear();
@@ -141,6 +156,33 @@ describe("create order modal", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
     expect(await within(dialog).findByText("Vượt hạn mức giao dịch")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("keeps suspended payment methods visible with Tạm thời không khả dụng warning and shows BE 5527 verbatim (C14)", async () => {
+    const suspendedReason = "Tạm thời không khả dụng do hình thức thanh toán đang bị ngừng ở cấp Master";
+    const blocked5527 = "Hình thức thanh toán QR tạm thời không khả dụng do đang bị ngừng ở cấp Master";
+    mswServer.use(
+      http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
+        masterMerchantId: merchantId,
+        subMerchantId: "11111111-1111-4111-8111-111111111111",
+        terminalId: null,
+        source: "MASTER",
+        configured: true,
+        active: false,
+        suspendedAt: "MASTER",
+        enabledMethods: ["QR"],
+        acceptingMethods: [],
+        methodAvailability: [{ method: "QR", available: false, suspendedAt: "MASTER", reason: suspendedReason }],
+      })),
+      http.post(base, () => HttpResponse.json({ message: blocked5527, code: "5527" }, { status: 400 })),
+    );
+    renderContainer();
+    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
+    const dialog = await fillValidForm();
+    expect(await within(dialog).findByText(suspendedReason)).toBeInTheDocument();
+    expect(within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ })).toHaveTextContent(/Tạm thời không khả dụng/);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
+    expect(await within(dialog).findByText(blocked5527)).toBeInTheDocument();
   });
 });
 
