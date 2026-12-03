@@ -60,6 +60,21 @@ describe("C1 + C2 amount validation & zero-net explanation", () => {
     expect(customAmountError("800000", 1_000_000)).toBeNull();
   });
 
+  // Dấu `.`/`,` chỉ hợp lệ khi đúng nhóm nghìn; "1,5" không được hiểu thành 15.
+  it("chỉ nhận dấu chấm/phẩy khi đúng nhóm nghìn", () => {
+    expect(parseCustomWithdrawalAmount("1500000")).toBe(1_500_000);
+    expect(parseCustomWithdrawalAmount(" 1.500.000 ")).toBe(1_500_000);
+    expect(parseCustomWithdrawalAmount("1,500,000")).toBe(1_500_000);
+    expect(parseCustomWithdrawalAmount("15.000")).toBe(15_000);
+    expect(parseCustomWithdrawalAmount("1,5")).toBeNull();
+    expect(parseCustomWithdrawalAmount("1.50")).toBeNull();
+    expect(parseCustomWithdrawalAmount("1.5000")).toBeNull();
+    expect(parseCustomWithdrawalAmount("1000.000.000")).toBeNull();
+    expect(parseCustomWithdrawalAmount("1.000,000")).toBeNull();
+    expect(parseCustomWithdrawalAmount("1 000")).toBeNull();
+    expect(customAmountError("1,5", 1_000_000)).toMatch(/Số tiền phải là số nguyên/);
+  });
+
   it("giải thích thực nhận bằng 0 theo thứ tự C2 (phí trước, cấn trừ ký quỹ sau)", () => {
     const text = zeroNetExplanation({ readyAmount: 100_000, fee: 5_500, setoff: 94_500, escrowShortfallAfter: 50_000 });
     expect(text).toContain("trả phí rút (5.500 vnđ)");

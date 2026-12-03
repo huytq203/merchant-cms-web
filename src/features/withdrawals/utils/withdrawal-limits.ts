@@ -44,13 +44,20 @@ export function zeroNetExplanation(statement: {
   return "Số tiền thực nhận bằng 0: toàn bộ khoản rút bị trừ phí hoặc cấn trừ ký quỹ, bạn sẽ không nhận được tiền về tài khoản.";
 }
 
+const PLAIN_DIGITS = /^\d+$/;
+const GROUPED_WITH_DOTS = /^\d{1,3}(\.\d{3})+$/;
+const GROUPED_WITH_COMMAS = /^\d{1,3}(,\d{3})+$/;
+
 /**
  * C1: kiểm tra nhanh số tiền người dùng nhập ở chế độ "Rút theo số tiền" trước khi gọi `/preview`.
  * BE vẫn là nguồn quyết định cuối cùng (trả 6473 nếu vượt khả dụng tại thời điểm tạo).
  */
 export function parseCustomWithdrawalAmount(raw: string): number | null {
-  const digits = raw.replace(/[.,\s]/g, "").trim();
-  if (!/^\d+$/.test(digits)) return null;
+  const trimmed = raw.trim();
+  // Dấu `.` hoặc `,` chỉ được coi là dấu phân cách nghìn khi đúng nhóm 3 chữ số và dùng thống nhất một loại dấu.
+  // Trước đây mọi dấu bị xoá nên "1,5" thành 15; nay "1,5", "1.50" trả null để form báo không phải số nguyên.
+  if (!PLAIN_DIGITS.test(trimmed) && !GROUPED_WITH_DOTS.test(trimmed) && !GROUPED_WITH_COMMAS.test(trimmed)) return null;
+  const digits = trimmed.replace(/[.,]/g, "");
   const parsed = Number(digits);
   if (!Number.isSafeInteger(parsed) || parsed < 1) return null;
   return parsed;
