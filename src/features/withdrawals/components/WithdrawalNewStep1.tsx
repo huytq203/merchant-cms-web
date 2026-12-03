@@ -1,48 +1,37 @@
 "use client";
 
 import { Notice } from "@/components/page/Notice";
-import { StatusBadge } from "@/components/page/StatusBadge";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs/Tabs";
 import { Textarea } from "@/components/ui/textarea/Textarea";
-import { bankAccountStatusLabel, bankAccountStatusTone, bankDisplayName } from "@/features/bank-accounts/utils/bank-mapper";
-import { WITHDRAWAL_MODE_LABELS } from "../constants/Withdrawal.constants";
 import type { WithdrawalCreateFlow } from "../hooks/use-withdrawal-create-flow";
-import { withdrawalModeSchema } from "../schemas/withdrawal.schema";
-import { WithdrawalAmountField } from "./WithdrawalAmountField";
-import { WithdrawalBalancePanel } from "./WithdrawalBalancePanel";
+import { WithdrawalByAmountSection } from "./WithdrawalByAmountSection";
 import { WithdrawalCutoffPreviewPanel } from "./WithdrawalCutoffPreviewPanel";
-import { WithdrawalPocketPicker } from "./WithdrawalPocketPicker";
+import { WithdrawalModeTabs } from "./WithdrawalModeTabs";
+import { WithdrawalReceivingAccount } from "./WithdrawalReceivingAccount";
 
 type Props = { flow: WithdrawalCreateFlow; onCancel: () => void };
+
+/** Bật nút "Tiếp tục" khi số liệu đang hiển thị đủ để chụp sang bước 2 (không đang tính lại, không bị chặn). */
+function canContinueStep1(flow: WithdrawalCreateFlow): boolean {
+  if (!flow.account || flow.isAutomatic) return false;
+  if (flow.isCutoffMode) {
+    return (flow.cutoffPreview.data?.orders.length ?? 0) > 0 && !flow.cutoffPreview.isFetching;
+  }
+  if (flow.blocker || flow.needsPocket || flow.amountError) return false;
+  if (!flow.isCustomAmountActive) return Boolean(flow.balance.data);
+  const { amountPreview } = flow;
+  // Đang chờ debounce: bảng chưa tính cho đúng số vừa gõ.
+  return !flow.isAmountSettling && Boolean(amountPreview.data) && !amountPreview.isError && !amountPreview.isFetching;
+}
 
 /**
  * Bước 1: chọn Sub-merchant, xem tài khoản nhận đang gán, chọn hình thức rút ("Rút theo số tiền" 1 nguồn
  * hoặc "Rút đến ngày" tách 1–2 nguồn bằng 1 OTP) và kiểm tra bảng tạm tính theo thứ tự C2.
  */
 export function WithdrawalNewStep1({ flow, onCancel }: Props) {
-  const {
-    values, errors, change, receivingAccount, account, overview, balance, amountPreview, cutoffPreview,
-    blocker, subChoices, hasPockets, needsPocket, pockets, pocket, mode, isCutoffMode,
-    cutoffDate, customAmountInput, pocketAvailableAmount, amountError, isCustomAmountActive,
-  } = flow;
+  const { values, errors, change, subChoices } = flow;
   const subSelectOptions = subChoices.map((choice) => ({ value: choice.id, label: choice.label }));
-  const accountLoadError = receivingAccount.isError ? receivingAccount.error.message : undefined;
-  const showModeTabs = hasPockets && !overview.data?.automaticSettlement;
-
-  const canContinue = isCutoffMode
-    ? Boolean(account) &&
-      (cutoffPreview.data?.orders.length ?? 0) > 0 &&
-      !cutoffPreview.isFetching &&
-      !overview.data?.automaticSettlement
-    : Boolean(account) &&
-      !blocker &&
-      !needsPocket &&
-      !amountError &&
-      (isCustomAmountActive
-        ? Boolean(amountPreview.data) && !amountPreview.isError && !amountPreview.isFetching
-        : Boolean(balance.data));
 
   return (
     <form onSubmit={flow.review} className="mt-2 space-y-4">
@@ -57,75 +46,12 @@ export function WithdrawalNewStep1({ flow, onCancel }: Props) {
         error={errors.subMerchantId}
         description="Cổng merchant chỉ rút tiền theo Sub-merchant."
       />
-      {values.subMerchantId && receivingAccount.isPending ? (
-        <p className="text-sm text-muted-foreground">Đang tải tài khoản nhận...</p>
-      ) : null}
-      {accountLoadError ? <Notice tone="danger">{accountLoadError}</Notice> : null}
-      {receivingAccount.isSuccess ? (
-        <dl aria-label="Tài khoản nhận" className="rounded-xl border border-border bg-card p-4 text-sm">
-          <dt className="text-muted-foreground">Tài khoản nhận</dt>
-          {account ? (
-            <>
-              <dd className="flex flex-wrap items-center gap-2 font-medium">
-                {bankDisplayName(account.bankCode)} {account.accountNumberMasked}
-                <StatusBadge label={bankAccountStatusLabel(account.accountStatus)} tone={bankAccountStatusTone(account.accountStatus)} />
-              </dd>
-              <dd className="text-muted-foreground">{account.accountName}</dd>
-            </>
-          ) : (
-            <dd className="font-medium">Sub-merchant chưa được gán tài khoản ngân hàng</dd>
-          )}
-        </dl>
-      ) : null}
-      {showModeTabs ? (
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">Hình thức rút tiền</p>
-          <Tabs
-            value={mode}
-            onValueChange={(next) => {
-              const parsed = withdrawalModeSchema.safeParse(next);
-              if (parsed.success) flow.changeMode(parsed.data);
-            }}
-          >
-            <TabsList aria-label="Hình thức rút tiền">
-              <TabsTrigger value="BY_AMOUNT">{WITHDRAWAL_MODE_LABELS.BY_AMOUNT}</TabsTrigger>
-              <TabsTrigger value="BY_CUTOFF_DATE">{WITHDRAWAL_MODE_LABELS.BY_CUTOFF_DATE}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-      ) : null}
-      {isCutoffMode ? (
-        <WithdrawalCutoffPreviewPanel
-          cutoffDate={cutoffDate}
-          onCutoffDateChange={flow.changeCutoffDate}
-          preview={cutoffPreview}
-        />
+      <WithdrawalReceivingAccount receivingAccount={flow.receivingAccount} account={flow.account} hasSub={Boolean(values.subMerchantId)} />
+      {flow.hasPockets && !flow.isAutomatic ? <WithdrawalModeTabs mode={flow.mode} onChange={flow.changeMode} /> : null}
+      {flow.isCutoffMode ? (
+        <WithdrawalCutoffPreviewPanel cutoffDate={flow.cutoffDate} onCutoffDateChange={flow.changeCutoffDate} preview={flow.cutoffPreview} />
       ) : (
-        <>
-          {hasPockets ? <WithdrawalPocketPicker pockets={pockets} value={pocket} onChange={flow.choosePocket} /> : null}
-          {hasPockets && pocket !== null && pocketAvailableAmount > 0 && !overview.data?.automaticSettlement ? (
-            <WithdrawalAmountField
-              customAmountInput={customAmountInput}
-              availableAmount={pocketAvailableAmount}
-              error={amountError}
-              onChange={flow.changeAmountInput}
-              onFillMax={flow.fillMaxAmount}
-            />
-          ) : null}
-          {needsPocket ? (
-            <Notice tone="info">Chọn nguồn tiền để xem số tiền rút, phí và thực nhận.</Notice>
-          ) : (
-            <WithdrawalBalancePanel
-              balance={balance}
-              hasSub={Boolean(values.subMerchantId)}
-              blocker={blocker}
-              preview={amountPreview}
-              usePreview={isCustomAmountActive}
-            />
-          )}
-          {/* Tự động rút: câu chặn của Sub áp cho cả hai nguồn nên vẫn hiện khi chưa chọn nguồn. */}
-          {needsPocket && blocker ? <Notice tone="warning">{blocker}</Notice> : null}
-        </>
+        <WithdrawalByAmountSection flow={flow} />
       )}
       <Textarea
         label="Ghi chú"
@@ -140,7 +66,7 @@ export function WithdrawalNewStep1({ flow, onCancel }: Props) {
         <Button type="button" variant="ghost" onClick={onCancel}>
           Hủy
         </Button>
-        <Button type="submit" variant="solid" disabled={!canContinue}>
+        <Button type="submit" variant="solid" disabled={!canContinueStep1(flow)}>
           Tiếp tục
         </Button>
       </div>

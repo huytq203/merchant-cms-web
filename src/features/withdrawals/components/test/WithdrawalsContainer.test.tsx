@@ -1037,6 +1037,26 @@ describe("C1 + C2 + C3 withdrawal portal flows", () => {
     });
   });
 
+  // Gõ liên tục không gọi /preview ở mỗi phím: chỉ hỏi khi số tiền đứng yên (debounce ~300ms).
+  it("C1 BY_AMOUNT: chỉ hỏi /preview cho số tiền cuối cùng sau khi ngừng gõ", async () => {
+    pocketBalanceReturns();
+    const amounts: (string | null)[] = [];
+    mswServer.use(http.get(`${base}/preview`, ({ request }) => {
+      amounts.push(new URL(request.url).searchParams.get("amount"));
+      return HttpResponse.json(makePreview());
+    }));
+    const user = userEvent.setup({ delay: null });
+    renderContainer();
+    const dialog = await openCreateModal();
+    await pickSub(dialog);
+    await user.click(await within(dialog).findByRole("radio", { name: /Số dư thu hộ ví/ }));
+    const amountInput = await within(dialog).findByRole("textbox", { name: /Số tiền muốn rút/ });
+    await user.clear(amountInput);
+    await user.type(amountInput, "1000000");
+    await within(dialog).findByText("794.500 vnđ");
+    expect(amounts).toEqual(["1000000"]);
+  });
+
   it("C1 BY_AMOUNT: chặn nhập số tiền vượt quá khả dụng nguồn và hiện lỗi 6473 từ BE", async () => {
     pocketBalanceReturns();
     mswServer.use(http.get(`${base}/preview`, () => HttpResponse.json(makePreview())));
