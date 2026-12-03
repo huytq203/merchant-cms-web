@@ -10,4 +10,6 @@ export const bankAccountPaths = {
   remove: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}`,
   setDefault: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}/default`,
   otpChallenge: "/api/v1/merchant/sensitive-operations/otp-challenge",
+  /** B5 (QT-07): OTP xoá TK riêng cho từng TK; BE gắn ngữ cảnh `BANK_ACCOUNT_DELETE:<id>` nên mã chung không dùng được. */
+  deleteOtpChallenge: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}/delete/otp-challenge`,
 } as const;

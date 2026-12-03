@@ -74,3 +74,13 @@ export const requestSensitiveOtp = (
     schema: sensitiveOtpChallengeSchema,
     body: targetId ? { operation, targetId } : { operation },
   });
+
+/**
+ * B5 (03/12/2026, QT-07): xin OTP xoá đúng một TK. BE kiểm TK thuộc Master của phiên và xoá được trước khi phát mã,
+ * rồi gắn mã với ngữ cảnh xoá TK đó; `DELETE /{id}` chỉ nhận mã từ thử thách này.
+ */
+export const requestBankDeleteOtp = (id: string): Promise<BeResult<BankOtpChallenge>> =>
+  merchantClient().post({
+    path: bankAccountPaths.deleteOtpChallenge(id),
+    schema: sensitiveOtpChallengeSchema,
+  });

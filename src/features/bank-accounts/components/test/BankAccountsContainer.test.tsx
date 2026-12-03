@@ -511,6 +511,13 @@ describe("bank accounts container", () => {
   it("deletes an account through the OTP step and sends reason + OTP (C10)", async () => {
     listReturns([{ ...account, assignedSubMerchants: [] }]);
     let body: Record<string, unknown> = {};
+    let deleteChallenges = 0;
+    // B5: mã OTP xoá xin ở endpoint riêng của đúng TK (BE gắn ngữ cảnh BANK_ACCOUNT_DELETE:<id>), không dùng mã chung.
+    mswServer.use(http.post(`${base}/${account.id}/delete/otp-challenge`, () => {
+      deleteChallenges += 1;
+      return HttpResponse.json(challenge);
+    }));
+    mswServer.use(http.post(`${base}/otp-challenge`, () => HttpResponse.json({ message: "sai endpoint" }, { status: 500 })));
     mswServer.use(http.delete(`${base}/${account.id}`, async ({ request }) => {
       body = (await request.json()) as Record<string, unknown>;
       return new HttpResponse(null, { status: 204 });
@@ -528,12 +535,14 @@ describe("bank accounts container", () => {
       otp: { otpSessionId: "session-1", otp: "123456" },
     }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(deleteChallenges).toBe(1);
   });
 
   it("keeps the OTP dialog open on a wrong delete OTP and returns to confirm on a BE business refusal (C10)", async () => {
     listReturns([{ ...account, assignedSubMerchants: [] }]);
     const message = "Tài khoản đang được gán cho Sub-merchant, hãy gỡ Sub-merchant trước khi xóa";
     let calls = 0;
+    mswServer.use(http.post(`${base}/${account.id}/delete/otp-challenge`, () => HttpResponse.json(challenge)));
     mswServer.use(http.delete(`${base}/${account.id}`, () => {
       calls += 1;
       if (calls === 1) {

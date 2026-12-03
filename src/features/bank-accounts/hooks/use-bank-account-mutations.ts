@@ -28,6 +28,14 @@ export function useBankOtpChallenge() {
   });
 }
 
+/** B5 (QT-07): xin OTP xoá đúng một TK; mã chung `/otp-challenge` không dùng được cho thao tác xoá. */
+export function useBankDeleteOtpChallenge() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.post<BankOtpChallenge>(`${BANK_ACCOUNTS_ENDPOINT}/${encodeURIComponent(id)}/delete/otp-challenge`, {}),
+  });
+}
+
 export function useCreateBankAccount() {
   const client = useQueryClient();
   return useMutation({

@@ -6,6 +6,7 @@ import {
   deleteBankAccount,
   getBankAccount,
   listBankAccounts,
+  requestBankDeleteOtp,
   requestSensitiveOtp,
   setDefaultBankAccount,
   updateBankAccount,
@@ -158,5 +159,21 @@ describe("bank account service", () => {
       data: { otpSessionId: "session-1", canResendAfterSeconds: 60 },
     });
     expect(body).toEqual({ operation: "BANK_ACCOUNT_CHANGE", targetId: id });
+  });
+
+  // B5 (QT-07): OTP xoá TK xin ở endpoint riêng của TK để BE gắn ngữ cảnh BANK_ACCOUNT_DELETE:<id>.
+  it("requests the delete OTP challenge of one account (B5)", async () => {
+    let called = 0;
+    mswServer.use(http.post(`${base}/api/v1/merchant/bank-accounts/${id}/delete/otp-challenge`, () => {
+      called += 1;
+      return HttpResponse.json(envelope({
+        otpSessionId: "session-2",
+        maskedRecipient: "n***@mail.vn",
+        expiresInSeconds: 300,
+        canResendAfterSeconds: 60,
+      }));
+    }));
+    expect(await requestBankDeleteOtp(id)).toMatchObject({ success: true, data: { otpSessionId: "session-2" } });
+    expect(called).toBe(1);
   });
 });

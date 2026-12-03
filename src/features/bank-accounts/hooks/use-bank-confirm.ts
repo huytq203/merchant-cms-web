@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { BankOtpChallenge } from "../types";
 import { describeBankError, type BankErrorView } from "../utils/bank-errors";
-import { useBankOtpChallenge, useDeleteBankAccount, useSetDefaultBankAccount } from "./use-bank-account-mutations";
+import { useBankDeleteOtpChallenge, useDeleteBankAccount, useSetDefaultBankAccount } from "./use-bank-account-mutations";
 
 export type BankConfirmKind = "delete" | "default";
 
@@ -10,12 +10,13 @@ type PendingDelete = { id: string; reason?: string };
 /**
  * Điều phối thao tác xác nhận trên tài khoản ngân hàng:
  * - `default`: đặt mặc định trực tiếp (không đòi OTP).
- * - `delete`: C10 (QT-07, SRS v5 2.6.9 mục 13) — xin OTP `BANK_ACCOUNT_CHANGE` trước khi gọi DELETE kèm OTP.
+ * - `delete`: C10 (QT-07, SRS v5 2.6.9 mục 13) — xin OTP `BANK_ACCOUNT_CHANGE` ở endpoint riêng của TK
+ *   (`POST /{id}/delete/otp-challenge`, B5 03/12/2026) rồi gọi DELETE kèm OTP.
  */
 export function useBankConfirm(onDone: () => void) {
   const remove = useDeleteBankAccount();
   const makeDefault = useSetDefaultBankAccount();
-  const requestChallenge = useBankOtpChallenge();
+  const requestChallenge = useBankDeleteOtpChallenge();
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [challenge, setChallenge] = useState<BankOtpChallenge | null>(null);
   const [failure, setFailure] = useState<BankErrorView | null>(null);
