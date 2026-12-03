@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { vnToday } from "@/lib/utils/vn-time";
 import {
   withdrawalFormSchema,
   type WithdrawalBalance,
@@ -35,9 +35,13 @@ export type WithdrawalStatement = Pick<WithdrawalBalance, "readyAmount" | "setof
   withdrawalMode?: WithdrawalMode;
 };
 
-/** Ngày hôm nay dạng `yyyy-MM-dd` dùng làm ngày chốt mặc định của chế độ "Rút đến ngày". */
-export function todayIsoDate(): string {
-  return format(new Date(), "yyyy-MM-dd");
+/**
+ * Ngày hôm nay dạng `yyyy-MM-dd` theo giờ Việt Nam, dùng làm ngày chốt mặc định của chế độ "Rút đến ngày".
+ * Không dùng múi giờ trình duyệt: máy đặt múi khác (hoặc UTC) trong khoảng 00:00–07:00 giờ VN sẽ ra ngày hôm trước,
+ * trong khi BE chốt kỳ theo `Asia/Ho_Chi_Minh`.
+ */
+export function todayIsoDate(now: Date = new Date()): string {
+  return vnToday(now);
 }
 
 /** Validate và dựng payload tạo 1 lệnh rút cho `POST /withdrawals`. */
