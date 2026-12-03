@@ -29,6 +29,17 @@ function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+/**
+ * Mã lỗi BE khi email đã thuộc User khác: `MerchantUserAdminServiceImpl.create` ném `DUPLICATE_FIELD_VALUE` (3006,
+ * HTTP 400) kèm câu "Email đã được sử dụng bởi User khác.". Nhận theo mã, không theo HTTP status: 409 lúc tạo User còn là
+ * nhiều lỗi khác (Merchant không gán được, phạm vi đã đổi…) và phải hiện ở vùng lỗi chung của form.
+ */
+const DUPLICATE_EMAIL_CODE = "DUPLICATE_FIELD_VALUE";
+
+function isDuplicateEmail(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === DUPLICATE_EMAIL_CODE;
+}
+
 function partialFailureMessage(completed: string[], error: unknown): string {
   const reason = messageOf(error, "Không lưu được người dùng");
   if (completed.length === 0) return reason;
@@ -102,7 +113,7 @@ export function useUserSaveAction(
       }
       onDone();
     } catch (failure) {
-      if (!target && failure instanceof ApiError && failure.status === 409) setEmailError(failure.message);
+      if (!target && isDuplicateEmail(failure)) setEmailError(failure.message);
       else setError(messageOf(failure, "Không lưu được người dùng"));
     }
   };

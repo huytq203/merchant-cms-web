@@ -127,9 +127,7 @@ describe("user container", () => {
     await waitFor(() => expect(body).toMatchObject({ email: "new@example.com", fullName: "New User", groupIds: [groupId], subMerchantIds: [] }));
   });
 
-  it("places duplicate-email errors beside the email field", async () => {
-    mswServer.use(http.post(base, () => HttpResponse.json({ message: "Email đã tồn tại" }, { status: 409 })));
-    renderContainer();
+  async function submitNewUser() {
     await userEvent.click(screen.getByRole("button", { name: /Thêm người dùng/ }));
     const dialog = await openDialog();
     await userEvent.type(await dialog.findByRole("textbox", { name: /Email/ }), "user@example.com");
@@ -137,7 +135,30 @@ describe("user container", () => {
     await userEvent.type(dialog.getByRole("textbox", { name: /Số điện thoại/ }), "0912345678");
     await userEvent.click(await dialog.findByRole("checkbox", { name: "Vận hành" }));
     await userEvent.click(dialog.getByRole("button", { name: "Thêm người dùng" }));
-    await waitFor(() => expect(dialog.getByRole("textbox", { name: /Email/ })).toHaveAccessibleDescription("Email đã tồn tại"));
+    return dialog;
+  }
+
+  it("places the BE duplicate-email error (DUPLICATE_FIELD_VALUE, 400) beside the email field", async () => {
+    // BE MerchantUserAdminServiceImpl.create: email trùng → 400 DUPLICATE_FIELD_VALUE (mã 3006), không phải 409.
+    mswServer.use(http.post(base, () => HttpResponse.json(
+      { message: "Email đã được sử dụng bởi User khác.", code: "DUPLICATE_FIELD_VALUE" },
+      { status: 400 },
+    )));
+    renderContainer();
+    const dialog = await submitNewUser();
+    await waitFor(() => expect(dialog.getByRole("textbox", { name: /Email/ }))
+      .toHaveAccessibleDescription("Email đã được sử dụng bởi User khác."));
+  });
+
+  it("shows any other create conflict as a form error, not as a duplicate email", async () => {
+    mswServer.use(http.post(base, () => HttpResponse.json(
+      { message: "Merchant không ở trạng thái Hoạt động hoặc Bị khóa nên không gán User được", code: "MERCHANT_USER_MERCHANT_NOT_SELECTABLE" },
+      { status: 409 },
+    )));
+    renderContainer();
+    const dialog = await submitNewUser();
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Merchant không ở trạng thái Hoạt động");
+    expect(dialog.getByRole("textbox", { name: /Email/ })).not.toHaveAccessibleDescription(/Merchant không ở trạng thái/);
   });
 
   it("shows the user's name, email and the phone placeholder in the list", async () => {
