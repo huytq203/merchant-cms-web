@@ -36,7 +36,7 @@ function useTerminalMutation<TVariables>(
 
 export function useSaveTerminal(id?: string) {
   return useTerminalMutation(
-    (values: TerminalFormValues) => id
+    (values: TerminalFormValues & { version?: number }) => id
       ? apiClient.put<TerminalDetail>(itemPath(id), values)
       : apiClient.post<TerminalDetail>(terminalApiRoot, values),
     "Lưu Terminal thành công",

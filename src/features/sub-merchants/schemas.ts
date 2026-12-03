@@ -83,6 +83,8 @@ export const subMerchantDetailSchema = z.object({
   /** Only a create response carries these; a later read returns null for both. */
   settlementBankAccountId: z.uuid().nullish(),
   settlementBankAccountWarning: z.string().nullish(),
+  /** Phiên bản khóa lạc quan QT-11 (TB-7): gửi lại khi PUT cập nhật Sub-merchant. */
+  version: z.number().int().nonnegative().optional(),
 });
 
 export const subMerchantFilterSchema = z.object({
@@ -117,6 +119,11 @@ export const subMerchantFormSchema = z
       ctx.addIssue({ code: "custom", path: ["address"], message: "Nhập địa chỉ hoặc chọn kế thừa" });
     }
   });
+
+/** Thân PUT cập nhật Sub-merchant: bắt buộc kèm `version` theo QT-11 (TB-7). */
+export const subMerchantUpdateSchema = subMerchantFormSchema.and(
+  z.object({ version: z.number("Thiếu phiên bản dữ liệu (version)").int().nonnegative() }),
+);
 
 export type SubMerchantFilterValues = z.infer<typeof subMerchantFilterSchema>;
 export type SubMerchantFormValues = z.infer<typeof subMerchantFormSchema>;

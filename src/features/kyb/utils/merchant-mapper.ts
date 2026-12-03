@@ -15,9 +15,9 @@ export function merchantToFormValues(merchant: MerchantProfile): MerchantFormVal
   };
 }
 
-/** Body of `PUT /merchants/{id}`: blank text is dropped and `adminPassword` is never sent. */
-export function toMerchantUpdate(values: MerchantFormValues, stagingIds: MerchantStagingIds) {
-  const merged = { ...values, ...stagingIds };
+/** Body of `PUT /merchants/{id}`: blank text is dropped and `adminPassword` is never sent. Includes QT-11 `version`. */
+export function toMerchantUpdate(values: MerchantFormValues, stagingIds: MerchantStagingIds, version?: number) {
+  const merged = { ...values, ...stagingIds, ...(version !== undefined ? { version } : {}) };
   return Object.fromEntries(
     Object.entries(merged).filter(([, value]) => value !== "" && value !== undefined),
   );

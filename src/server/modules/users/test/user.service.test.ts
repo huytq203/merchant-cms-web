@@ -103,13 +103,13 @@ describe("merchant user service", () => {
     expect(await getUser(id)).toMatchObject({ success: false, error: { code: "INVALID_RESPONSE" } });
   });
 
-  it("creates and updates using the BE request contracts", async () => {
+  it("creates and updates using the BE request contracts with version (TB-7)", async () => {
     const bodies: unknown[] = [];
     recordBodies("post", path, bodies);
     recordBodies("put", `${path}/${id}`, bodies);
     mswServer.use(http.get(`${path}/${id}`, () => HttpResponse.json(envelope(user))));
     expect(await createUser(values, merchantId)).toMatchObject({ success: true });
-    expect(await updateUser(id, values)).toMatchObject({ success: true });
+    expect(await updateUser(id, { ...values, version: 2 })).toMatchObject({ success: true });
     expect(bodies).toEqual([
       {
         email: user.email,
@@ -118,7 +118,7 @@ describe("merchant user service", () => {
         merchantIds: [merchantId],
         subMerchantIds: [],
       },
-      { fullName: "Test User" },
+      { fullName: "Test User", version: 2 },
     ]);
   });
 
@@ -128,7 +128,7 @@ describe("merchant user service", () => {
       http.put(`${path}/${id}`, () => HttpResponse.json(envelope(slim))),
       http.get(`${path}/${id}`, () => HttpResponse.json(envelope(user))),
     );
-    expect(await updateUser(id, values)).toMatchObject({ success: true, data: { id, active: true, groups: [groupId], rolesText: "Vận hành" } });
+    expect(await updateUser(id, { ...values, version: 1 })).toMatchObject({ success: true, data: { id, active: true, groups: [groupId], rolesText: "Vận hành" } });
   });
 
   it("keeps the write's message when it re-reads the detail", async () => {
@@ -136,7 +136,7 @@ describe("merchant user service", () => {
       http.put(`${path}/${id}`, () => HttpResponse.json({ success: true, detail: "Update success", message: "success", data: { id } })),
       http.get(`${path}/${id}`, () => HttpResponse.json({ success: true, detail: "Get success", data: user })),
     );
-    expect(await updateUser(id, values)).toMatchObject({ success: true, message: "Update success" });
+    expect(await updateUser(id, { ...values, version: 1 })).toMatchObject({ success: true, message: "Update success" });
   });
 
   it("creates a scope proposal with only the id checked and the reason sent", async () => {

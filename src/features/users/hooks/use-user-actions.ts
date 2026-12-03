@@ -44,7 +44,10 @@ async function runEditSteps(
 ): Promise<void> {
   const completed: string[] = [];
   try {
-    await mutations.update.mutateAsync({ id: target.id, values: { fullName: values.fullName, phone: values.phone } });
+    await mutations.update.mutateAsync({
+      id: target.id,
+      values: { fullName: values.fullName, phone: values.phone, version: target.version ?? 0 },
+    });
     completed.push("thông tin");
     if (!hasSameIds(values.groupIds, target.groups)) {
       await mutations.assign.mutateAsync({ id: target.id, groupIds: values.groupIds });

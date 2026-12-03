@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { merchantFormSchema, merchantStagingSchema } from "@/features/kyb/schemas/merchant-profile.schema";
 import { invalidIdResponse } from "@/lib/be/route-id";
 import { getMerchant, updateMerchant } from "@/server/modules/kyb/kyb.service";
@@ -11,7 +12,10 @@ import {
 
 type Context = { params: Promise<{ id: string }> };
 
-const updateBodySchema = merchantFormSchema.extend(merchantStagingSchema.shape);
+const updateBodySchema = merchantFormSchema.extend({
+  ...merchantStagingSchema.shape,
+  version: z.number("Thiếu phiên bản dữ liệu (version)").int().nonnegative(),
+});
 
 export async function GET(_request: Request, context: Context) {
   const access = await requireKybAccess();
@@ -37,7 +41,7 @@ export async function PUT(request: Request, context: Context) {
     const message = body.error.issues[0]?.message ?? "Dữ liệu không hợp lệ";
     return NextResponse.json({ message }, { status: 400 });
   }
-  const { logoStagingId, productImageStagingIds, contractStagingId, ...values } = body.data;
+  const { logoStagingId, productImageStagingIds, contractStagingId, version, ...values } = body.data;
   const stagingIds = { logoStagingId, productImageStagingIds, contractStagingId };
-  return toRouteResponse(await updateMerchant(id, values, stagingIds));
+  return toRouteResponse(await updateMerchant(id, values, stagingIds, version));
 }

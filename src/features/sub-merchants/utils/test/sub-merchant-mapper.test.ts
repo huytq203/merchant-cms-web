@@ -36,10 +36,11 @@ describe("toCreateRequest", () => {
 });
 
 describe("toUpdateRequest", () => {
-  it("never sends merchantId or KYB fields", () => {
-    const body = toUpdateRequest(values);
+  it("never sends merchantId or KYB fields and includes version (TB-7)", () => {
+    const body = toUpdateRequest(values, 4);
     expect(body).not.toHaveProperty("merchantId");
     expect(body).not.toHaveProperty("taxCode");
+    expect(body.version).toBe(4);
   });
 });
 
@@ -68,8 +69,8 @@ describe("ngành nghề và hợp đồng riêng", () => {
     expect(JSON.parse(JSON.stringify(toCreateRequest(values, "m-1")))).not.toHaveProperty("mccCode");
   });
   it("sends the new contract and industry on update only when chosen", () => {
-    expect(toUpdateRequest({ ...values, mccCode: "5411", contractStagingId: stagingId })).toMatchObject({ mccCode: "5411", contractStagingId: stagingId });
-    expect(JSON.parse(JSON.stringify(toUpdateRequest(values)))).not.toHaveProperty("contractStagingId");
+    expect(toUpdateRequest({ ...values, mccCode: "5411", contractStagingId: stagingId }, 1)).toMatchObject({ mccCode: "5411", contractStagingId: stagingId, version: 1 });
+    expect(JSON.parse(JSON.stringify(toUpdateRequest(values, 1)))).not.toHaveProperty("contractStagingId");
   });
   it("maps the detail fields mccCode, contractRequired and contractFile", () => {
     const dto = {

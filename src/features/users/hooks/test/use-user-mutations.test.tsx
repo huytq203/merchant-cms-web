@@ -81,7 +81,7 @@ describe("user mutations", () => {
     );
     const update = await renderMutation(useUpdateUser);
     await act(async () => {
-      await update.result.current.mutation.mutateAsync({ id, values: { fullName: "New Name" } });
+      await update.result.current.mutation.mutateAsync({ id, values: { fullName: "New Name", version: 1 } });
     });
     expect(toast.success).toHaveBeenLastCalledWith("Cập nhật người dùng thành công");
     const unlock = await renderMutation(useUnlockUser);
@@ -91,13 +91,13 @@ describe("user mutations", () => {
     expect(toast.success).toHaveBeenLastCalledWith("Đã mở khóa");
   });
 
-  it("updates only the editable fields", async () => {
+  it("updates only the editable fields with version (TB-7)", async () => {
     const sent = captureBody("put", `${base}/${id}`);
     const { result } = await renderMutation(useUpdateUser);
     await act(async () => {
-      await result.current.mutation.mutateAsync({ id, values: { fullName: "Updated User" } });
+      await result.current.mutation.mutateAsync({ id, values: { fullName: "Updated User", version: 2 } });
     });
-    expect(JSON.parse(sent.body ?? "null")).toEqual({ fullName: "Updated User" });
+    expect(JSON.parse(sent.body ?? "null")).toEqual({ fullName: "Updated User", version: 2 });
     await waitFor(() => expect(listCalls).toBe(2));
   });
 

@@ -9,9 +9,10 @@ describe("describeBankError", () => {
     expect(view.message).not.toMatch(/MERCHANT_/);
   });
 
-  it("treats a stale version (5758) as a conflict that needs a reload", () => {
+  it("treats a stale version (5758 / CONCURRENT_MODIFICATION) as a conflict that needs a reload", () => {
     expect(describeBankError(new ApiError(409, "x", "5758")).kind).toBe("conflict");
     expect(describeBankError(new ApiError(409, "x", "VERSION_CONFLICT")).kind).toBe("conflict");
+    expect(describeBankError(new ApiError(409, "x", "CONCURRENT_MODIFICATION")).kind).toBe("conflict");
   });
 
   // SRS v2 (18/11): các 409 nghiệp vụ mang câu tiếng Việt có hướng xử lý, hiển thị nguyên văn thay vì "tải lại".

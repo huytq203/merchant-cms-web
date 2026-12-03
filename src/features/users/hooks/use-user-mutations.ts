@@ -30,7 +30,7 @@ export function useCreateUser() {
 
 export function useUpdateUser() {
   return useUserMutation(
-    ({ id, values }: { id: string; values: { fullName: string; phone?: string } }) =>
+    ({ id, values }: { id: string; values: { fullName: string; phone?: string; version: number } }) =>
       apiClient.put<MerchantUser>(itemPath(id), values, toastOf("Cập nhật người dùng thành công")),
   );
 }

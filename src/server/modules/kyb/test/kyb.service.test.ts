@@ -74,17 +74,17 @@ describe("KYB service", () => {
     expect(await requestKybOtp()).toMatchObject({ success: true, data: { otpSessionId: "s-1" } });
     expect(body).toEqual({ operation: "KYB_SUBMIT" });
   });
-  it("updates a wallet without the registered email, adding the OTP only when one is given", async () => {
+  it("updates a wallet without the registered email, forwarding version and adding the OTP only when one is given (TB-7)", async () => {
     const bodies: Record<string, unknown>[] = [];
     mswServer.use(http.put(`${BASE}/api/v1/merchant/merchants/wallets/${walletId}`, async ({ request }) => {
       bodies.push(await request.json() as Record<string, unknown>);
       return HttpResponse.json(envelope(wallet));
     }));
-    await updateWallet(walletId, { registeredEmail: "owner@example.com", legalName: "Công ty A" });
-    await updateWallet(walletId, { legalName: "Công ty A" }, { otpSessionId: "s-1", otp: "123456" });
+    await updateWallet(walletId, { registeredEmail: "owner@example.com", legalName: "Công ty A", version: 2 });
+    await updateWallet(walletId, { legalName: "Công ty A", version: 3 }, { otpSessionId: "s-1", otp: "123456" });
     expect(bodies).toEqual([
-      { legalName: "Công ty A" },
-      { legalName: "Công ty A", otp: { otpSessionId: "s-1", otp: "123456" } },
+      { legalName: "Công ty A", version: 2 },
+      { legalName: "Công ty A", version: 3, otp: { otpSessionId: "s-1", otp: "123456" } },
     ]);
   });
   it("reads a merchant with its embedded wallet", async () => {
@@ -95,7 +95,7 @@ describe("KYB service", () => {
       data: { enterpriseWallet: { verificationStatus: "VERIFIED" } },
     });
   });
-  it("updates a merchant without admin password or blank text", async () => {
+  it("updates a merchant without admin password or blank text and includes version (TB-7)", async () => {
     let body: Record<string, unknown> = {};
     mswServer.use(http.put(`${BASE}/api/v1/merchant/merchants/${merchantId}`, async ({ request }) => {
       body = await request.json() as Record<string, unknown>;
@@ -108,7 +108,7 @@ describe("KYB service", () => {
       supportContact: "0912345678",
       productDescription: "",
       contractSignedWithSub: false,
-    }, {});
-    expect(body).toEqual({ mccCode: "5812", name: "Quán A", supportContact: "0912345678", contractSignedWithSub: false });
+    }, {}, 4);
+    expect(body).toEqual({ mccCode: "5812", name: "Quán A", supportContact: "0912345678", contractSignedWithSub: false, version: 4 });
   });
 });

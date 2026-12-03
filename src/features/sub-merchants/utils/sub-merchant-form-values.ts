@@ -2,7 +2,7 @@ import type { SubMerchantFormValues } from '../schemas';
 import type { SubMerchantDetail } from '../types';
 
 export type SubMerchantSubmitValues =
-  Omit<SubMerchantFormValues, 'phone' | 'address'> & { phone?: string; address?: string };
+  Omit<SubMerchantFormValues, 'phone' | 'address'> & { phone?: string; address?: string; version?: number };
 
 export const defaultFormValues: SubMerchantFormValues = {
   name: '',
@@ -27,7 +27,7 @@ export function toFormValues(editTarget: SubMerchantDetail | null | undefined): 
   };
 }
 
-export function toSubmitValues(values: SubMerchantFormValues): SubMerchantSubmitValues {
+export function toSubmitValues(values: SubMerchantFormValues, version?: number): SubMerchantSubmitValues {
   return {
     name: values.name,
     mccCode: values.mccCode,
@@ -36,5 +36,6 @@ export function toSubmitValues(values: SubMerchantFormValues): SubMerchantSubmit
     ...(values.inheritPhone ? {} : { phone: values.phone }),
     inheritAddress: values.inheritAddress,
     ...(values.inheritAddress ? {} : { address: values.address }),
+    ...(version !== undefined ? { version } : {}),
   };
 }

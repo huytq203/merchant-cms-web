@@ -26,7 +26,7 @@ const values = {
 };
 const url = `http://localhost/api/v1/admin/sub-merchants/${id}`;
 const request = () => new Request(url);
-const put = () => new Request(url, { method: "PUT", body: JSON.stringify(values) });
+const put = (payload: unknown = { ...values, version: 1 }) => new Request(url, { method: "PUT", body: JSON.stringify(payload) });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,10 +62,20 @@ describe("sub merchant detail route", () => {
     expect(await response.json()).toEqual({ id, merchantId });
   });
 
-  it("updates own detail", async () => {
-    updateSubMerchant.mockResolvedValue({ success: true, data: { id, merchantId, name: "Sub-merchant" } });
-    const response = await PUT(put(), ctx);
+  it("requires version on update and preserves 409 conflicts (TB-7)", async () => {
+    expect((await PUT(put(values), ctx)).status).toBe(400);
+    expect(updateSubMerchant).not.toHaveBeenCalled();
+    const conflictMessage = "Dữ liệu đã được người khác cập nhật, vui lòng tải lại trước khi lưu";
+    updateSubMerchant.mockResolvedValue({ success: false, error: { status: 409, code: "CONCURRENT_MODIFICATION", message: conflictMessage } });
+    const conflict = await PUT(put({ ...values, version: 0 }), ctx);
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toEqual({ message: conflictMessage });
+  });
+
+  it("updates own detail with version (TB-7)", async () => {
+    updateSubMerchant.mockResolvedValue({ success: true, data: { id, merchantId, name: "Sub-merchant", version: 2 } });
+    const response = await PUT(put({ ...values, version: 1 }), ctx);
     expect(response.status).toBe(200);
-    expect(updateSubMerchant).toHaveBeenCalledWith(id, values);
+    expect(updateSubMerchant).toHaveBeenCalledWith(id, values, 1);
   });
 });

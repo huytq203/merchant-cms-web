@@ -15,6 +15,7 @@ export interface MerchantUserCreateRequest {
 export interface MerchantUserUpdateRequest {
   fullName: string;
   phone?: string;
+  version: number;
 }
 
 /** `merchantId` is absent for a Sub-only manager: the BE derives the Master from the chosen Subs. */
@@ -29,8 +30,8 @@ export function toCreateUserRequest(values: UserFormValues, merchantId: string |
   };
 }
 
-export function toUpdateUserRequest(values: { fullName: string; phone?: string }): MerchantUserUpdateRequest {
-  return { fullName: values.fullName, phone: values.phone || undefined };
+export function toUpdateUserRequest(values: { fullName: string; phone?: string; version: number }): MerchantUserUpdateRequest {
+  return { fullName: values.fullName, phone: values.phone || undefined, version: values.version };
 }
 
 export function canLockUser(user: Pick<MerchantUser, "id" | "active" | "locked">, actorId: string): boolean {

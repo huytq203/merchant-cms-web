@@ -58,11 +58,11 @@ describe("sub merchant service", () => {
     expect(await createSubMerchant(values, merchantId)).toMatchObject({ success: true, data: detail });
     expect(body).toEqual({ merchantId, name: "Sub-merchant", inheritPhone: true, inheritAddress: false, address: "Hà Nội" });
   });
-  it("updates with PUT without merchantId", async () => {
+  it("updates with PUT without merchantId and includes version (TB-7)", async () => {
     let body: unknown;
     mswServer.use(http.put(`${PATH}/${detail.id}`, async ({ request }) => { body = await request.json(); return HttpResponse.json(envelope(detail)); }));
-    expect(await updateSubMerchant(detail.id, values)).toMatchObject({ success: true });
-    expect(body).toEqual({ name: "Sub-merchant", inheritPhone: true, inheritAddress: false, address: "Hà Nội" });
+    expect(await updateSubMerchant(detail.id, values, 2)).toMatchObject({ success: true });
+    expect(body).toEqual({ name: "Sub-merchant", inheritPhone: true, inheritAddress: false, address: "Hà Nội", version: 2 });
   });
   it.each(["lock", "unlock"] as const)("posts a reason to %s", async (action) => {
     let body: unknown;

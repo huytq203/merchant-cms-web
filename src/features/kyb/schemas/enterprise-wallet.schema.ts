@@ -71,6 +71,8 @@ export const walletDraftSchema = z.object({
   idCardBackStagingId: stagingId,
   authorizationLetterStagingId: stagingId,
   internalWallet: z.boolean().optional(),
+  /** Phiên bản khóa lạc quan QT-11 (TB-7): gửi lại khi PUT cập nhật Ví doanh nghiệp. */
+  version: z.number().int().nonnegative().optional(),
 });
 
 export const walletSubmitSchema = kybStepSchemas.legal
@@ -124,6 +126,8 @@ export const enterpriseWalletSchema = z.object({
   authorizationLetter: storedFileSchema.nullish(),
   createdAt: z.string().nullish(),
   updatedAt: z.string().nullish(),
+  /** Phiên bản khóa lạc quan QT-11 (TB-7): gửi lại khi PUT cập nhật Ví doanh nghiệp. */
+  version: z.number().int().nonnegative().optional(),
 });
 
 export const walletAvailabilitySchema = z.object({

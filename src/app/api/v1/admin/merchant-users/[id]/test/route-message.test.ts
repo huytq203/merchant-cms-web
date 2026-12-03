@@ -30,14 +30,34 @@ describe("merchant user PUT route", () => {
     );
     const request = new Request(`http://localhost${new URL(base).pathname}`, {
       method: "PUT",
-      body: JSON.stringify({ fullName: "User", phone: "0912345678" }),
+      body: JSON.stringify({ fullName: "User", phone: "0912345678", version: 1 }),
     });
     const response = await PUT(request, { params: Promise.resolve({ id }) });
     expect(response.status).toBe(200);
     expect(decodeURIComponent(response.headers.get("X-Api-Message") ?? "")).toBe("Update success");
   });
 
-  it.each([{ fullName: "Tên Mới" }, { fullName: "Tên Mới", phone: "" }])("saves without a phone (keeps the old one): %j", async (payload) => {
+  it("rejects missing version with 400 and preserves 409 conflict message (TB-7)", async () => {
+    const missing = new Request(`http://localhost${new URL(base).pathname}`, {
+      method: "PUT",
+      body: JSON.stringify({ fullName: "User" }),
+    });
+    expect((await PUT(missing, { params: Promise.resolve({ id }) })).status).toBe(400);
+    const conflictMessage = "Dữ liệu đã được người khác cập nhật, vui lòng tải lại trước khi lưu";
+    mswServer.use(
+      http.get(base, () => HttpResponse.json({ success: true, message: "success", detail: "Get success", data: detail })),
+      http.put(base, () => HttpResponse.json({ success: false, message: "CONCURRENT_MODIFICATION", detail: conflictMessage }, { status: 409 })),
+    );
+    const stale = new Request(`http://localhost${new URL(base).pathname}`, {
+      method: "PUT",
+      body: JSON.stringify({ fullName: "User", version: 0 }),
+    });
+    const response = await PUT(stale, { params: Promise.resolve({ id }) });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ message: conflictMessage });
+  });
+
+  it.each([{ fullName: "Tên Mới", version: 1 }, { fullName: "Tên Mới", phone: "", version: 1 }])("saves without a phone (keeps the old one): %j", async (payload) => {
     mswServer.use(
       http.get(base, () => HttpResponse.json({ success: true, message: "success", detail: "Get success", data: detail })),
       http.put(base, () => HttpResponse.json({ success: true, message: "success", detail: "Update success", data: { id } })),
@@ -47,7 +67,7 @@ describe("merchant user PUT route", () => {
   });
 
   it("still rejects a malformed new phone", async () => {
-    const request = new Request(`http://localhost${new URL(base).pathname}`, { method: "PUT", body: JSON.stringify({ fullName: "Tên Mới", phone: "123" }) });
+    const request = new Request(`http://localhost${new URL(base).pathname}`, { method: "PUT", body: JSON.stringify({ fullName: "Tên Mới", phone: "123", version: 1 }) });
     expect((await PUT(request, { params: Promise.resolve({ id }) })).status).toBe(400);
   });
 
@@ -60,9 +80,8 @@ describe("merchant user PUT route", () => {
         return HttpResponse.json({ success: true, message: "success", detail: "Update success", data: { id } });
       }),
     );
-    const request = new Request(`http://localhost${new URL(base).pathname}`, { method: "PUT", body: JSON.stringify({ fullName: "Tên Mới", phone }) });
+    const request = new Request(`http://localhost${new URL(base).pathname}`, { method: "PUT", body: JSON.stringify({ fullName: "Tên Mới", phone, version: 2 }) });
     expect((await PUT(request, { params: Promise.resolve({ id }) })).status).toBe(200);
-    expect(sent).toBeDefined();
-    expect(sent).not.toHaveProperty("phone");
+    expect(sent).toEqual({ fullName: "Tên Mới", version: 2 });
   });
 });

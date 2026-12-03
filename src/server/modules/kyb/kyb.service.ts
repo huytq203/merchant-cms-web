@@ -93,11 +93,12 @@ export function updateMerchant(
   id: string,
   values: MerchantFormValues,
   stagingIds: MerchantStagingIds,
+  version: number,
 ) {
   return merchantClient().put({
     path: kybPaths.merchantUpdate(id),
     schema: merchantProfileSchema,
-    body: toMerchantUpdate(values, stagingIds),
+    body: toMerchantUpdate(values, stagingIds, version),
   });
 }
 

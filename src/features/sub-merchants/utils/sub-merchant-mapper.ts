@@ -41,8 +41,8 @@ export function toCreateRequest(values: SubMerchantFormValues, merchantId: strin
   return { merchantId, name: values.name.trim(), ...categoryAndContractFields(values), ...contactFields(values) };
 }
 
-export function toUpdateRequest(values: SubMerchantFormValues) {
-  return { name: values.name.trim(), ...categoryAndContractFields(values), ...contactFields(values) };
+export function toUpdateRequest(values: SubMerchantFormValues, version: number) {
+  return { name: values.name.trim(), ...categoryAndContractFields(values), ...contactFields(values), version };
 }
 
 export const canLock = (node: LockState): boolean => node.status === "ACTIVE";

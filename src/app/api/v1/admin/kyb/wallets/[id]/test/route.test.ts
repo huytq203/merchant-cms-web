@@ -62,32 +62,33 @@ describe("KYB wallet routes", () => {
   });
 
   it("answers 404 and does not write for a wallet the session merchants do not sit on", async () => {
-    expect((await PUT(put({ legalName: "Công ty A" }), context(otherWalletId))).status).toBe(404);
+    expect((await PUT(put({ legalName: "Công ty A", version: 1 }), context(otherWalletId))).status).toBe(404);
     expect((await SUBMIT(submitRequest(), context(otherWalletId))).status).toBe(404);
     expect(updateWallet).not.toHaveBeenCalled();
     expect(submitWallet).not.toHaveBeenCalled();
   });
 
-  it("rejects an oversized field before checking ownership", async () => {
-    expect((await PUT(put({ legalName: "a".repeat(201) }), context(walletId))).status).toBe(400);
+  it("rejects an oversized field or missing version before checking ownership (TB-7)", async () => {
+    expect((await PUT(put({ legalName: "a".repeat(201), version: 1 }), context(walletId))).status).toBe(400);
+    expect((await PUT(put({ legalName: "Công ty A" }), context(walletId))).status).toBe(400);
     expect(getMerchant).not.toHaveBeenCalled();
     expect(updateWallet).not.toHaveBeenCalled();
   });
 
-  it("updates an owned wallet", async () => {
-    const response = await PUT(put({ legalName: "Công ty A" }), context(walletId));
+  it("updates an owned wallet with version (TB-7)", async () => {
+    const response = await PUT(put({ legalName: "Công ty A", version: 2 }), context(walletId));
     expect(response.status).toBe(200);
-    expect(updateWallet).toHaveBeenCalledWith(walletId, { legalName: "Công ty A" }, undefined);
+    expect(updateWallet).toHaveBeenCalledWith(walletId, { legalName: "Công ty A", version: 2 }, undefined);
   });
 
   it("passes the email OTP of a verified dossier edit to the service", async () => {
     const otp = { otpSessionId: "s-1", otp: "123456" };
-    expect((await PUT(put({ legalName: "Công ty A", otp }), context(walletId))).status).toBe(200);
-    expect(updateWallet).toHaveBeenCalledWith(walletId, { legalName: "Công ty A" }, otp);
+    expect((await PUT(put({ legalName: "Công ty A", version: 2, otp }), context(walletId))).status).toBe(200);
+    expect(updateWallet).toHaveBeenCalledWith(walletId, { legalName: "Công ty A", version: 2 }, otp);
   });
 
   it("refuses a malformed OTP before anything is written", async () => {
-    expect((await PUT(put({ legalName: "Công ty A", otp: { otpSessionId: "s-1", otp: "12" } }), context(walletId))).status).toBe(400);
+    expect((await PUT(put({ legalName: "Công ty A", version: 2, otp: { otpSessionId: "s-1", otp: "12" } }), context(walletId))).status).toBe(400);
     expect(updateWallet).not.toHaveBeenCalled();
   });
 
@@ -96,7 +97,7 @@ describe("KYB wallet routes", () => {
       success: false,
       error: { status: 401, code: "UNAUTHORIZED", message: "Chưa được cấp quyền" },
     });
-    expect((await PUT(put({}), context(walletId))).status).toBe(403);
+    expect((await PUT(put({ version: 1 }), context(walletId))).status).toBe(403);
     expect(updateWallet).not.toHaveBeenCalled();
   });
 

@@ -25,7 +25,12 @@ const HOLDER_NAME_CODES: readonly string[] = [
  * khi còn lệnh rút, 5722 đã phát sinh giao dịch, 5738 TK Khóa, 5755 Sub còn lệnh rút, 5756 TK đang gán Sub, 5757 Sub
  * không thuộc Master) mang câu tiếng Việt có hướng xử lý nên hiển thị nguyên văn.
  */
-const VERSION_CONFLICT_CODES: readonly string[] = ["5758", "MERCHANT_BANK_ACCOUNT_VERSION_CONFLICT", "VERSION_CONFLICT"];
+const VERSION_CONFLICT_CODES: readonly string[] = [
+  "5758",
+  "MERCHANT_BANK_ACCOUNT_VERSION_CONFLICT",
+  "VERSION_CONFLICT",
+  "CONCURRENT_MODIFICATION",
+];
 
 export const STALE_VERSION_MESSAGE = "Dữ liệu đã thay đổi, vui lòng tải lại";
 

@@ -13,7 +13,7 @@ const id = "33333333-3333-4333-8333-333333333333";
 const subMerchantId = "11111111-1111-4111-8111-111111111111";
 const foreignId = "22222222-2222-4222-8222-222222222222";
 const detail = { id, subMerchantId, status: "ACTIVE", lockSource: null };
-const values = { subMerchantId, name: "Quầy", terminalType: "POS", address: "Hà Nội", province: "Hà Nội", contactPerson: "", inheritContactPhone: true, contactPhone: "", note: "" };
+const values = { subMerchantId, name: "Quầy", terminalType: "POS", address: "Hà Nội", province: "Hà Nội", contactPerson: "", inheritContactPhone: true, contactPhone: "", note: "", version: 1 };
 const context = { params: Promise.resolve({ id }) };
 const request = (body: unknown) => new Request(`http://localhost/api/v1/admin/terminals/${id}`, { method: "PUT", body: JSON.stringify(body) });
 
@@ -35,9 +35,15 @@ describe("terminal detail route", () => {
     expect(updateTerminal).not.toHaveBeenCalled();
   });
 
-  it("rejects invalid body", async () => {
+  it("rejects invalid body or missing version and forwards version on update (TB-7)", async () => {
     expect((await PUT(request({ ...values, name: "" }), context)).status).toBe(400);
+    const { version: _version, ...withoutVersion } = values;
+    void _version;
+    expect((await PUT(request(withoutVersion), context)).status).toBe(400);
     expect(updateTerminal).not.toHaveBeenCalled();
+    updateTerminal.mockResolvedValue({ success: true, data: { ...detail, version: 2 } });
+    expect((await PUT(request(values), context)).status).toBe(200);
+    expect(updateTerminal).toHaveBeenCalledWith(id, withoutVersion, 1);
   });
 
   it("lets an untouched legacy terminal without a province save, but asks for one once the address changes", async () => {

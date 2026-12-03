@@ -69,7 +69,7 @@ export function SubMerchantFormModal({
       form.setError('contractStagingId', { type: 'required', message: CONTRACT_REQUIRED_MESSAGE });
       return;
     }
-    return onSubmit(toSubmitValues(values));
+    return onSubmit(toSubmitValues(values, editTarget ? (editTarget.version ?? 0) : undefined));
   };
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { fromTerminalOverviewMethods } from "@/features/payment-methods/utils/payment-method-availability";
 import { terminalQueries } from "../terminal-queries";
 import type { useTerminalActions } from "../hooks/use-terminal-actions";
 import type { TerminalDialogs as Dialogs } from "../hooks/use-terminal-dialogs";
@@ -20,6 +21,10 @@ export function TerminalDialogs({ dialogs, actions, canManage }: Props) {
     ...terminalQueries.detail(target?.id ?? ""),
     enabled: Boolean(target) && (activeDialog === "edit" || activeDialog === "detail"),
   });
+  const overview = useQuery({
+    ...terminalQueries.overview(target?.id ?? ""),
+    enabled: Boolean(target) && activeDialog === "detail",
+  });
   const onOpenChange = (open: boolean) => {
     if (!open) actions.closeDialog();
   };
@@ -34,6 +39,7 @@ export function TerminalDialogs({ dialogs, actions, canManage }: Props) {
         open={activeDialog === "detail" || (isEditing && !detail.data)}
         onOpenChange={onOpenChange}
         detail={detail.data}
+        paymentMethods={overview.data ? fromTerminalOverviewMethods(overview.data.paymentMethods) : undefined}
         error={detail.error?.message}
         onEdit={canManage && target ? () => dialogs.openFor("edit", target) : undefined}
         onLock={canManage && target ? () => dialogs.openFor("lock", target) : undefined}
@@ -45,7 +51,7 @@ export function TerminalDialogs({ dialogs, actions, canManage }: Props) {
           open
           onOpenChange={onOpenChange}
           detail={isEditing ? detail.data : null}
-          onSubmit={actions.submitSave}
+          onSubmit={(values) => actions.submitSave(isEditing && detail.data ? { ...values, version: detail.data.version ?? 0 } : values)}
           isSubmitting={actions.save.isPending}
           error={actions.save.error?.message}
         />

@@ -9,7 +9,7 @@ export function useTerminalActions(dialogs: TerminalDialogs) {
   const lock = useLockTerminal();
   const unlock = useUnlockTerminal();
 
-  const submitSave = async (values: TerminalFormValues) => {
+  const submitSave = async (values: TerminalFormValues & { version?: number }) => {
     try {
       await save.mutate(values);
       dialogs.close();

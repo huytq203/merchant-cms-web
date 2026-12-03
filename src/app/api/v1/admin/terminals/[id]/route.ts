@@ -1,6 +1,6 @@
 import { invalidIdResponse } from "@/lib/be/route-id";
 import { NextResponse } from "next/server";
-import { terminalFormSchemaFor } from "@/features/terminals/schemas";
+import { terminalUpdateSchemaFor } from "@/features/terminals/schemas";
 import { domainErrorMessage, toDomainHttpStatus } from "@/lib/be/errors";
 import { updateTerminal } from "@/server/modules/terminals/terminal.service";
 import { requireOwnedTerminal, requireTerminalAccess } from "@/server/modules/terminals/require-terminal-access";
@@ -26,13 +26,15 @@ export async function PUT(request: Request, context: Context) {
   if (invalidId) return invalidId;
   const detail = await requireOwnedTerminal(id, access.user);
   if (detail instanceof NextResponse) return detail;
-  // Kiểm body sau khi có Terminal hiện tại: Terminal cũ chưa có tỉnh chỉ bị bắt chọn tỉnh khi đổi địa chỉ/loại (C-T1).
-  const body = terminalFormSchemaFor(detail).safeParse(payload);
+  // Kiểm body sau khi có Terminal hiện tại: Terminal cũ chưa có tỉnh chỉ bị bắt chọn tỉnh khi đổi địa chỉ/loại (C-T1),
+  // và luôn bắt buộc `version` theo QT-11 (TB-7).
+  const body = terminalUpdateSchemaFor(detail).safeParse(payload);
   if (!body.success) return NextResponse.json({ message: body.error.issues[0]?.message ?? "Dữ liệu không hợp lệ" }, { status: 400 });
   if (body.data.subMerchantId !== detail.subMerchantId) {
     return NextResponse.json({ message: "Không thể đổi Sub-merchant cha" }, { status: 400 });
   }
-  const result = await updateTerminal(id, body.data);
+  const { version, ...values } = body.data;
+  const result = await updateTerminal(id, values, version);
   return result.success
     ? NextResponse.json(result.data)
     : NextResponse.json({ message: domainErrorMessage(result.error) }, { status: toDomainHttpStatus(result.error) });

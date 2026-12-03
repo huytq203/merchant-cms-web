@@ -35,6 +35,8 @@ export const merchantProfileSchema = z.object({
   rejectedAt: z.string().nullish(),
   createdAt: z.string().nullish(),
   updatedAt: z.string().nullish(),
+  /** Phiên bản khóa lạc quan QT-11 (TB-7): gửi lại khi PUT cập nhật Merchant. */
+  version: z.number().int().nonnegative().optional(),
 });
 
 /** Values of the ĐVCNTT form. `adminPassword` is deliberately absent. */

@@ -33,7 +33,14 @@ export function useSaveWallet(wallet: EnterpriseWallet) {
   return useMutation({
     mutationFn: ({ values, stagingIds, otp }: WalletSaveInput) => kybRequest<EnterpriseWallet>(
       `/wallets/${wallet.id}`,
-      { method: "PUT", body: JSON.stringify({ ...toWalletUpdate(values, stagingIds), ...(otp ? { otp } : {}) }) },
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          ...toWalletUpdate(values, stagingIds),
+          version: wallet.version ?? 0,
+          ...(otp ? { otp } : {}),
+        }),
+      },
     ),
   });
 }
@@ -56,13 +63,14 @@ export function useKybOtpChallenge() {
 type MerchantSaveInput = {
   values: MerchantFormValues;
   stagingIds: MerchantStagingIds;
+  version: number;
 };
 
 export function useSaveMerchant(merchantId: string) {
   return useMutation({
-    mutationFn: ({ values, stagingIds }: MerchantSaveInput) => kybRequest<MerchantProfile>(
+    mutationFn: ({ values, stagingIds, version }: MerchantSaveInput) => kybRequest<MerchantProfile>(
       `/merchants/${merchantId}`,
-      { method: "PUT", body: JSON.stringify({ ...values, ...stagingIds }) },
+      { method: "PUT", body: JSON.stringify({ ...values, ...stagingIds, version }) },
     ),
   });
 }

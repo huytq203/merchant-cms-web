@@ -26,7 +26,10 @@ export const toCreateTerminalRequest = (values: TerminalFormValues) => ({
   ...terminalFields(values),
 });
 
-export const toUpdateTerminalRequest = (values: TerminalFormValues) => terminalFields(values);
+export const toUpdateTerminalRequest = (values: TerminalFormValues, version: number) => ({
+  ...terminalFields(values),
+  version,
+});
 
 export const canLockTerminal = (node: LockState): boolean => node.status === "ACTIVE";
 

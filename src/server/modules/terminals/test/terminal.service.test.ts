@@ -57,8 +57,9 @@ describe("terminal service", () => {
       return HttpResponse.json(envelope(detail));
     }));
     expect(await createTerminal(values)).toMatchObject({ success: true });
-    expect(await updateTerminal(id, values)).toMatchObject({ success: true });
+    expect(await updateTerminal(id, values, 3)).toMatchObject({ success: true });
     expect(bodies[0]).toMatchObject({ subMerchantId, name: "Quầy 1", terminalType: "POS", address: "Hà Nội" });
+    expect(bodies[1]).toMatchObject({ name: "Quầy 1", version: 3 });
     expect(bodies[1]).not.toHaveProperty("subMerchantId");
   });
 

@@ -34,6 +34,8 @@ export const terminalDetailSchema = terminalSummarySchema.extend({
   merchantName: z.string().nullish(),
   typeChangeWarning: z.string().nullish(),
   updatedAt: z.string().nullish(),
+  /** Phiên bản khóa lạc quan QT-11 (TB-7): gửi lại khi PUT cập nhật Terminal. */
+  version: z.number().int().nonnegative().optional(),
 });
 
 const baseFormSchema = z.object({
@@ -93,5 +95,11 @@ export function terminalFormSchemaFor(baseline?: Baseline) {
 
 /** Schema cho Terminal tạo mới: mọi điều kiện đều áp dụng. */
 export const terminalFormSchema = terminalFormSchemaFor(null);
+
+/** Thân PUT cập nhật Terminal: bắt buộc kèm `version` theo QT-11 (TB-7). */
+export const terminalUpdateSchemaFor = (baseline?: Baseline) =>
+  terminalFormSchemaFor(baseline).and(
+    z.object({ version: z.number("Thiếu phiên bản dữ liệu (version)").int().nonnegative() }),
+  );
 
 export type TerminalFormValues = z.infer<typeof terminalFormSchema>;

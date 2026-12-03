@@ -29,7 +29,7 @@ export function useMerchantForm({ merchant }: Options) {
   };
 
   const persist = async (values: MerchantFormValues) => {
-    await save.mutateAsync({ values, stagingIds });
+    await save.mutateAsync({ values, stagingIds, version: merchant.version ?? 0 });
     // Staged files are attached once saved; later saves must not resend them.
     setStagingIds({});
   };

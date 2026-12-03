@@ -28,7 +28,7 @@ export function useUnlockSubMerchant() {
 }
 
 export function useSaveSubMerchant(id?: string) {
-  return useSubMerchantMutation((values: SubMerchantFormValues) => id
+  return useSubMerchantMutation((values: SubMerchantFormValues & { version?: number }) => id
     ? apiClient.put<SubMerchantDetail>(`/v1/admin/sub-merchants/${id}`, values)
     : apiClient.post<SubMerchantDetail>('/v1/admin/sub-merchants', values),
   );

@@ -59,7 +59,7 @@ export async function createUser(values: UserFormValues, merchantId: string | un
   return readAfterWrite(await merchantClient().post({ path: userPaths.create, schema: writtenUserSchema, body: toCreateUserRequest(values, merchantId) }));
 }
 
-export async function updateUser(id: string, values: { fullName: string; phone?: string }): Promise<BeResult<MerchantUser>> {
+export async function updateUser(id: string, values: { fullName: string; phone?: string; version: number }): Promise<BeResult<MerchantUser>> {
   return readAfterWrite(await merchantClient().put({ path: userPaths.detail(id), schema: writtenUserSchema, body: toUpdateUserRequest(values) }));
 }
 

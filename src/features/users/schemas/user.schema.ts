@@ -29,6 +29,8 @@ export const merchantUserSchema = z.object({
   createdAt: z.string(),
   /** True when the user no longer holds any merchant or sub-merchant, e.g. after a termination; an admin must reassign or lock them. */
   noMerchantScope: z.boolean().optional(),
+  /** Phiên bản khóa lạc quan QT-11 (TB-7): gửi lại khi PUT cập nhật User. */
+  version: z.number().int().nonnegative().optional(),
 });
 
 export const scopeProposalSchema = z.object({

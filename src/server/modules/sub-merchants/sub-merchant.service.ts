@@ -57,8 +57,8 @@ export const getSubMerchant = (id: string): Promise<BeResult<SubMerchantDetail>>
 export const createSubMerchant = (values: SubMerchantFormValues, merchantId: string): Promise<BeResult<SubMerchantDetail>> =>
   merchantClient().post({ path: subMerchantPaths.create, schema: subMerchantDetailSchema, body: toCreateRequest(values, merchantId) });
 
-export const updateSubMerchant = (id: string, values: SubMerchantFormValues): Promise<BeResult<SubMerchantDetail>> =>
-  merchantClient().put({ path: subMerchantPaths.update(id), schema: subMerchantDetailSchema, body: toUpdateRequest(values) });
+export const updateSubMerchant = (id: string, values: SubMerchantFormValues, version: number): Promise<BeResult<SubMerchantDetail>> =>
+  merchantClient().put({ path: subMerchantPaths.update(id), schema: subMerchantDetailSchema, body: toUpdateRequest(values, version) });
 
 export const lockSubMerchant = (id: string, reason: string): Promise<BeResult<SubMerchantDetail>> =>
   merchantClient().post({ path: subMerchantPaths.lock(id), schema: subMerchantDetailSchema, body: { reason } });

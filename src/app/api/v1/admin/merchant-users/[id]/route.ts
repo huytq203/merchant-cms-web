@@ -13,6 +13,8 @@ const updateSchema = z.object({
   // Rỗng hoặc chỉ khoảng trắng bị bỏ hẳn (undefined): BE hiểu vắng/null là giữ nguyên, còn "" là lỗi.
   // null cũng là "giữ nguyên" theo contract BE.
   phone: z.string().nullish().transform((value) => value?.trim() || undefined).pipe(userPhoneSchema.optional()),
+  // QT-11 (TB-7): bắt buộc gửi version đã đọc để chống ghi đè đồng thời.
+  version: z.number("Thiếu phiên bản dữ liệu (version)").int().nonnegative(),
 });
 
 export async function GET(_request: Request, context: Context) {

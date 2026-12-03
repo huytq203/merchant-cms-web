@@ -10,14 +10,15 @@ describe("user mapper", () => {
     expect(toCreateUserRequest(values, undefined).merchantIds).toEqual([]);
   });
 
-  it("excludes email and assignments from update", () => {
-    expect(toUpdateUserRequest(values)).toEqual({ fullName: "Test User", phone: "0912345678" });
+  it("excludes email and assignments from update and keeps version (TB-7)", () => {
+    expect(toUpdateUserRequest({ ...values, version: 3 })).toEqual({ fullName: "Test User", phone: "0912345678", version: 3 });
   });
 
-  it("accepts only editable profile fields for an update", () => {
-    expect(toUpdateUserRequest({ fullName: "Updated User", phone: "0912345678" })).toEqual({
+  it("accepts only editable profile fields and version for an update (TB-7)", () => {
+    expect(toUpdateUserRequest({ fullName: "Updated User", phone: "0912345678", version: 1 })).toEqual({
       fullName: "Updated User",
       phone: "0912345678",
+      version: 1,
     });
   });
 

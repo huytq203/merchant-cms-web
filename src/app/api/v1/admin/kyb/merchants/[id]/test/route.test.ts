@@ -74,20 +74,27 @@ describe("KYB merchant routes", () => {
     expect(await response.json()).toMatchObject({ id: merchantId });
   });
 
-  it("rejects an invalid update body before calling the BE", async () => {
-    expect((await PUT(put({ ...values, mccCode: "" }), context(merchantId))).status).toBe(400);
+  it("rejects an invalid update body or missing version before calling the BE (TB-7)", async () => {
+    expect((await PUT(put({ ...values, mccCode: "", version: 1 }), context(merchantId))).status).toBe(400);
+    expect((await PUT(put(values), context(merchantId))).status).toBe(400);
     expect(updateMerchant).not.toHaveBeenCalled();
   });
 
-  it("forwards values and staging ids separately on update", async () => {
+  it("forwards values, staging ids and version on update and preserves 409 conflicts (TB-7)", async () => {
     const logoStagingId = "22222222-2222-4222-8222-222222222222";
-    const response = await PUT(put({ ...values, logoStagingId }), context(merchantId));
+    const response = await PUT(put({ ...values, logoStagingId, version: 3 }), context(merchantId));
     expect(response.status).toBe(200);
     expect(updateMerchant).toHaveBeenCalledWith(
       merchantId,
       values,
       { logoStagingId, productImageStagingIds: undefined, contractStagingId: undefined },
+      3,
     );
+    const conflictMessage = "Dữ liệu đã được người khác cập nhật, vui lòng tải lại trước khi lưu";
+    updateMerchant.mockResolvedValue({ success: false, error: { status: 409, code: "CONCURRENT_MODIFICATION", message: conflictMessage } });
+    const conflict = await PUT(put({ ...values, version: 2 }), context(merchantId));
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toMatchObject({ message: conflictMessage });
   });
 
   it("submits an owned merchant and keeps BE conflicts", async () => {
