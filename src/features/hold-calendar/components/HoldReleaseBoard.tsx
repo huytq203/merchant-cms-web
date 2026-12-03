@@ -12,7 +12,12 @@ import { Table } from "@/components/ui/table/Table";
 import { shiftVnDate } from "@/lib/utils/vn-time";
 import { holdItemColumns } from "../columns/HoldItemColumn";
 import { HOLD_RANGE_DAYS } from "../constants/hold-labels";
-import { downloadHoldItemsCsv, holdCalendarQueries } from "../hold-calendar-queries";
+import {
+  downloadHoldItemsCsv,
+  HOLD_EXPORT_FALLBACK_MESSAGE,
+  HoldExportError,
+  holdCalendarQueries,
+} from "../hold-calendar-queries";
 import type { HoldCalendar, HoldItemFilter } from "../types";
 
 interface Props {
@@ -81,7 +86,8 @@ export function HoldReleaseBoard({ calendar, today, subMerchantId }: Props) {
         to: filter.to,
       });
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : "Không xuất được file khoản tạm giữ, vui lòng thử lại");
+      // Chỉ hiện câu đã chuẩn hoá tiếng Việt; lỗi lạ (ví dụ "Failed to fetch") dùng câu mặc định.
+      setExportError(error instanceof HoldExportError ? error.message : HOLD_EXPORT_FALLBACK_MESSAGE);
     } finally {
       setExporting(false);
     }
