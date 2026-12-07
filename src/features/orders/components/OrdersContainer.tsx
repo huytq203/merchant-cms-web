@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteTitle } from "@/app/(cms)/_layout/constants/route.constants";
 import { PageHeader } from "@/components/page/PageHeader";
@@ -35,9 +35,11 @@ type Props = {
   filter: OrderListFilter;
   /** canCancel: CANCEL_ORDER; canRefund: CREATE_REFUND; canViewRefunds: VIEW_REFUND; canDispute: CREATE_DISPUTE. */
   abilities: { canCreate: boolean; canCancel: boolean; canRefund: boolean; canViewRefunds: boolean; canDispute: boolean };
+  /** Thanh tab của màn (Đơn hàng / Giao dịch merchant), đặt dưới tiêu đề. */
+  tabs?: ReactNode;
 };
 
-export function OrdersContainer({ filter, abilities }: Props) {
+export function OrdersContainer({ filter, abilities, tabs }: Props) {
   const dialogs = useOrderDialogs();
   const { closeDetail } = useDetailParam();
   const actions = useOrderActions(dialogs);
@@ -91,6 +93,7 @@ export function OrdersContainer({ filter, abilities }: Props) {
           </Button>
         ) : undefined}
       />
+      {tabs}
       <div>
         <OrderFilter
           key={orderFilterKey(filter)}

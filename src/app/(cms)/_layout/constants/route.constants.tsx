@@ -157,7 +157,8 @@ export const routesConfig: SidebarSection[] = [
     items: [
       {
         title: "Danh sách đơn hàng",
-        permission: "VIEW_ORDER",
+        // Màn có hai tab (04/12/2026): Đơn hàng (VIEW_ORDER) và Giao dịch merchant theo sổ phụ (VIEW_TRANSACTION).
+        permission: ["VIEW_ORDER", "VIEW_TRANSACTION"],
         href: "/order",
         requiresMerchant: true,
         icon: <ShoppingBag className="w-4 h-4" />,
