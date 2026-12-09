@@ -57,6 +57,7 @@ const makeWithdrawal = (overrides: Partial<Withdrawal> = {}): Withdrawal => ({
   payoutFeeMode: "DEDUCT",
   pocket: null,
   pocketLabel: null,
+  awaitingManualPayout: false,
   fundsTotal: null,
   funds: null,
   ...overrides,

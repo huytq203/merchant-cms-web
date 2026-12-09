@@ -89,7 +89,7 @@ export function getWithdrawalColumns(actions: WithdrawalColumnActions, page: num
     {
       id: "status",
       header: "Trạng thái",
-      cell: ({ row }) => <WithdrawalStatusBadge status={row.original.status} />,
+      cell: ({ row }) => <WithdrawalStatusBadge status={row.original.status} awaitingManualPayout={row.original.awaitingManualPayout} />,
     },
     {
       id: "actions",

@@ -46,7 +46,7 @@ function OrderSummaryCard({
       <Row label="Thực nhận">{net === null ? EMPTY_VALUE : formatAmount(net)}</Row>
       <div className="flex items-center justify-between gap-4 text-sm">
         <dt className="text-muted-foreground">Trạng thái</dt>
-        <dd><WithdrawalStatusBadge status={withdrawal.status} /></dd>
+        <dd><WithdrawalStatusBadge status={withdrawal.status} awaitingManualPayout={withdrawal.awaitingManualPayout} /></dd>
       </div>
       {onViewDetail ? (
         <div className="pt-2">

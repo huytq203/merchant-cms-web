@@ -88,3 +88,16 @@ export function groupOfStatus(status: WithdrawalStatus) {
   const effective = LEGACY_STATUS_ALIASES[status] ?? status;
   return WITHDRAWAL_STATUS_GROUPS.find((group) => group.statuses.includes(effective));
 }
+
+/** SRS 2.6.29 sửa 04/12/2026: nhãn của lệnh đã duyệt chi thủ công, đã giữ tiền, đang chờ FlexPay chuyển tiền. */
+export const AWAITING_MANUAL_PAYOUT_LABEL = "Đã duyệt - chờ chi";
+
+/**
+ * Nhãn + tông của huy hiệu: đúng trạng thái BE, riêng lệnh chờ chi thủ công hiện "Đã duyệt - chờ chi" vì bước
+ * FUNDS_RESERVED ("Đã giữ tiền") không nói được là lệnh đang chờ người chuyển tiền.
+ */
+export function withdrawalStatusDisplay(status: WithdrawalStatus, awaitingManualPayout = false) {
+  const tone: StatusTone = groupOfStatus(status)?.tone ?? "neutral";
+  if (awaitingManualPayout) return { label: AWAITING_MANUAL_PAYOUT_LABEL, tone };
+  return { label: WITHDRAWAL_STATUS_OPTIONS.find((item) => item.value === status)?.label, tone };
+}

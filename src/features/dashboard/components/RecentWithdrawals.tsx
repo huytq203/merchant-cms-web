@@ -16,7 +16,7 @@ export async function RecentWithdrawals() {
     id: withdrawal.id,
     primary: withdrawal.transactionCode ?? "—",
     secondary: `${withdrawal.bankCode} ${withdrawal.bankAccountMasked} · ${formatVnTime(withdrawal.createdAt)}`,
-    badge: <WithdrawalStatusBadge status={withdrawal.status} />,
+    badge: <WithdrawalStatusBadge status={withdrawal.status} awaitingManualPayout={withdrawal.awaitingManualPayout} />,
     amount: formatAmount(withdrawal.amount),
   }));
   return <RecentList title="Rút tiền gần nhất" href="/withdrawal" rows={rows} emptyMessage="Chưa có yêu cầu rút tiền nào." />;

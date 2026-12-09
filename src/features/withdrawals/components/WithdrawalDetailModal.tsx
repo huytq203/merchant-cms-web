@@ -17,7 +17,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void; listed: Wit
 const money = (value: number | null) => (value === null ? EMPTY_VALUE : formatAmount(value));
 
 function WithdrawalSections({ withdrawal }: { withdrawal: Withdrawal }) {
-  const note = withdrawalNote(withdrawal.status);
+  const note = withdrawalNote(withdrawal.status, withdrawal.awaitingManualPayout);
   const { setoff, fee, net, totalDebit } = withdrawalBreakdown(withdrawal);
   return (
     <div className="space-y-4">
@@ -94,7 +94,7 @@ export function WithdrawalDetailModal({ open, onOpenChange, listed }: Props) {
         monogramInitials: "RT",
         title: "Chi tiết yêu cầu rút tiền",
         code: withdrawal?.transactionCode ?? "Chờ cấp mã",
-        statusBadge: withdrawal ? <WithdrawalStatusBadge status={withdrawal.status} /> : undefined,
+        statusBadge: withdrawal ? <WithdrawalStatusBadge status={withdrawal.status} awaitingManualPayout={withdrawal.awaitingManualPayout} /> : undefined,
       }}
       sections={
         <>

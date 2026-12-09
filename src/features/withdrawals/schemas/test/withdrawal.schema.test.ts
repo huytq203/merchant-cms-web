@@ -34,6 +34,11 @@ const response = {
 };
 
 describe("withdrawal response schema", () => {
+  it("reads awaitingManualPayout (SRS 2.6.29, 04/12) and defaults it to false for an older BE", () => {
+    expect(withdrawalResponseSchema.parse({ ...response, status: "FUNDS_RESERVED", awaitingManualPayout: true }).awaitingManualPayout).toBe(true);
+    expect(withdrawalResponseSchema.parse(response).awaitingManualPayout).toBe(false);
+  });
+
   it("parses the portal record and keeps the account number BE already masked", () => {
     const parsed = withdrawalResponseSchema.parse(response);
     expect(parsed).toMatchObject({ id, merchantId, amount: 5_000_000, fee: 5_500, status: "PENDING" });

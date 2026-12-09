@@ -97,6 +97,8 @@ const withdrawalRecordSchema = z.object({
   pocket: optionalPocket,
   /** Tên gọi lệnh theo ngăn do BE viết ("Yêu cầu chi tiền" / "Lệnh rút"); null cho lệnh cũ. */
   pocketLabel: z.string().nullish(),
+  /** SRS 2.6.29 sửa 04/12/2026: đã duyệt chi thủ công, đã giữ tiền, chờ FlexPay chuyển tiền; BE cũ không gửi. */
+  awaitingManualPayout: z.boolean().nullish(),
   /** CC-02: chỉ ở chi tiết lệnh ngăn khác; null ở danh sách, lệnh ngăn ví và BE cũ. */
   fundsTotal: z.number().int().nullish(),
   funds: z.array(withdrawalFundLineSchema).nullish(),
@@ -132,6 +134,7 @@ export const withdrawalResponseSchema = withdrawalRecordSchema.transform((record
   status: record.status,
   pocket: record.pocket,
   pocketLabel: record.pocketLabel ?? null,
+  awaitingManualPayout: record.awaitingManualPayout ?? false,
   fundsTotal: record.fundsTotal ?? null,
   funds: record.funds ?? null,
   bankRefId: record.bankRefId ?? null,

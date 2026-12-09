@@ -34,7 +34,13 @@ export function withdrawalStepStates(status: WithdrawalStatus): StepState[] {
 export type WithdrawalNote = { tone: "info" | "warning" | "danger" | "success"; text: string };
 
 /** What a status means for the merchant and whether they have to do anything. */
-export function withdrawalNote(status: WithdrawalStatus): WithdrawalNote {
+export function withdrawalNote(status: WithdrawalStatus, awaitingManualPayout = false): WithdrawalNote {
+  // SRS 2.6.29 sửa 04/12/2026: lệnh duyệt chi thủ công không gửi ngân hàng tự động; Flexpay chuyển tiền rồi xác nhận.
+  if (awaitingManualPayout)
+    return {
+      tone: "info",
+      text: "Yêu cầu đã được duyệt và tiền đã được giữ. Flexpay đang chuyển tiền thủ công tới tài khoản nhận của bạn.",
+    };
   switch (status) {
     case "PENDING":
       return { tone: "info", text: "Yêu cầu đang chờ người có thẩm quyền của Flexpay duyệt. Bạn chỉ theo dõi trạng thái." };

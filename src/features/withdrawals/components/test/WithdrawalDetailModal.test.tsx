@@ -39,6 +39,7 @@ const makeWithdrawal = (bankRefId: string | null): Withdrawal => ({
   payoutFeeMode: "DEDUCT",
   pocket: null,
   pocketLabel: null,
+  awaitingManualPayout: false,
   fundsTotal: null,
   funds: null,
 });

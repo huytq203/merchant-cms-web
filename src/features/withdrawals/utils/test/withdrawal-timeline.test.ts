@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { withdrawalStatusSchema } from "../../schemas/withdrawal.schema";
-import { WITHDRAWAL_STATUS_GROUPS, groupOfStatus } from "../../constants/Withdrawal.constants";
+import { WITHDRAWAL_STATUS_GROUPS, groupOfStatus, withdrawalStatusDisplay } from "../../constants/Withdrawal.constants";
 import { WITHDRAWAL_STEPS, withdrawalNote, withdrawalStepStates } from "../withdrawal-timeline";
 
 describe("withdrawal progress", () => {
@@ -44,3 +44,18 @@ describe("status groups", () => {
     expect(groupOfStatus("RECONCILIATION_REQUIRED")?.value).toBe("PROCESSING");
   });
 });
+
+// SRS 2.6.29 sửa 04/12/2026: lệnh duyệt chi thủ công đã giữ tiền thì chờ FlexPay chuyển tiền, không gửi ngân hàng tự động.
+describe("withdrawal awaiting a manual payout", () => {
+  it("shows 'Đã duyệt - chờ chi' instead of the technical FUNDS_RESERVED step", () => {
+    expect(withdrawalStatusDisplay("FUNDS_RESERVED", true)).toEqual({ label: "Đã duyệt - chờ chi", tone: "info" });
+    expect(withdrawalStatusDisplay("FUNDS_RESERVED", false).label).toBe("Đã giữ tiền");
+    expect(withdrawalStatusDisplay("PENDING").label).toBe("Chờ duyệt");
+  });
+
+  it("tells the merchant Flexpay is transferring by hand rather than sending to the bank", () => {
+    expect(withdrawalNote("FUNDS_RESERVED", true).text).toContain("chuyển tiền thủ công");
+    expect(withdrawalNote("FUNDS_RESERVED").text).toContain("gửi lệnh chuyển sang ngân hàng");
+  });
+});
+
