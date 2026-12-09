@@ -26,6 +26,15 @@ describe("disbursementFailureReason", () => {
     for (const code of definiteRefusals) expect(DISBURSEMENT_FAILURE_REASONS[code], code).toBeTruthy();
   });
 
+  // Chốt 09/12/2026: thao tác CC-01 hiển thị là "Xác nhận chi theo sao kê" (wallet-core MR !126 đổi cùng câu).
+  it("câu liên quan xác nhận chi dùng tên 'xác nhận chi theo sao kê', không còn 'trung gian'", () => {
+    expect(disbursementFailureReason("PAYOUT_ALREADY_CLEARED")).toBe("Lệnh chi hộ đã được xác nhận chi theo sao kê");
+    expect(disbursementFailureReason("RESERVATION_NOT_CAPTURED")).toBe(
+      "Lệnh chi hộ chưa được chốt nên chưa thể hoàn trả hoặc xác nhận chi theo sao kê",
+    );
+    for (const reason of Object.values(DISBURSEMENT_FAILURE_REASONS)) expect(reason).not.toMatch(/trung gian/i);
+  });
+
   it("dịch các mã kết thúc lệnh ngoài sổ (ngân hàng từ chối, xử lý tay, mã đã che)", () => {
     expect(disbursementFailureReason("BANK_REJECTED")).toBe("Ngân hàng từ chối giao dịch");
     expect(disbursementFailureReason("MANUAL_NOT_PAID")).toBeTruthy();

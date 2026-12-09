@@ -12,7 +12,8 @@
  * Mã chưa có trong bảng: câu chung kèm mã để Merchant gửi khi cần tra soát.
  */
 export const DISBURSEMENT_FAILURE_REASONS: Readonly<Record<string, string>> = {
-  // ---- Từ chối của sổ wallet-core (InternalSubDisbursementController.REFUSALS)
+  // ---- Từ chối của sổ wallet-core (InternalSubDisbursementController.REFUSALS). Thao tác CC-01 hiển thị là
+  // "Xác nhận chi theo sao kê" (chốt 09/12/2026, wallet-core MR !126 đổi cùng câu).
   SERVICE_DISABLED: "Dịch vụ chi hộ đang tắt",
   PER_TXN_LIMIT: "Số tiền ngoài hạn mức mỗi lệnh chi hộ",
   DAILY_AMOUNT_LIMIT: "Vượt hạn mức chi hộ trong ngày",
@@ -25,8 +26,8 @@ export const DISBURSEMENT_FAILURE_REASONS: Readonly<Record<string, string>> = {
     "Dư nợ Trả sau hiện vượt hạn mức thanh khoản dự phòng mới, không thể tạo yêu cầu chi hộ cho tới khi trả bớt nợ",
   REQUEST_ALREADY_RESERVED: "Mã yêu cầu đã được dùng",
   INVALID_ALLOCATION: "Cách phân bổ tiền của lệnh không hợp lệ",
-  RESERVATION_NOT_CAPTURED: "Lệnh chi hộ chưa được chốt nên chưa thể hoàn trả hoặc xoá tài khoản trung gian phải chi",
-  PAYOUT_ALREADY_CLEARED: "Lệnh chi hộ đã được xoá tài khoản trung gian phải chi",
+  RESERVATION_NOT_CAPTURED: "Lệnh chi hộ chưa được chốt nên chưa thể hoàn trả hoặc xác nhận chi theo sao kê",
+  PAYOUT_ALREADY_CLEARED: "Lệnh chi hộ đã được xác nhận chi theo sao kê",
   REVERSAL_EXCEEDS_SOURCE: "Số tiền hoàn trả vượt số tiền đã chi của lệnh gốc",
   FEE_REFUND_EXCEEDS_SOURCE: "Số phí hoàn trả vượt số phí đã thu của lệnh gốc",
   SOURCE_ALREADY_POSTED: "Mã hoàn trả đã được dùng cho một khoản tiền khác",
