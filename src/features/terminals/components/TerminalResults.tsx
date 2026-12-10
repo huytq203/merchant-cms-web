@@ -13,7 +13,7 @@ type Props = {
   dialogs: TerminalDialogs;
   canManage: boolean;
   onPageChange: (page: number, pageSize: number) => void;
-  onStaticQr: (row: TerminalRow) => void;
+  onStaticQr?: (row: TerminalRow) => void;
 };
 
 export function TerminalResults({ filter, dialogs, canManage, onPageChange, onStaticQr }: Props) {

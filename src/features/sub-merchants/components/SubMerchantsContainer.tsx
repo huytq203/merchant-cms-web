@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { StaticQrDialog } from '@/features/static-qrs/components/StaticQrDialog';
+import { STATIC_QR_ENABLED } from '@/features/static-qrs/constants/static-qr.constants';
 import type { StaticQrScope } from '@/features/static-qrs/schemas';
 import { getRouteTitle } from '@/app/(cms)/_layout/constants/route.constants';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -59,10 +60,11 @@ export function SubMerchantsContainer({ filter, canLock, staticQr, merchantId }:
         onEdit={(row) => dialogs.openFor('edit', row)}
         onLock={canLock ? (row) => dialogs.openFor('lock', row) : undefined}
         onUnlock={canLock ? (row) => dialogs.openFor('unlock', row) : undefined}
-        onStaticQr={staticQr?.canView ? (row) => setStaticQrScope({ subMerchantId: row.id, name: `Sub-merchant ${row.name}` }) : undefined}
+        // QR tĩnh tạm dừng (chốt 10/12/2026): cờ tắt thì không truyền handler nên nút tự ẩn và dialog không dựng.
+        onStaticQr={STATIC_QR_ENABLED && staticQr?.canView ? (row) => setStaticQrScope({ subMerchantId: row.id, name: `Sub-merchant ${row.name}` }) : undefined}
       />
       <SubMerchantDialogs dialogs={dialogs} actions={actions} canLock={canLock} merchantId={merchantId} />
-      <StaticQrDialog scope={staticQrScope} canManage={staticQr?.canManage ?? false} onClose={() => setStaticQrScope(null)} />
+      {STATIC_QR_ENABLED && <StaticQrDialog scope={staticQrScope} canManage={staticQr?.canManage ?? false} onClose={() => setStaticQrScope(null)} />}
     </div>
   );
 }

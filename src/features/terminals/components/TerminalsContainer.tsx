@@ -10,6 +10,7 @@ import { useTerminalDialogs } from "../hooks/use-terminal-dialogs";
 import { useTerminalListNavigation } from "../hooks/use-terminal-list-navigation";
 import type { TerminalListFilter } from "../types";
 import { StaticQrDialog } from "@/features/static-qrs/components/StaticQrDialog";
+import { STATIC_QR_ENABLED } from "@/features/static-qrs/constants/static-qr.constants";
 import type { StaticQrScope } from "@/features/static-qrs/schemas";
 import { TerminalDialogs } from "./TerminalDialogs";
 import { TerminalFilters } from "./TerminalFilters";
@@ -46,10 +47,11 @@ export function TerminalsContainer({ filter, canManage }: Props) {
         dialogs={dialogs}
         canManage={canManage}
         onPageChange={navigation.changePage}
-        onStaticQr={(row) => setStaticQr({ subMerchantId: row.subMerchantId, terminalId: row.id, name: `Terminal ${row.name} (${row.tid})` })}
+        // QR tĩnh tạm dừng (chốt 10/12/2026): cờ tắt thì không truyền handler nên nút tự ẩn và dialog không dựng.
+        onStaticQr={STATIC_QR_ENABLED ? (row) => setStaticQr({ subMerchantId: row.subMerchantId, terminalId: row.id, name: `Terminal ${row.name} (${row.tid})` }) : undefined}
       />
       <TerminalDialogs dialogs={dialogs} actions={actions} canManage={canManage} />
-      <StaticQrDialog scope={staticQr} canManage={canManage} onClose={() => setStaticQr(null)} />
+      {STATIC_QR_ENABLED && <StaticQrDialog scope={staticQr} canManage={canManage} onClose={() => setStaticQr(null)} />}
     </div>
   );
 }
