@@ -104,7 +104,7 @@ export const enterpriseWalletSchema = z.object({
   id: z.uuid(),
   registeredEmail: z.string(),
   verificationStatus: walletVerificationStatusSchema,
-  bankLinkStatus: z.enum(["BANK_UNLINKED", "BANK_LINKED"]).nullish(),
+  bankLinkStatus: z.enum(["BANK_UNLINKED", "BANK_PENDING_VERIFICATION", "BANK_LINKED"]).nullish(),
   legalName: z.string().nullish(),
   taxCode: z.string().nullish(),
   businessType: businessTypeSchema.nullish(),

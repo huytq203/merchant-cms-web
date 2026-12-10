@@ -47,4 +47,20 @@ describe("merchant mapper", () => {
       },
     })).toEqual({ kybVerified: true, bankLinked: true });
   });
+
+  it("lets a bank account awaiting verification open the registration form", () => {
+    const wallet = {
+      id: "33333333-3333-4333-8333-333333333333",
+      registeredEmail: "owner@example.com",
+      verificationStatus: "VERIFIED" as const,
+    };
+    expect(registrationConditions({
+      ...merchant,
+      enterpriseWallet: { ...wallet, bankLinkStatus: "BANK_PENDING_VERIFICATION" },
+    })).toEqual({ kybVerified: true, bankLinked: true });
+    expect(registrationConditions({
+      ...merchant,
+      enterpriseWallet: { ...wallet, bankLinkStatus: "BANK_UNLINKED" },
+    })).toEqual({ kybVerified: true, bankLinked: false });
+  });
 });

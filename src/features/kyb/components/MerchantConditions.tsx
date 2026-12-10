@@ -34,15 +34,21 @@ function kybCondition(merchant: MerchantProfile): ConditionProps {
   return { state: "unmet", label: "KYB chưa xác thực", hint: "Chưa gửi hồ sơ KYB" };
 }
 
+function bankCondition(merchant: MerchantProfile, bankLinked: boolean): ConditionProps {
+  if (merchant.enterpriseWallet?.bankLinkStatus === "BANK_PENDING_VERIFICATION") {
+    return { state: "met", label: "Đã liên kết ngân hàng", hint: "Chờ xác minh: tự xác minh khi có lệnh rút đầu tiên thành công" };
+  }
+  if (bankLinked) return { state: "met", label: "Đã liên kết ngân hàng" };
+  return { state: "unmet", label: "Chưa liên kết ngân hàng", href: "/bank-accounts", action: "Liên kết ngân hàng" };
+}
+
 /** What the ĐVCNTT form needs before it opens: a verified KYB and a linked bank account. */
 export function MerchantConditions({ merchant }: Props) {
   const { bankLinked } = registrationConditions(merchant);
   return (
     <ul className="grid gap-2 sm:grid-cols-2" aria-label="Điều kiện đăng ký">
       <Condition {...kybCondition(merchant)} />
-      {bankLinked
-        ? <Condition state="met" label="Đã liên kết ngân hàng" />
-        : <Condition state="unmet" label="Chưa liên kết ngân hàng" href="/bank-accounts" action="Liên kết ngân hàng" />}
+      <Condition {...bankCondition(merchant, bankLinked)} />
     </ul>
   );
 }

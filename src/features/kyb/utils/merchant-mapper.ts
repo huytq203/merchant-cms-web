@@ -28,7 +28,9 @@ export function registrationConditions(merchant: MerchantProfile) {
   const wallet = merchant.enterpriseWallet;
   return {
     kybVerified: wallet?.verificationStatus === "VERIFIED",
-    bankLinked: wallet?.bankLinkStatus === "BANK_LINKED",
+    // TK chỉ tự xác minh khi có lệnh rút đầu tiên thành công, mà chưa là ĐVCNTT thì chưa rút được:
+    // TK đang chờ xác minh cũng đủ để mở form, nếu không merchant bị kẹt vòng lặp.
+    bankLinked: wallet?.bankLinkStatus === "BANK_LINKED" || wallet?.bankLinkStatus === "BANK_PENDING_VERIFICATION",
   };
 }
 
