@@ -27,6 +27,11 @@ function renderRows(rows: TerminalRow[]) {
   render(<Table data={rows} columns={getTerminalColumns({ onView: vi.fn() }, 1, 10)} enableSorting={false} pagination={false} />);
 }
 
+function renderManaged(row: TerminalRow) {
+  const actions = { onView: vi.fn(), onEdit: vi.fn(), onLock: vi.fn(), onUnlock: vi.fn() };
+  render(<Table data={[row]} columns={getTerminalColumns(actions, 1, 10)} enableSorting={false} pagination={false} />);
+}
+
 describe("terminal columns", () => {
   it("shows the type pill, the 7-day count with its total and the latest transaction time", () => {
     renderRows([{ ...base, txnCount7d: 4, txnAmount7d: 1750000, lastTxnAt: "2026-11-10T16:13:00" }]);
@@ -41,5 +46,25 @@ describe("terminal columns", () => {
     expect(screen.getByText("0")).toBeInTheDocument();
     expect(screen.queryByText(/vnđ/)).not.toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("labels the actions as the SRS does: Khóa, Mở khóa riêng", () => {
+    renderManaged(base);
+    expect(screen.getByRole("button", { name: "Khóa Quầy 1" })).toBeEnabled();
+    cleanup();
+    renderManaged({ ...base, status: "INACTIVE", lockSource: "DIRECT" });
+    expect(screen.getByRole("button", { name: "Mở khóa riêng Quầy 1" })).toBeEnabled();
+  });
+
+  it("dims unlock when the terminal is only locked by its Sub-merchant", () => {
+    renderManaged({ ...base, status: "INACTIVE", lockSource: "CASCADE" });
+    expect(screen.getByRole("button", { name: "Mở khóa riêng Quầy 1" })).toBeDisabled();
+  });
+
+  it("hides Sửa and every lock action on a closed terminal", () => {
+    renderManaged({ ...base, status: "TERMINATED" });
+    expect(screen.getByRole("button", { name: "Xem chi tiết Quầy 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sửa/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Khóa|Mở khóa/ })).not.toBeInTheDocument();
   });
 });

@@ -14,9 +14,11 @@ type Props = {
   onCancel?: () => void;
 };
 
+/** Says whether the step ends in a request Flexpay must approve (PRODUCT.md nguyên tắc 2) or in a change applied at once. */
 function submitLabel(flow: ReturnType<typeof useKybFlow>): string {
   if (!flow.needsOtp) return "Lưu thay đổi";
-  return flow.verified ? "Tiếp tục: xác thực OTP và gửi lại" : "Tiếp tục: xác thực OTP";
+  if (!flow.verified) return "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt";
+  return flow.willReverify ? "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt lại" : "Tiếp tục: xác thực OTP để lưu";
 }
 
 /** The dossier laid out on the page: four groups of fields, then save a draft or go on to the OTP. */

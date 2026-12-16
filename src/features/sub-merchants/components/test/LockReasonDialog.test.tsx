@@ -29,11 +29,14 @@ it('keeps a backend error visible without closing', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Lý do không hợp lệ');
   expect(onOpenChange).not.toHaveBeenCalled();
 });
-it('names the outlet being locked and warns that its terminals are locked too', () => {
+it('names the outlet being locked, uses the SRS title and warning, and says its terminals are locked too', () => {
   render(<DialogActive open onOpenChange={vi.fn()} onConfirm={vi.fn()} target={{ code: 'MC01-S002', name: 'Cửa hàng Quận 1' }} />);
+  expect(screen.getByRole('heading', { name: 'Khóa Sub-Merchant' })).toBeInTheDocument();
   expect(screen.getByText('Cửa hàng Quận 1')).toBeInTheDocument();
   expect(screen.getByText('MC01-S002')).toBeInTheDocument();
-  expect(screen.getByRole('note')).toHaveTextContent('terminal');
+  expect(screen.getByRole('note')).toHaveTextContent('Hành động này sẽ làm gián đoạn việc thanh toán tại điểm bán. Các giao dịch đang diễn ra có thể bị hủy.');
+  expect(screen.getByText(/terminal trực thuộc bị khóa theo/)).toBeInTheDocument();
+  expect(screen.getByPlaceholderText('Nhập lý do khóa..')).toBeInTheDocument();
 });
 it('counts the reason against the 500 character limit', async () => {
   render(<DialogActive open onOpenChange={vi.fn()} onConfirm={vi.fn()} />);
@@ -44,6 +47,8 @@ it('uses a plain confirm button and no terminal warning when unlocking', async (
   const onConfirm = vi.fn();
   render(<DialogUnActive open onOpenChange={vi.fn()} onConfirm={onConfirm} target={{ code: 'MC01-S002', name: 'Cửa hàng Quận 1' }} />);
   expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Mở khóa Sub-Merchant' })).toBeInTheDocument();
+  expect(screen.getByPlaceholderText('Nhập lý do mở khóa..')).toBeInTheDocument();
   await userEvent.type(screen.getByRole('textbox', { name: /Lý do mở khóa/ }), 'Đã mở cửa trở lại');
   await userEvent.click(screen.getByRole('button', { name: 'Mở khóa' }));
   expect(onConfirm).toHaveBeenCalledWith('Đã mở cửa trở lại');

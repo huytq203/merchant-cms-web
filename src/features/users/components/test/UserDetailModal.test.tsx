@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -174,10 +174,19 @@ describe("user detail modal", () => {
     const { onApprove, onReject } = renderModal({ proposal });
     expect(screen.getByRole("region", { name: /đề xuất/i })).toHaveTextContent(proposal.requestReason);
     await userEvent.click(screen.getByRole("button", { name: "Duyệt đề xuất" }));
+    expect(onApprove).not.toHaveBeenCalled();
+    const approve = await screen.findByRole("dialog", { name: "Duyệt đề xuất phạm vi" });
+    expect(within(approve).getByText("Phạm vi truy cập của Test User sẽ đổi ngay theo đề xuất dưới đây.")).toBeInTheDocument();
+    expect(await within(approve).findByText(/Cửa hàng 1/)).toBeInTheDocument();
+    await userEvent.click(within(approve).getByRole("button", { name: "Xác nhận duyệt" }));
     expect(onApprove).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Từ chối đề xuất" })).toBeDisabled();
     await userEvent.type(screen.getByRole("textbox", { name: /Lý do từ chối/ }), "Không phù hợp");
     await userEvent.click(screen.getByRole("button", { name: "Từ chối đề xuất" }));
+    expect(onReject).not.toHaveBeenCalled();
+    const reject = await screen.findByRole("dialog", { name: "Từ chối đề xuất phạm vi" });
+    expect(within(reject).getByText("Lý do từ chối: Không phù hợp")).toBeInTheDocument();
+    await userEvent.click(within(reject).getByRole("button", { name: "Xác nhận từ chối" }));
     expect(onReject).toHaveBeenCalledWith("Không phù hợp");
   });
 

@@ -502,6 +502,26 @@ describe("bank accounts container", () => {
     await waitFor(() => expect(detailReads).toBe(2));
   });
 
+  it("names both the account becoming default and the current default it replaces", async () => {
+    const current = { ...account, id: "66666666-6666-4666-8666-666666666666", bankCode: "BIDV", accountNumber: "******1111", isDefault: true };
+    listReturns([account, current]);
+    renderContainer();
+    await userEvent.click(await screen.findByRole("button", { name: /Đặt làm mặc định Vietcombank/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Vietcombank ******7890")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Tài khoản mặc định hiện tại, sẽ thôi là mặc định")).toBeInTheDocument();
+    expect(within(dialog).getByText(/\*\*\*\*\*\*1111/)).toBeInTheDocument();
+  });
+
+  it("opens the edit dialog with a loading state while the latest account loads", async () => {
+    mswServer.use(http.get(`${base}/${account.id}`, () => new Promise(() => {})));
+    renderContainer();
+    await userEvent.click(await screen.findByRole("button", { name: /Sửa tài khoản/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Cập nhật tài khoản ngân hàng" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("status", { name: "Đang tải tài khoản" })).toBeInTheDocument();
+  });
+
   it("does not offer to delete an account still used by a Sub", async () => {
     renderContainer();
     const remove = await screen.findByRole("button", { name: /Xoá tài khoản/ });
@@ -525,9 +545,12 @@ describe("bank accounts container", () => {
     renderContainer();
     await userEvent.click(await screen.findByRole("button", { name: /Xoá tài khoản/ }));
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("note")).toHaveTextContent("không thể hoàn tác");
+    expect(within(dialog).getByText("Vietcombank ******7890")).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Lý do/ }), "Không còn dùng");
     await userEvent.click(within(dialog).getByRole("button", { name: "Xoá tài khoản" }));
     expect(await screen.findByText(/0912•••678/)).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Vietcombank ******7890")).toBeInTheDocument();
     await typeCode("123456");
     await userEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
     await waitFor(() => expect(body).toEqual({

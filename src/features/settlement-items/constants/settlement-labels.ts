@@ -36,4 +36,4 @@ export function trancheStatusesOf(group: TrancheGroup): string {
   return (TRANCHE_GROUPS.find((item) => item.value === group)?.statuses ?? [group]).join(",");
 }
 
-export const TERMINAL_TYPE_LABEL: Record<string, string> = { QR: "QR", POS: "POS", ONLINE: "Trực tuyến" };
+export const TERMINAL_TYPE_LABEL: Record<string, string> = { QR: "QR", POS: "POS", ONLINE: "Online" };

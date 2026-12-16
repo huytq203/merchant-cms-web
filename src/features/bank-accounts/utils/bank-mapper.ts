@@ -85,3 +85,7 @@ export const bankDisplayName = (bankCode: string): string =>
 /** What the user sees for an account in actions and dialogs: bank and the number as the BE masked it, never the id. */
 export const bankAccountTitle = (account: Pick<BankAccount, "bankCode" | "accountNumber">): string =>
   `${bankDisplayName(account.bankCode)} ${account.accountNumber}`;
+
+/** A number the user just typed is masked like the BE does (`******7890`) before it is shown again; a BE number already is. */
+export const maskBankNumber = (accountNumber: string): string =>
+  accountNumber.includes("*") ? accountNumber : `${"*".repeat(Math.max(0, accountNumber.length - 4))}${accountNumber.slice(-4)}`;

@@ -48,10 +48,12 @@ export function useSubMerchantActions(dialogs: SubMerchantDialogs) {
 
   const confirmLock = async (reason: string) => {
     if (!dialogs.target) return;
+    const { id, name } = dialogs.target;
     try {
-      await lock.mutateAsync({ id: dialogs.target.id, reason });
+      await lock.mutateAsync({ id, reason });
       dialogs.close();
-      toast.success('Khóa Sub-merchant thành công');
+      // SRS srs.md dòng 9409.
+      toast.success(`Đã khóa thành công Sub-Merchant ${name}`);
     } catch {
       // The server error stays visible in the dialog.
     }
@@ -59,10 +61,11 @@ export function useSubMerchantActions(dialogs: SubMerchantDialogs) {
 
   const confirmUnlock = async (reason: string) => {
     if (!dialogs.target) return;
+    const { id, name } = dialogs.target;
     try {
-      await unlock.mutateAsync({ id: dialogs.target.id, reason });
+      await unlock.mutateAsync({ id, reason });
       dialogs.close();
-      toast.success('Mở khóa Sub-merchant thành công');
+      toast.success(`Đã mở khóa thành công Sub-Merchant ${name}`);
     } catch {
       // The server error stays visible in the dialog.
     }

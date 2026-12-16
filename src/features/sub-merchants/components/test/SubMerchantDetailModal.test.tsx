@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SubMerchantDetailModal } from '../SubMerchantDetailModal';
+import { SubMerchantDetailModal, SubMerchantLoadingModal } from '../SubMerchantDetailModal';
 import type { SubMerchantDetail } from '../../types';
 
 afterEach(cleanup);
@@ -99,5 +99,17 @@ describe('SubMerchantDetailModal', () => {
   it('has no contract section when the Master does not sign per Sub and no file exists', () => {
     renderModal();
     expect(screen.queryByText('Hợp đồng riêng')).not.toBeInTheDocument();
+  });
+
+  it('shows a skeleton under the requested title while the detail loads, then an error with retry', async () => {
+    const onRetry = vi.fn();
+    render(<SubMerchantLoadingModal open onOpenChange={vi.fn()} title="Sửa Sub-merchant" name="Cửa hàng Quận 1" />);
+    expect(screen.getByRole('heading', { name: 'Sửa Sub-merchant' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Đang tải Sub-merchant' })).toBeInTheDocument();
+    cleanup();
+    render(<SubMerchantLoadingModal open onOpenChange={vi.fn()} title="Chi tiết Sub-merchant" error="Lỗi mạng" onRetry={onRetry} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Lỗi mạng');
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

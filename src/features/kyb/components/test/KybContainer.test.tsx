@@ -96,7 +96,7 @@ describe("KYB container states", () => {
   it("lays the form out on the page for a draft, with the registered email fixed", async () => {
     serve(profileOf(draftWallet));
     renderContainer();
-    expect(await screen.findByRole("button", { name: "Tiếp tục: xác thực OTP" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Email đăng ký/)).toBeDisabled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -129,7 +129,7 @@ describe("KYB container states", () => {
     serve(profileOf({ ...draftWallet, verificationStatus: "REJECTED", kybRejectedReason: "Ảnh CCCD bị mờ" }));
     renderContainer();
     expect(await screen.findByText("Ảnh CCCD bị mờ")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu nháp" })).not.toBeInTheDocument();
   });
 });
@@ -178,7 +178,7 @@ describe("KYB flow", () => {
 
   async function openForm() {
     renderContainer();
-    await screen.findByRole("button", { name: "Tiếp tục: xác thực OTP" });
+    await screen.findByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" });
   }
 
   async function uploadAllDocuments() {
@@ -246,7 +246,7 @@ describe("KYB flow", () => {
 
   it("blocks continuing while a required document is missing", async () => {
     await openForm();
-    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" }));
     expect(await screen.findAllByText("Cần tải lên tệp này")).toHaveLength(3);
     expect(putBodies).toHaveLength(0);
     expect(challenges).toBe(0);
@@ -258,7 +258,7 @@ describe("KYB flow", () => {
     const phone = screen.getByLabelText(/SĐT nhận thông báo/);
     await userEvent.clear(phone);
     await userEvent.type(phone, "12");
-    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" }));
     expect(await screen.findByText("Số điện thoại gồm 10-11 chữ số")).toBeInTheDocument();
     expect(putBodies).toHaveLength(0);
   });
@@ -285,11 +285,11 @@ describe("KYB flow", () => {
   it("saves, asks for the email OTP, submits with it and shows the sent state", async () => {
     await openForm();
     await uploadAllDocuments();
-    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" }));
     expect(await screen.findByText(/ow\*\*\*@example\.com/)).toBeInTheDocument();
     expect(putBodies).toHaveLength(1);
     await typeCode("123456");
-    await userEvent.click(screen.getByRole("button", { name: "Xác nhận và gửi hồ sơ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gửi yêu cầu duyệt KYB" }));
     expect(await screen.findByRole("heading", { name: "Đã gửi yêu cầu KYB" })).toBeInTheDocument();
     expect(submitBodies).toEqual([{ otp: { otpSessionId: "session-1", otp: "123456" } }]);
     await userEvent.click(screen.getByRole("button", { name: "Xem trạng thái duyệt" }));
@@ -301,10 +301,10 @@ describe("KYB flow", () => {
       HttpResponse.json({ message: "Mã OTP không đúng" }, { status: 400 })));
     await openForm();
     await uploadAllDocuments();
-    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" }));
     await screen.findByText(/ow\*\*\*@example\.com/);
     await typeCode("111111");
-    await userEvent.click(screen.getByRole("button", { name: "Xác nhận và gửi hồ sơ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gửi yêu cầu duyệt KYB" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Mã OTP không đúng");
     expect(screen.getByRole("textbox", { name: "Digit 1 of 6" })).toBeInTheDocument();
   });
@@ -314,7 +314,7 @@ describe("KYB flow", () => {
       HttpResponse.json({ message: "Mã số thuế đã tồn tại" }, { status: 409 })));
     await openForm();
     await uploadAllDocuments();
-    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Mã số thuế đã tồn tại");
     expect(challenges).toBe(0);
   });
@@ -375,13 +375,26 @@ describe("KYB of a verified dossier", () => {
   it("sends an identity change back to review behind the OTP, carried on the save", async () => {
     await openEdit();
     await userEvent.type(await screen.findByLabelText(/Tên pháp nhân/), " Mới");
-    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP và gửi lại" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để gửi yêu cầu duyệt lại" }));
     await screen.findByText(/ow\*\*\*@example\.com/);
     expect(putBodies).toHaveLength(0);
     await typeCode("123456");
-    await userEvent.click(screen.getByRole("button", { name: "Xác nhận và gửi lại hồ sơ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gửi yêu cầu duyệt lại KYB" }));
     await waitFor(() => expect(putBodies).toHaveLength(1));
     expect(putBodies[0]).toMatchObject({ legalName: "Công ty A Mới", otp: { otpSessionId: "session-1", otp: "123456" } });
+  });
+
+  it("asks the OTP for a phone-only change but saves it without sending the dossier to review", async () => {
+    await openEdit();
+    const phone = await screen.findByLabelText(/SĐT nhận thông báo/);
+    await userEvent.clear(phone);
+    await userEvent.type(phone, "0987654321");
+    await userEvent.click(screen.getByRole("button", { name: "Tiếp tục: xác thực OTP để lưu" }));
+    expect(await screen.findByText("Thay đổi được áp dụng ngay, hồ sơ vẫn ở trạng thái đã xác thực.")).toBeInTheDocument();
+    await typeCode("123456");
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận và lưu thay đổi" }));
+    await waitFor(() => expect(putBodies).toHaveLength(1));
+    expect(screen.queryByRole("heading", { name: "Đã gửi yêu cầu KYB" })).not.toBeInTheDocument();
   });
 
   it("saves a change that needs no review straight away, with no OTP", async () => {

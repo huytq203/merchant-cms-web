@@ -61,6 +61,14 @@ describe("user columns", () => {
     expect(screen.getByText("+1")).toBeInTheDocument();
   });
 
+  it("hides Sửa on the actor's own row, since editing yourself is blocked, and keeps it for others", () => {
+    renderTable({ ...base, id: actorId });
+    expect(screen.queryByRole("button", { name: /^Sửa / })).not.toBeInTheDocument();
+    cleanup();
+    renderTable(base);
+    expect(screen.getByRole("button", { name: /^Sửa Nguyễn Văn Kiên/ })).toBeInTheDocument();
+  });
+
   it("shows a placeholder when the phone number is empty", () => {
     renderTable({ ...base, phone: null });
     expect(screen.getByText("Chưa có")).toBeInTheDocument();

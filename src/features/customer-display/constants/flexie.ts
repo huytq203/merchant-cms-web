@@ -19,17 +19,17 @@ export type FlexiePose = { image: StaticImageData; say: string; sub: string };
 // /public mà không kèm cookie, proxy chuyển request đó sang trang đăng nhập nên ảnh hỏng (gặp khi chụp màn 12/11).
 
 export const FLEXIE_POSES: readonly FlexiePose[] = [
-  { image: cappy01, say: "Flexie chờ bạn quét mã nè", sub: "Mở app Flexpay, chọn Quét QR là thanh toán được ngay." },
+  { image: cappy01, say: "Flexie chờ bạn quét mã nè", sub: "Mở app FlexPay, chọn Quét QR là thanh toán được ngay." },
   { image: cappy09, say: "Giơ máy lên, quét cái là xong", sub: "Không cần tiền mặt, không cần thẻ." },
-  { image: cappy03, say: "Mua sắm thả ga, thanh toán một chạm", sub: "Trả thẳng từ số dư ví Flexpay của bạn." },
-  { image: cappy07, say: "Đi chơi nhẹ tênh, khỏi mang ví", sub: "Chỉ cần chiếc điện thoại có Flexpay." },
+  { image: cappy03, say: "Mua sắm thả ga, thanh toán một chạm", sub: "Trả thẳng từ số dư ví FlexPay của bạn." },
+  { image: cappy07, say: "Đi chơi nhẹ tênh, khỏi mang ví", sub: "Chỉ cần chiếc điện thoại có FlexPay." },
   { image: cappy13, say: "Thanh toán nhẹ nhàng, chill thôi", sub: "Tiền tới cửa hàng ngay lập tức." },
   { image: cappyPolice, say: "Flexie gác cổng từng giao dịch", sub: "Luôn xác thực OTP trước khi trừ tiền." },
 ];
 
 export const FLEXIE_THANKS: FlexiePose = {
   image: cappy15,
-  say: "Cảm ơn bạn đã dùng Flexpay",
+  say: "Cảm ơn bạn đã dùng FlexPay",
   sub: "Hẹn gặp lại bạn ở lần mua sắm tới nhé.",
 };
 

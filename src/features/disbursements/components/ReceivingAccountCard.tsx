@@ -50,7 +50,7 @@ const HOAN_GROUP_GUIDE = "Chưa chọn giao dịch hoàn: chuyển tiền nạp 
 
 /** Nhóm tài khoản theo nguồn của đơn gốc (SRS (4) FR-TOPUP-14), dùng khi nạp để hoàn mà chưa chọn giao dịch hoàn. */
 const SOURCE_GROUPS: { type: string; title: string }[] = [
-  { type: "WALLET_ESCROW", title: "Đơn thanh toán bằng ví Flexpay" },
+  { type: "WALLET_ESCROW", title: "Đơn thanh toán bằng ví FlexPay" },
   { type: "COLLECTION_DISBURSEMENT", title: "Đơn thanh toán bằng nguồn khác" },
 ];
 const KNOWN_TYPES = new Set(SOURCE_GROUPS.map((group) => group.type));
@@ -73,7 +73,7 @@ export function ReceivingAccountCard({ accounts, purpose = "CHI_HO", groupBySour
       <Card padding="md" role="region" aria-labelledby="receiving-heading">
         <h2 id="receiving-heading" className="text-base font-semibold">Tài khoản nhận tiền nạp</h2>
         <p className="mt-2 text-sm text-muted-foreground">Chưa cấu hình tài khoản nhận tiền</p>
-        <p className="mt-1 text-sm text-muted-foreground">Vui lòng liên hệ Flexpay để được cấp tài khoản nhận tiền nạp.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Vui lòng liên hệ FlexPay để được cấp tài khoản nhận tiền nạp.</p>
       </Card>
     );
   }

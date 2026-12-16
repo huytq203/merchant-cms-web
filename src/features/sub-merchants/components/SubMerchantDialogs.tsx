@@ -13,7 +13,7 @@ import { subMerchantQueries } from '../sub-merchant-queries';
 import { canLock, canUnlock } from '../utils/sub-merchant-mapper';
 import { DialogActive } from './DialogActive';
 import { DialogUnActive } from './DialogUnActive';
-import { SubMerchantDetailModal } from './SubMerchantDetailModal';
+import { SubMerchantDetailModal, SubMerchantLoadingModal } from './SubMerchantDetailModal';
 import { SubMerchantFormModal } from './SubMerchantFormModal';
 
 type Props = {
@@ -36,7 +36,9 @@ export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, merchan
     ...paymentMethodQueries.effective({ subMerchantId: target?.id }),
     enabled: Boolean(target) && activeDialog === 'detail',
   });
-  const formOpen = activeDialog === 'create' || activeDialog === 'edit';
+  // Sửa chỉ mở form khi đã có bản chi tiết (kèm version); trong lúc tải, form không được mở ở dạng "Thêm".
+  const formOpen = activeDialog === 'create' || (activeDialog === 'edit' && Boolean(detail.data));
+  const waiting = needsDetail && !detail.data;
   const categories = useBusinessCategoryOptions(detail.data?.mccCode, formOpen);
   // Hồ sơ Master cho biết ngành mặc định và việc Master có ký hợp đồng riêng với từng Sub không. Chỉ cần khi thêm mới;
   // lỗi tải thì form vẫn dùng được (ô hợp đồng tùy chọn) và BE chặn bằng mã 5205.
@@ -58,6 +60,14 @@ export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, merchan
         onEdit={target && (canLock(target) || canUnlock(target)) ? () => dialogs.openFor('edit', target) : undefined}
         onLock={mayLock && target ? () => dialogs.openFor('lock', target) : undefined}
         onUnlock={mayLock && target ? () => dialogs.openFor('unlock', target) : undefined}
+      />
+      <SubMerchantLoadingModal
+        open={waiting}
+        onOpenChange={closeOnDismiss}
+        title={activeDialog === 'edit' ? 'Sửa Sub-merchant' : 'Chi tiết Sub-merchant'}
+        name={target?.name}
+        error={detail.isError ? detail.error.message : undefined}
+        onRetry={() => void detail.refetch()}
       />
       <SubMerchantFormModal
         open={formOpen}

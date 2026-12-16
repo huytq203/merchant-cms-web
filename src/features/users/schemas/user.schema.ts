@@ -87,7 +87,7 @@ export const SCOPE_REASON_MIN_LENGTH = 10;
 /** Body of a request to change a user's sub-merchant scope; the BE queues it for approval. */
 export const scopeProposalFormSchema = z.object({
   subMerchantIds: z.array(z.uuid()).default([]),
-  reason: z.string().trim().min(SCOPE_REASON_MIN_LENGTH, `Nhập tối thiểu ${SCOPE_REASON_MIN_LENGTH} ký tự`).max(500),
+  reason: z.string().trim().min(SCOPE_REASON_MIN_LENGTH, `Nhập tối thiểu ${SCOPE_REASON_MIN_LENGTH} ký tự`).max(500, "Lý do tối đa 500 ký tự"),
 });
 
 /** Gộp khoảng trắng liên tiếp và cắt hai đầu, giống bước chuẩn hóa của BE. */

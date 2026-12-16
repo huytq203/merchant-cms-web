@@ -59,7 +59,7 @@ describe("terminal form", () => {
     await userEvent.click(types.getByRole("button", { name: "QR" }));
     expect(screen.getByRole("textbox", { name: /Địa chỉ điểm bán/ })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(provincePlaceholder)).toBeInTheDocument();
-    await userEvent.click(types.getByRole("button", { name: "Trực tuyến" }));
+    await userEvent.click(types.getByRole("button", { name: "Online" }));
     expect(screen.queryByRole("textbox", { name: /Địa chỉ/ })).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText(provincePlaceholder)).not.toBeInTheDocument();
   });
@@ -89,7 +89,7 @@ describe("terminal form", () => {
     expect(screen.queryByRole("textbox", { name: "Số điện thoại" })).not.toBeInTheDocument();
     expect(screen.getByText("TML000001")).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
-    await userEvent.click(within(screen.getByRole("group", { name: "Loại Terminal" })).getByRole("button", { name: "Trực tuyến" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Loại Terminal" })).getByRole("button", { name: "Online" }));
     expect(screen.getByRole("note")).toHaveTextContent("Đổi loại Terminal có thể ảnh hưởng thiết bị đã gắn.");
   });
 

@@ -23,14 +23,18 @@ export function UserUnlockDialog({ open, onOpenChange, user, isPending, error, o
     <ConfirmModal
       open={open}
       onOpenChange={onOpenChange}
-      title="Mở khóa người dùng"
-      description="Người dùng sẽ đăng nhập lại được sau khi mở khóa."
+      // SRS "Confirm Modal — Mở khóa User" (srs.md dòng 11696): không cần lý do mở khóa.
+      title="Xác nhận mở khóa User"
+      description="User đăng nhập lại được sau khi mở khóa. Nhóm quyền và phạm vi giữ nguyên."
       confirmVariant="solid"
-      confirmLabel="Mở khóa"
+      confirmLabel="Xác nhận mở khóa"
+      cancelLabel="Hủy bỏ"
       isLoading={isPending}
       onConfirm={onConfirm}
     >
-      <UserIdentity name={nameOf(shown)} email={shown.email} />
+      <div className="rounded-xl border border-border bg-page px-3.5 py-3">
+        <UserIdentity name={nameOf(shown)} email={shown.email} />
+      </div>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
     </ConfirmModal>
   );

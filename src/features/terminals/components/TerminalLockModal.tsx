@@ -13,20 +13,21 @@ type Props = {
   error?: string;
 };
 
+/** SRS Khóa/mở khóa Terminal (srs.md dòng 9813–9905): khóa chặn giao dịch mới; mở khóa riêng chỉ gỡ cờ khóa trực tiếp. */
 const copy = {
   lock: {
     title: "Khóa Terminal",
-    description: "",
+    description: "Cổng thanh toán từ chối mọi giao dịch mới qua Terminal này cho đến khi được mở khóa; giao dịch đang xử lý dở vẫn hoàn tất.",
     reasonLabel: "Lý do khóa",
     confirmLabel: "Khóa Terminal",
     confirmVariant: "danger",
-    notice: <DangerNotice>Terminal ngừng hoạt động cho đến khi được mở khóa.</DangerNotice>,
+    notice: <DangerNotice>Khóa sẽ chặn giao dịch mới qua Terminal.</DangerNotice>,
   },
   unlock: {
-    title: "Mở khóa Terminal",
-    description: "Terminal hoạt động trở lại sau khi mở khóa.",
+    title: "Mở khóa riêng Terminal",
+    description: "Gỡ khóa riêng của Terminal để nhận giao dịch trở lại. Nếu Sub-merchant cha đang bị khóa, Terminal vẫn bị khóa cho tới khi Sub-merchant được mở khóa.",
     reasonLabel: "Lý do mở khóa",
-    confirmLabel: "Mở khóa",
+    confirmLabel: "Mở khóa riêng",
     confirmVariant: "solid",
   },
 } as const;

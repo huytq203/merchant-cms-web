@@ -43,7 +43,7 @@ function BasicFields({ form, isEditing, nameError }: Pick<Props, 'form' | 'isEdi
           <Input
             {...control}
             placeholder="Ví dụ: Quản trị merchant"
-            maxLength={255}
+            maxLength={100}
             autoComplete="off"
             value={form.name}
             onChange={(event) => form.setName(event.target.value)}
@@ -56,6 +56,8 @@ function BasicFields({ form, isEditing, nameError }: Pick<Props, 'form' | 'isEdi
             {...control}
             rows={2}
             placeholder="Mô tả phạm vi quyền của nhóm"
+            maxLength={500}
+            showCount
             value={form.description}
             onChange={(event) => form.setDescription(event.target.value)}
           />

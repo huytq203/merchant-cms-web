@@ -82,7 +82,7 @@ export function DisplayPayPanel({ display, now, offline }: Props) {
       )}
       {/* QR tĩnh dùng template riêng của FlexPay, app ngân hàng chưa đọc được (đợt 2 mới thêm VA) nên chỉ mời ví FlexPay. */}
       <div className={styles.chips}>
-        <span className={`${styles.chip} ${styles.chipMain}`}>Ví Flexpay</span>
+        <span className={`${styles.chip} ${styles.chipMain}`}>Ví FlexPay</span>
         {isStatic ? null : (
           <>
             <span className={styles.chip}>App ngân hàng</span>

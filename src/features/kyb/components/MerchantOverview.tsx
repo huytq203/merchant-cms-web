@@ -2,12 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Clock, ExternalLink } from "lucide-react";
+import { Notice } from "@/components/page/Notice";
 import { Badge } from "@/components/ui/badge/Badge";
 import { formatDate } from "@/lib/utils/helper";
 import { formatBusinessCategory } from "@/features/business-categories/utils";
 import { MERCHANT_STATUS_LABELS } from "../constants/status-labels";
 import { kybQueries } from "../kyb-queries";
-import type { MerchantProfile } from "../types";
+import type { MerchantProfile, MerchantStatusHistory } from "../types";
 import { merchantTimeline } from "../utils/merchant-timeline";
 import { DetailRow } from "./DetailRow";
 import { MerchantProcessSteps } from "./MerchantProcessSteps";
@@ -50,6 +51,33 @@ function SubmittedInfo({ merchant }: { merchant: MerchantProfile }) {
   );
 }
 
+const CLOSED_COPY = {
+  LOCKED: { title: "Hồ sơ ĐVCNTT đang bị khoá.", next: "Liên hệ FlexPay để biết điều kiện mở khoá." },
+  TERMINATED: { title: "Hồ sơ ĐVCNTT đã chấm dứt hợp tác.", next: "Liên hệ FlexPay nếu cần hợp tác lại." },
+} as const;
+
+/** The reason comes from the newest history row that moved the dossier into its current status, when the BE recorded one. */
+function closingReason(status: MerchantProfile["status"], rows: MerchantStatusHistory[]): string | undefined {
+  const row = rows
+    .filter((item) => item.toStatus === status)
+    .sort((a, b) => (b.occurredAt ?? "").localeCompare(a.occurredAt ?? ""))[0];
+  return row?.rejectedReasonDetail?.trim() || row?.reason?.trim() || undefined;
+}
+
+/** A locked or terminated dossier says why (when known) and what the merchant can do, not only a neutral badge. */
+function ClosedNotice({ merchant, rows }: { merchant: MerchantProfile; rows: MerchantStatusHistory[] }) {
+  if (merchant.status !== "LOCKED" && merchant.status !== "TERMINATED") return null;
+  const copy = CLOSED_COPY[merchant.status];
+  const reason = closingReason(merchant.status, rows);
+  return (
+    <Notice tone="warning">
+      <p className="font-semibold">{copy.title}</p>
+      {reason ? <p>Lý do: {reason}</p> : null}
+      <p>{copy.next}</p>
+    </Notice>
+  );
+}
+
 /** A dossier that is under review, live, locked or terminated: read only. */
 export function MerchantOverview({ merchant }: Props) {
   const history = useQuery(kybQueries.history(merchant.id, 1));
@@ -69,6 +97,7 @@ export function MerchantOverview({ merchant }: Props) {
           Flexpay thường duyệt trong 1 đến 2 ngày làm việc. Trong thời gian chờ, hồ sơ chỉ xem, không thể chỉnh sửa. Khi duyệt đạt, hệ thống tự sinh một Sub-merchant mặc định.
         </p>
       )}
+      <ClosedNotice merchant={merchant} rows={history.data?.rows ?? []} />
       {steps.length > 0 && <MerchantProcessSteps steps={steps} />}
       <SubmittedInfo merchant={merchant} />
     </section>

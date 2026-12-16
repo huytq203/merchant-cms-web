@@ -11,14 +11,14 @@ export const bankOtpSchema = z.object({
 });
 
 const accountNumber = z.string().regex(/^\d{6,20}$/, "Số tài khoản phải có 6–20 chữ số");
-const bankCode = z.string().trim().min(1, "Chọn ngân hàng").max(50);
-const accountName = z.string().trim().min(1, "Nhập tên chủ tài khoản").max(100);
-const branchName = z.string().trim().max(100);
+const bankCode = z.string().trim().min(1, "Chọn ngân hàng").max(50, "Mã ngân hàng tối đa 50 ký tự");
+const accountName = z.string().trim().min(1, "Nhập tên chủ tài khoản").max(100, "Tên chủ tài khoản tối đa 100 ký tự");
+const branchName = z.string().trim().max(100, "Chi nhánh tối đa 100 ký tự");
 const reason = z.string().trim().max(500, "Lý do tối đa 500 ký tự");
 /** Danh sách Sub dùng TK sau khi lưu (SRS v2); trùng lặp được bỏ để BE không nhận một Sub hai lần. */
 const assignSubMerchantIds = z
   .array(z.uuid("Sub-merchant không hợp lệ"))
-  .max(MAX_SUB_MERCHANT_IDS)
+  .max(MAX_SUB_MERCHANT_IDS, `Chọn tối đa ${MAX_SUB_MERCHANT_IDS} Sub-merchant`)
   .transform((ids) => [...new Set(ids)]);
 
 export const createBankBodySchema = z.object({

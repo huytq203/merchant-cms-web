@@ -122,6 +122,7 @@ export function TerminalContactFields({ values, errors, change }: Omit<Props, "d
           label="Người liên hệ"
           placeholder="Ví dụ: Nguyễn Văn An"
           value={values.contactPerson}
+          error={errors.contactPerson}
           onChange={(event) => change("contactPerson", event.target.value)}
         />
         <InheritableField
@@ -149,6 +150,7 @@ export function TerminalContactFields({ values, errors, change }: Omit<Props, "d
           rows={2}
           maxLength={500}
           value={values.note}
+          error={errors.note}
           onChange={(event) => change("note", event.target.value)}
         />
       </div>

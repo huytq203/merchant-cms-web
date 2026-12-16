@@ -17,7 +17,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   INTERNATIONAL_CARD: "Thẻ quốc tế",
   LINKED_WALLET: "Ví liên kết",
   VIRTUAL_ACCOUNT: "Tài khoản định danh",
-  FLEXPAY_WALLET: "Ví Flexpay",
+  FLEXPAY_WALLET: "Ví FlexPay",
 };
 
 const LEVEL_LABELS: Record<string, string> = {

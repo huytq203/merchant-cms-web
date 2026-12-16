@@ -33,7 +33,7 @@ describe("terminal lock modal", () => {
     renderModal("lock");
     expect(screen.getByText("Quầy 1")).toBeInTheDocument();
     expect(screen.getByText(/TML000001/)).toHaveTextContent("Halo Tech");
-    expect(screen.getByRole("note")).toHaveTextContent("Terminal ngừng hoạt động cho đến khi được mở khóa.");
+    expect(screen.getByRole("note")).toHaveTextContent("Khóa sẽ chặn giao dịch mới qua Terminal.");
     await userEvent.type(screen.getByRole("textbox", { name: /Lý do khóa/ }), "Máy bị mất");
     expect(screen.getByText("10/500")).toBeInTheDocument();
   });
@@ -51,7 +51,7 @@ describe("terminal lock modal", () => {
     const onConfirm = renderModal("unlock");
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox", { name: /Lý do mở khóa/ }), "Đã tìm lại được máy");
-    await userEvent.click(screen.getByRole("button", { name: "Mở khóa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mở khóa riêng" }));
     expect(onConfirm).toHaveBeenCalledWith("Đã tìm lại được máy");
   });
 });

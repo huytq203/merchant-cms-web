@@ -62,7 +62,7 @@ describe("NotificationSettingsDialog", () => {
     expect(ticked(row("Rút tiền"))).toBe(0);
     expect(screen.getByText("ketoan@abc.vn")).toBeInTheDocument();
     expect(screen.getByText("ceo@abc.vn")).toBeInTheDocument();
-    expect(screen.getByText("Liên hệ Flexpay để thay đổi cấu hình.")).toBeInTheDocument();
+    expect(screen.getByText("Liên hệ FlexPay để thay đổi cấu hình.")).toBeInTheDocument();
     // Không có ô nhập hay công tắc nào bật được.
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();

@@ -67,7 +67,7 @@ export function StaticQrDialog({ scope, canManage, onClose }: Props) {
           <DialogHeader>
             <DialogTitle>Mã QR tĩnh</DialogTitle>
             <DialogDescription>
-              {scope?.name}. Mã cố định của quầy, khách quét bằng app Flexpay rồi tự nhập số tiền.
+              {scope?.name}. Mã cố định của quầy, khách quét bằng app FlexPay rồi tự nhập số tiền.
             </DialogDescription>
           </DialogHeader>
           {query.isPending ? <ResultState state="loading" /> : null}

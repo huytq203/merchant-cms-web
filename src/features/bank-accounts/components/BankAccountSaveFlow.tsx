@@ -33,6 +33,8 @@ export function BankAccountSaveFlow({ account, onSaved, onClose, onReload }: Pro
       />
       <BankOtpDialog
         open={inOtpStep}
+        account={account ?? flow.draft}
+        purpose={account ? "Xác nhận lưu thay đổi cho tài khoản dưới đây; thay đổi áp dụng ngay." : "Xác nhận thêm tài khoản dưới đây."}
         challenge={flow.challenge}
         isSubmitting={flow.isSaving}
         isResending={flow.isRequestingOtp}

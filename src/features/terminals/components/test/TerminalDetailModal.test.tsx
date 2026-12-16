@@ -69,7 +69,7 @@ describe("terminal detail modal layout", () => {
     const onUnlock = vi.fn();
     rerender(<TerminalDetailModal open onOpenChange={vi.fn()} detail={{ ...active, status: "INACTIVE", lockSource: "DIRECT" }} onLock={onLock} onUnlock={onUnlock} />);
     expect(screen.queryByRole("button", { name: "Khóa Terminal" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Mở khóa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mở khóa riêng" }));
     expect(onUnlock).toHaveBeenCalledTimes(1);
   });
 });

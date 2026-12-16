@@ -65,6 +65,8 @@ function Sections({ user, ...props }: Omit<Props, "open" | "onOpenChange" | "onE
       </DetailSection>
       <UserScopeProposalSection
         proposal={props.proposal}
+        userLabel={labelOf(user)}
+        merchants={props.merchants}
         error={props.proposalError}
         isPending={props.isPending}
         canApproveScope={props.canApproveScope}

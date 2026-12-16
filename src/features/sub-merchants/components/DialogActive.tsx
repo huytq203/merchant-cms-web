@@ -13,21 +13,24 @@ export type ReasonDialogProps = {
   target?: Pick<SubMerchantRow, "code" | "name"> | null;
 };
 
-type Copy = Pick<ReasonConfirmModalProps, "title" | "description" | "reasonLabel" | "confirmLabel" | "confirmVariant" | "notice">;
+type Copy = Pick<ReasonConfirmModalProps, "title" | "description" | "reasonLabel" | "reasonPlaceholder" | "confirmLabel" | "confirmVariant" | "notice">;
 
+/** Tiêu đề, placeholder và cảnh báo theo SRS "Khóa/mở khóa sub-merchant" (srs.md dòng 9339–9404); lý do 10–500 cả hai chiều. */
 export const lockCopy: Copy = {
-  title: "Khóa Sub-merchant",
-  description: "Sub-merchant ngừng hoạt động cho đến khi được mở khóa.",
+  title: "Khóa Sub-Merchant",
+  description: "Sub-merchant ngừng nhận thanh toán và không tạo được lệnh rút cho đến khi được mở khóa. Các terminal trực thuộc bị khóa theo.",
   reasonLabel: "Lý do khóa",
+  reasonPlaceholder: "Nhập lý do khóa..",
   confirmLabel: "Khóa Sub-merchant",
   confirmVariant: "danger",
-  notice: <DangerNotice>Các terminal thuộc Sub-merchant này cũng bị khóa theo. Bạn có thể mở khóa lại sau.</DangerNotice>,
+  notice: <DangerNotice>Hành động này sẽ làm gián đoạn việc thanh toán tại điểm bán. Các giao dịch đang diễn ra có thể bị hủy.</DangerNotice>,
 };
 
 export const unlockCopy: Copy = {
-  title: "Mở khóa Sub-merchant",
-  description: "Sub-merchant hoạt động trở lại sau khi mở khóa.",
+  title: "Mở khóa Sub-Merchant",
+  description: "Sub-merchant nhận thanh toán trở lại sau khi mở khóa; terminal chỉ bị khóa theo Sub-merchant cũng được mở theo.",
   reasonLabel: "Lý do mở khóa",
+  reasonPlaceholder: "Nhập lý do mở khóa..",
   confirmLabel: "Mở khóa",
   confirmVariant: "solid",
 };

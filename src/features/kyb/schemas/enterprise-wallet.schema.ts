@@ -14,7 +14,7 @@ const TAX_CODE_PATTERN = /^(?:[0-9-]{10}|[0-9-]{13})$/;
 const PHONE_PATTERN = /^[0-9]{10,11}$/;
 const MANAGER_ID_PATTERN = /^[0-9]{12}$/;
 
-const optionalText = (max: number) => z.string().trim().max(max).optional();
+const optionalText = (max: number) => z.string().trim().max(max, `Tối đa ${max} ký tự`).optional();
 const requiredText = (max: number, message: string) => z
   .string()
   .trim()
@@ -28,7 +28,7 @@ function isFutureDate(value: string) {
 
 export const kybStepSchemas = {
   legal: z.object({
-    registeredEmail: z.email("Email không đúng định dạng").max(100),
+    registeredEmail: z.email("Email không đúng định dạng").max(100, "Email tối đa 100 ký tự"),
     legalName: requiredText(200, "Nhập tên pháp nhân"),
     taxCode: z.string().regex(TAX_CODE_PATTERN, "Mã số thuế gồm số và dấu gạch ngang, dài 10 hoặc 13 ký tự"),
     businessType: businessTypeSchema,

@@ -59,7 +59,8 @@ function UserActions({ user, actions }: { user: MerchantUser; actions: Actions }
       subject={labelOf(user)}
       actions={[
         { label: "Xem chi tiết", icon: <Eye className={iconClass} />, onClick: () => actions.onView(user) },
-        { label: "Sửa", icon: <Pencil className={iconClass} />, onClick: () => actions.onEdit(user) },
+        // UserModal blocks editing your own account entirely, so the action is hidden rather than offered.
+        { label: "Sửa", icon: <Pencil className={iconClass} />, visible: user.id !== actions.actorId, onClick: () => actions.onEdit(user) },
         lockAction(user, actions),
         credentialAction(user, actions),
       ]}

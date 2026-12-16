@@ -45,7 +45,7 @@ export function AuditLogFilters({ filter, onSearch, onClear }: Props) {
       />
       <Select
         label="Người thực hiện"
-        placeholder="Tất cả (merchant / Flexpay / hệ thống)"
+        placeholder="Tất cả (merchant / FlexPay / hệ thống)"
         value={form.actorType}
         onChange={form.setActorType}
         options={auditActorTypeOptions}

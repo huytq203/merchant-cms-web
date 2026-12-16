@@ -168,7 +168,7 @@ describe("audit log screen", () => {
     expect(within(table).getByText("Hoàn tiền")).toBeInTheDocument();
     expect(within(table).getByText("Yêu cầu hoàn tiền")).toBeInTheDocument();
     expect(within(table).getByText("Phê duyệt")).toBeInTheDocument();
-    expect(within(table).getByText("Flexpay")).toBeInTheDocument();
+    expect(within(table).getByText("FlexPay")).toBeInTheDocument();
   });
 
   it("shows the readable object name and what changed, in the table and the detail", async () => {

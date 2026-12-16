@@ -10,6 +10,8 @@ import type { PaymentMethodStatusItem } from '@/features/payment-methods/utils/p
 import { Badge as TagBadge, DetailItem, DetailList, DetailModal, DetailSection } from '@/components/modal/DetailModal';
 import { Badge } from '@/components/ui/badge/Badge';
 import { Button } from '@/components/ui/button/Button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog/Dialog';
+import { Skeleton } from '@/components/ui/skeleton/Skeleton';
 import { statusBadge } from '../columns/SubMerchantColumn';
 import type { SubMerchantDetail } from '../types';
 import { canLock, canUnlock } from '../utils/sub-merchant-mapper';
@@ -106,6 +108,49 @@ function Sections({
         </DetailList>
       </DetailSection>
     </>
+  );
+}
+
+type LoadingProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Title of the dialog the user asked for, kept while it loads so the click visibly did something. */
+  title: string;
+  /** The row name, already known from the list. */
+  name?: string;
+  error?: string;
+  onRetry?: () => void;
+};
+
+/** Shown while the Sub-merchant detail loads (or failed to load) behind Xem or Sửa. */
+export function SubMerchantLoadingModal({ open, onOpenChange, title, name, error, onRetry }: LoadingProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{name ? `${name} · ` : ''}{error ? 'Không tải được thông tin.' : 'Đang tải thông tin.'}</DialogDescription>
+        </DialogHeader>
+        {error ? (
+          <p role="alert" className="mt-3 text-sm text-danger">{error}</p>
+        ) : (
+          <div role="status" aria-label="Đang tải Sub-merchant" className="mt-4 grid gap-4 sm:grid-cols-2">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-5 w-full" />
+              </div>
+            ))}
+          </div>
+        )}
+        {error && onRetry ? (
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Đóng</Button>
+            <Button type="button" variant="solid" onClick={onRetry}>Thử lại</Button>
+          </DialogFooter>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 

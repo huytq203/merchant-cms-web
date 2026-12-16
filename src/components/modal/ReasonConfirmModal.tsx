@@ -11,6 +11,8 @@ export interface ReasonConfirmModalProps {
   title: string;
   description: string;
   reasonLabel: string;
+  /** Defaults to a hint with the 10 to 500 character range. */
+  reasonPlaceholder?: string;
   confirmLabel: string;
   confirmVariant: 'danger' | 'solid';
   /** The record being changed, named in the dialog so the action is never ambiguous. */
@@ -32,7 +34,7 @@ export function DangerNotice({ children }: { children: ReactNode }) {
 }
 
 /** Asks for a reason of 10 to 500 characters before a lock or unlock, with a live counter. */
-export function ReasonConfirmModal({ open, onOpenChange, title, description, reasonLabel, confirmLabel, confirmVariant, target, notice, isLoading, error, onConfirm }: ReasonConfirmModalProps) {
+export function ReasonConfirmModal({ open, onOpenChange, title, description, reasonLabel, reasonPlaceholder = "Nhập lý do (10 đến 500 ký tự)", confirmLabel, confirmVariant, target, notice, isLoading, error, onConfirm }: ReasonConfirmModalProps) {
   const [reason, setReason] = useState('');
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -48,7 +50,7 @@ export function ReasonConfirmModal({ open, onOpenChange, title, description, rea
       title={title}
       description={description}
       reasonLabel={reasonLabel}
-      reasonPlaceholder="Nhập lý do (10 đến 500 ký tự)"
+      reasonPlaceholder={reasonPlaceholder}
       reasonValue={reason}
       onReasonChange={setReason}
       reasonError={reason && !valid ? REASON_LENGTH_MESSAGE : undefined}

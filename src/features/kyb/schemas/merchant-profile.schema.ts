@@ -10,7 +10,7 @@ export const merchantStatusSchema = z.enum([
   "TERMINATED",
 ]);
 
-const optionalText = (max: number) => z.string().trim().max(max).optional();
+const optionalText = (max: number) => z.string().trim().max(max, `Tối đa ${max} ký tự`).optional();
 
 export const merchantProfileSchema = z.object({
   id: z.uuid(),

@@ -84,7 +84,7 @@ function UserDetailDialog({ dialogs, actions, openFor, actorId, onOpenChange, me
       onToggleLock={() => {
         if (target) openFor(userStatusOf(target) === "LOCKED" ? "unlock" : "lock", target);
       }}
-      onEdit={() => {
+      onEdit={shown?.id === actorId ? undefined : () => {
         if (target) openFor("edit", target);
       }}
     />

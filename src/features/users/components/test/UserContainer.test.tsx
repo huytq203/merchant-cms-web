@@ -181,7 +181,9 @@ describe("user container", () => {
     expect(lock).toBeEnabled();
     await userEvent.click(lock);
     const dialog = await openDialog();
-    const confirm = dialog.getByRole("button", { name: "Khóa tài khoản" });
+    expect(dialog.getByRole("heading", { name: "Xác nhận khóa User" })).toBeInTheDocument();
+    expect(dialog.getByText("Khóa tài khoản sẽ chặn truy cập tất cả Merchant và Ví của User")).toBeInTheDocument();
+    const confirm = dialog.getByRole("button", { name: "Xác nhận khóa" });
     expect(confirm).toBeDisabled();
     await userEvent.type(dialog.getByRole("textbox", { name: /Lý do/ }), "Valid lock reason");
     await userEvent.click(confirm);
@@ -198,7 +200,7 @@ describe("user container", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Mở khóa Test User/ }));
     const dialog = await openDialog();
     expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "Mở khóa" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Xác nhận mở khóa" }));
     await waitFor(() => expect(unlockBody).toBe(""));
   });
 
@@ -229,6 +231,9 @@ describe("user container", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Xem chi tiết Test User/ }));
     expect(await screen.findByRole("region", { name: /đề xuất/i })).toHaveTextContent(proposal.requestReason);
     await userEvent.click(screen.getByRole("button", { name: "Duyệt đề xuất" }));
+    const confirm = await screen.findByRole("dialog", { name: "Duyệt đề xuất phạm vi" });
+    expect(within(confirm).getByText("Phạm vi truy cập của Test User sẽ đổi ngay theo đề xuất dưới đây.")).toBeInTheDocument();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Xác nhận duyệt" }));
     await waitFor(() => expect(approved).toBe(true));
     expect(await screen.findByText("Đã duyệt")).toBeInTheDocument();
   });
@@ -316,7 +321,7 @@ describe("user container", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Xem chi tiết Test User/ }));
     const detail = await openDialog();
     await userEvent.click(detail.getByRole("button", { name: "Đặt lại mật khẩu" }));
-    const reset = await screen.findByRole("heading", { name: "Đặt lại mật khẩu" });
+    const reset = await screen.findByRole("heading", { name: "Xác nhận đặt lại mật khẩu" });
     expect(reset).toBeInTheDocument();
   });
 

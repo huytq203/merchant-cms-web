@@ -95,7 +95,9 @@ export function useKybFlow({ merchantId, wallet, onSent }: Options) {
   });
 
   const phoneChanged = (values.otpPhone ?? "").trim() !== (wallet.otpPhone ?? "");
-  const needsOtp = !verified || hasIdentityChange(changes) || phoneChanged;
+  // Chỉ ba trường định danh đưa hồ sơ đã xác thực về Chờ duyệt (xem kyb-rekyb); đổi riêng SĐT cần OTP nhưng lưu ngay.
+  const willReverify = verified && hasIdentityChange(changes);
+  const needsOtp = !verified || willReverify || phoneChanged;
 
   const persist = async (current: WalletFormValues) => {
     await save.saveWithVersion(current, staging.stagingIds);
@@ -132,7 +134,8 @@ export function useKybFlow({ merchantId, wallet, onSent }: Options) {
       await submit.mutateAsync(answer);
     }
     staging.clearStaging();
-    onSent("sent");
+    if (verified && !willReverify) toast.success("Đã lưu thay đổi hồ sơ KYB");
+    onSent(verified && !willReverify ? "saved" : "sent");
     await refresh();
   });
 
@@ -151,7 +154,7 @@ export function useKybFlow({ merchantId, wallet, onSent }: Options) {
     verified,
     identityChanges: verified ? changes : null,
     needsOtp,
-    willReverify: verified && hasIdentityChange(changes),
+    willReverify,
     missing: showGaps ? staging.missing : [],
     setStaging: staging.setStaging,
     isSaving: save.isPending || requestOtp.isPending,

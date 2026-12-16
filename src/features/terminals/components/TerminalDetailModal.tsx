@@ -33,7 +33,7 @@ function LockAction({ detail, onLock, onUnlock }: Pick<Props, "onLock" | "onUnlo
     return <Button type="button" variant="outline" size="sm" leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />} onClick={onLock}>Khóa Terminal</Button>;
   }
   if (canUnlockTerminal(detail) && onUnlock) {
-    return <Button type="button" variant="outline" size="sm" leftIcon={<Unlock className="h-4 w-4" aria-hidden="true" />} onClick={onUnlock}>Mở khóa</Button>;
+    return <Button type="button" variant="outline" size="sm" leftIcon={<Unlock className="h-4 w-4" aria-hidden="true" />} onClick={onUnlock}>Mở khóa riêng</Button>;
   }
   return null;
 }
@@ -110,7 +110,7 @@ export function TerminalDetailModal({ open, onOpenChange, detail, paymentMethods
       createdAt={formatDateTime(detail?.createdAt)}
       updatedAt={formatDateTime(detail?.updatedAt)}
       editLabel="Sửa"
-      onEdit={detail ? onEdit : undefined}
+      onEdit={detail && detail.status !== "TERMINATED" ? onEdit : undefined}
     />
   );
 }

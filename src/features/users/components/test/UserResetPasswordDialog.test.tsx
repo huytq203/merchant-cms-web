@@ -57,7 +57,7 @@ describe("user reset password dialog", () => {
     renderDialog();
     expect(
       screen.getByText(
-        "Hệ thống sẽ tạo mật khẩu tạm (hiệu lực 24 giờ) và gửi tới email kien@example.com. User phải đổi mật khẩu ở lần đăng nhập đầu tiên. Mọi phiên đăng nhập hiện tại của User sẽ bị đăng xuất.",
+        "Hệ thống sẽ tạo mật khẩu mới ngẫu nhiên và gửi tới email kien@example.com. User sẽ phải đổi mật khẩu khi đăng nhập lần tiếp theo. Mật khẩu tạm hết hạn sau 24 giờ. Mọi phiên đăng nhập hiện tại của User sẽ bị đăng xuất.",
       ),
     ).toBeInTheDocument();
   });

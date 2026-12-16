@@ -20,28 +20,32 @@ type Actions = {
   onStaticQr?: (row: TerminalRow) => void;
 };
 
-function TerminalRowActions({ item, actions }: { item: TerminalRow; actions: Actions }) {
-  const { onEdit, onLock, onUnlock } = actions;
-  const lockAction = canLockTerminal(item)
-    ? { label: "Khóa", icon: <Lock size={16} />, visible: !!onLock, onClick: () => onLock?.(item) }
-    : canUnlockTerminal(item)
-      ? { label: "Mở khóa", icon: <Unlock size={16} />, visible: !!onUnlock, onClick: () => onUnlock?.(item) }
-      : {
-        label: "Mở khóa",
-        icon: <Unlock size={16} />,
-        visible: !!onUnlock,
-        disabled: true,
-        disabledReason: item.lockSource === "CASCADE" ? "Không thể mở khóa vì Master đang khóa" : "Không thể thay đổi trạng thái",
-      };
+/** SRS Khóa/mở khóa Terminal mục 1 (srs.md dòng 9856): Khóa / Mở khóa riêng / nút mờ khi chỉ khóa theo Sub-merchant cha. */
+export const CASCADE_UNLOCK_HINT = "Đang khóa theo Sub-merchant — mở khóa tại Sub-merchant cha";
 
+function lockActionOf(item: TerminalRow, { onLock, onUnlock }: Actions) {
+  if (canLockTerminal(item)) return { label: "Khóa", icon: <Lock size={16} />, visible: !!onLock, onClick: () => onLock?.(item) };
+  if (canUnlockTerminal(item)) return { label: "Mở khóa riêng", icon: <Unlock size={16} />, visible: !!onUnlock, onClick: () => onUnlock?.(item) };
+  return {
+    label: "Mở khóa riêng",
+    icon: <Unlock size={16} />,
+    visible: !!onUnlock,
+    disabled: true,
+    disabledReason: item.lockSource === "CASCADE" ? CASCADE_UNLOCK_HINT : "Không thể thay đổi trạng thái",
+  };
+}
+
+function TerminalRowActions({ item, actions }: { item: TerminalRow; actions: Actions }) {
+  // Terminal đã đóng (TERMINATED) không khôi phục được: ẩn hẳn Sửa và Khóa/Mở khóa thay vì để nút mờ.
+  const closed = item.status === "TERMINATED";
   return (
     <RowActions
       subject={item.name}
       actions={[
         { label: "Xem chi tiết", icon: <Eye size={16} />, onClick: () => actions.onView(item) },
-        { label: "Sửa", icon: <Edit size={16} />, visible: !!onEdit, onClick: () => onEdit?.(item) },
+        { label: "Sửa", icon: <Edit size={16} />, visible: !!actions.onEdit && !closed, onClick: () => actions.onEdit?.(item) },
         { label: "QR tĩnh", icon: <QrCode size={16} />, visible: !!actions.onStaticQr, onClick: () => actions.onStaticQr?.(item) },
-        lockAction,
+        ...(closed ? [] : [lockActionOf(item, actions)]),
       ]}
     />
   );

@@ -28,7 +28,7 @@ describe("ReceivingAccountCard", () => {
       { ...account, accountNumber: "0011000654321", accountType: "WALLET_ESCROW" },
       { ...account, accountType: "COLLECTION_DISBURSEMENT" },
     ]} />);
-    const wallet = screen.getByRole("heading", { name: "Đơn thanh toán bằng ví Flexpay" }).closest("section") as HTMLElement;
+    const wallet = screen.getByRole("heading", { name: "Đơn thanh toán bằng ví FlexPay" }).closest("section") as HTMLElement;
     const other = screen.getByRole("heading", { name: "Đơn thanh toán bằng nguồn khác" }).closest("section") as HTMLElement;
     expect(within(wallet).getByText("0011000654321")).toBeInTheDocument();
     expect(within(other).getByText("0011000123456")).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe("ReceivingAccountCard", () => {
   it("falls back to a flat list when no account has a known type", () => {
     render(<ReceivingAccountCard purpose="HOAN" groupBySource accounts={[{ ...account, accountType: null }]} />);
     expect(screen.queryByText(/Chưa cấu hình/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Đơn thanh toán bằng ví Flexpay" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Đơn thanh toán bằng ví FlexPay" })).not.toBeInTheDocument();
     expect(screen.getByText("0011000123456")).toBeInTheDocument();
   });
 

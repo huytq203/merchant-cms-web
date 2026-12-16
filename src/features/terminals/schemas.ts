@@ -40,14 +40,15 @@ export const terminalDetailSchema = terminalSummarySchema.extend({
 
 const baseFormSchema = z.object({
   subMerchantId: z.uuid("Chọn Sub-merchant"),
-  name: z.string().trim().min(1, "Tên Terminal là bắt buộc").max(100),
+  // Độ dài theo SRS Thêm/Cập nhật Terminal (srs.md dòng 9643–9650, 9706–9710); SRS không quy định câu lỗi.
+  name: z.string().trim().min(1, "Tên Terminal là bắt buộc").max(100, "Tên Terminal tối đa 100 ký tự"),
   terminalType: terminalTypeSchema,
   address: z.string().trim(),
   province: z.string(),
-  contactPerson: z.string().trim().max(50),
+  contactPerson: z.string().trim().max(50, "Người liên hệ tối đa 50 ký tự"),
   inheritContactPhone: z.boolean(),
   contactPhone: z.string().trim(),
-  note: z.string().trim().max(500),
+  note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự"),
 });
 
 const PHONE_PATTERN = /^0\d{9}$/;

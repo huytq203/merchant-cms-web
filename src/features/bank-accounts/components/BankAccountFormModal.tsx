@@ -12,6 +12,7 @@ import { needsBankOtp } from "../utils/bank-mapper";
 import type { BankErrorView } from "../utils/bank-errors";
 import type { BankAccount, BankAccountFormValues } from "../types";
 import { BankAccountFields } from "./BankAccountFields";
+import { BankAccountTarget } from "./BankConfirmDialog";
 import { BankFailureAlert } from "./BankFailureAlert";
 import { BankMoveConfirm, MOVE_CONFIRM_REQUIRED } from "./BankMoveConfirm";
 
@@ -115,6 +116,7 @@ export function BankAccountFormModal(props: Props) {
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={submit} className="mt-4 space-y-4">
+          {account ? <BankAccountTarget account={account} label="Tài khoản đang sửa" /> : null}
           <BankAccountFields
             values={values}
             issues={holderFailure && !issues.accountName ? { ...issues, accountName: holderFailure } : issues}

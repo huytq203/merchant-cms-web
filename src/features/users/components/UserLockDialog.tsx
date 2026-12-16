@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ConfirmModal } from "@/components/modal/ConfirmModal";
 import { usePreservedValue } from "@/lib/hooks/use-preserved-value";
-import { REASON_LENGTH_MESSAGE, reasonSchema } from "@/lib/schemas/reason";
+import { DangerNotice } from "@/components/modal/ReasonConfirmModal";
+import { REASON_MAX_LENGTH, REASON_MIN_LENGTH, reasonSchema } from "@/lib/schemas/reason";
 import type { MerchantUser } from "../schemas/user.schema";
 import { UserIdentity } from "./UserIdentity";
 import { nameOf } from "../utils/user-view";
@@ -16,6 +17,9 @@ interface Props {
   error?: string;
   onConfirm: (reason: string) => void;
 }
+
+/** Câu chữ theo SRS "Confirm Modal — Khóa User" (srs.md dòng 11641–11662). */
+const SHORT_REASON_MESSAGE = "Lý do phải có ít nhất 10 ký tự.";
 
 export function UserLockDialog({ open, onOpenChange, user, isPending, error, onConfirm }: Props) {
   const shown = usePreservedValue(user);
@@ -32,19 +36,24 @@ export function UserLockDialog({ open, onOpenChange, user, isPending, error, onC
     <ConfirmModal
       open={open}
       onOpenChange={onOpenChange}
-      title="Khóa người dùng"
-      description="Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa."
+      title="Xác nhận khóa User"
+      description="User sẽ không đăng nhập được cho đến khi được mở khóa; mọi phiên đăng nhập hiện tại bị đăng xuất."
       reasonLabel="Lý do khóa"
-      reasonPlaceholder="Nhập lý do (10 đến 500 ký tự)"
+      reasonPlaceholder="Nhập lý do khóa tài khoản.."
       reasonValue={reason}
       onReasonChange={setReason}
-      reasonError={reason && !valid ? REASON_LENGTH_MESSAGE : undefined}
-      confirmLabel="Khóa tài khoản"
+      reasonMaxLength={REASON_MAX_LENGTH}
+      reasonError={reason && reason.trim().length < REASON_MIN_LENGTH ? SHORT_REASON_MESSAGE : undefined}
+      confirmLabel="Xác nhận khóa"
+      cancelLabel="Hủy bỏ"
       confirmDisabled={!valid}
       isLoading={isPending}
       onConfirm={() => onConfirm(reason.trim())}
     >
-      <UserIdentity name={nameOf(shown)} email={shown.email} />
+      <div className="rounded-xl border border-border bg-page px-3.5 py-3">
+        <UserIdentity name={nameOf(shown)} email={shown.email} />
+      </div>
+      <DangerNotice>Khóa tài khoản sẽ chặn truy cập tất cả Merchant và Ví của User</DangerNotice>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
     </ConfirmModal>
   );
