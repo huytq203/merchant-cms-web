@@ -5,7 +5,7 @@ import type { FreezeReleaseStatus, FreezeStatus, FreezeStatusFilter } from "../t
 export const FREEZE_STATUS: Record<FreezeStatus, { label: string; tone: StatusTone }> = {
   PROCESSING: { label: "Chờ xử lý", tone: "warning" },
   ACTIVE: { label: "Đang đóng băng", tone: "info" },
-  RELEASED: { label: "Đã gỡ băng", tone: "success" },
+  RELEASED: { label: "Đã mở băng", tone: "success" },
   FAILED: { label: "Không thực hiện được", tone: "danger" },
 };
 

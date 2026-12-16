@@ -146,7 +146,7 @@ describe("SubBalanceMovementsDialog", () => {
     expect(within(strip).getByText("−1.568.000 vnđ")).toBeInTheDocument();
     expect(within(strip).getByText("Cuối kỳ")).toBeInTheDocument();
     expect(within(strip).getByText("223.000 vnđ")).toBeInTheDocument();
-    expect(within(strip).getByText("Tổng gộp, gồm cả khoản giữ rồi trả lại (lệnh rút bị từ chối, gỡ đóng băng).")).toBeInTheDocument();
+    expect(within(strip).getByText("Tổng gộp, gồm cả khoản giữ rồi trả lại (lệnh rút bị từ chối, mở băng).")).toBeInTheDocument();
   });
 
   it("says the totals could not be added up when the period is too long, but keeps opening and closing", async () => {

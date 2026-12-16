@@ -6,7 +6,7 @@ import { amountToneClass, formatBalance, formatSignedAmount } from "../utils/mov
 const TOO_LONG = "Chưa cộng được, thu hẹp kỳ để xem";
 
 /** In and out are gross: an amount held and given back is counted on both sides. */
-const GROSS_NOTE = "Tổng gộp, gồm cả khoản giữ rồi trả lại (lệnh rút bị từ chối, gỡ đóng băng).";
+const GROSS_NOTE = "Tổng gộp, gồm cả khoản giữ rồi trả lại (lệnh rút bị từ chối, mở băng).";
 
 /** Only at the thu-chi hộ khác pocket: its balance is the available amount minus the Trả sau debt, so it can be negative. */
 const OVERDRAFT_NOTE = "Số dư đã trừ dư nợ Trả sau.";

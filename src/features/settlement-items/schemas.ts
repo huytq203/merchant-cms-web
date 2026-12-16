@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const settlementLineStatusSchema = z.enum(["PENDING_SETTLEMENT", "HELD", "READY", "IN_WITHDRAWAL", "PAID", "CANCELLED"]);
-/** FREEZE/UNFREEZE: dòng đóng băng / gỡ băng theo lệnh (BE V89); chi tiết trả mọi dòng của item nên phải nhận cả hai. */
+/** FREEZE/UNFREEZE: dòng đóng băng / mở băng theo lệnh (BE V89); chi tiết trả mọi dòng của item nên phải nhận cả hai. */
 export const settlementLineKindSchema = z.enum(["FIRST_TRANCHE", "HOLD_TRANCHE", "REFUND", "FEE_REFUND", "FREEZE", "UNFREEZE"]);
 
 /**

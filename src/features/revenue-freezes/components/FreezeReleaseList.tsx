@@ -9,18 +9,18 @@ import type { RevenueFreeze } from "../types";
  * or refused is internal to FlexPay and the BE does not send it to the Portal.
  */
 export function FreezeReleaseList({ freeze }: { freeze: RevenueFreeze }) {
-  const label = `Các lần gỡ băng ${freeze.freezeCode ?? ""}`.trim();
+  const label = `Các lần mở băng ${freeze.freezeCode ?? ""}`.trim();
   if (freeze.releases.length === 0) {
-    return <p className="px-4 py-3 text-sm text-muted-foreground">Chưa có lần gỡ băng nào.</p>;
+    return <p className="px-4 py-3 text-sm text-muted-foreground">Chưa có lần mở băng nào.</p>;
   }
   return (
     <div className="px-4 py-3">
-      <h3 className="mb-2 text-sm font-semibold">Các lần gỡ băng</h3>
+      <h3 className="mb-2 text-sm font-semibold">Các lần mở băng</h3>
       <table className="w-full text-sm" aria-label={label}>
         <thead className="text-left text-muted-foreground">
           <tr>
             <th className="py-1 pr-4 font-medium">Thời điểm yêu cầu</th>
-            <th className="py-1 pr-4 text-right font-medium">Số tiền gỡ</th>
+            <th className="py-1 pr-4 text-right font-medium">Số tiền mở băng</th>
             <th className="py-1 pr-4 font-medium">Trạng thái</th>
             <th className="py-1 font-medium">Hoàn tất lúc</th>
           </tr>

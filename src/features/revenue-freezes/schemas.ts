@@ -22,8 +22,10 @@ const freezeReleaseSchema = z.object({
 
 /**
  * `GET /api/v1/merchant/revenue-freezes` (BE `PortalFreeze`): FlexPay holding back money of one settled order of a
- * Sub. `requested` is what FlexPay asked, `frozen` what the ledger could take, `shortfall` what is still owed and is
- * taken from new revenue (only meaningful while ACTIVE), `released` what was given back. Releases come newest first.
+ * Sub. `requested` is what FlexPay asked, `frozen` what the ledger could take, `released` what was given back.
+ * `shortfall` only exists on freezes made before 16/12/2026 (old "hold the rest from new revenue" rule) and is no longer
+ * shown: those freezes are released in full by the system. Release `amount` is the real money returned. Releases come
+ * newest first.
  */
 export const freezeSchema = z.object({
   id: z.uuid(),
@@ -33,7 +35,7 @@ export const freezeSchema = z.object({
   requested: z.number(),
   frozen: z.number(),
   released: z.number(),
-  shortfall: z.number(),
+  shortfall: z.number().nullish().transform((value) => value ?? 0),
   reason: z.string().nullish().transform((value) => value ?? null),
   scheduledReleaseAt: z.string().nullish().transform((value) => value ?? null),
   status: freezeStatusSchema,

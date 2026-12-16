@@ -67,19 +67,21 @@ describe("revenue freezes page", () => {
     expect(requested?.searchParams.has("status")).toBe(false);
   });
 
-  it("shows each freeze with its reason, amounts and state; a shortfall only while active", async () => {
+  it("shows each freeze with its reason, amounts and state; no shortfall column (16/12/2026)", async () => {
     await renderPage();
     const active = screen.getByText("FZ2611030001").closest("tr") as HTMLElement;
     expect(within(active).getByText("ORD-0001")).toBeInTheDocument();
     expect(within(active).getByText("Khách hàng khiếu nại giao dịch")).toBeInTheDocument();
     expect(active).toHaveTextContent("1.000.000");
     expect(active).toHaveTextContent("800.000");
-    expect(active).toHaveTextContent("200.000");
+    // Bỏ cột "Còn hụt" (chốt 16/12/2026): phần hụt 200.000 không còn hiện trên màn.
+    expect(active).not.toHaveTextContent("200.000");
+    expect(screen.queryByRole("columnheader", { name: "Còn hụt" })).not.toBeInTheDocument();
     expect(within(active).getByText("Đang đóng băng")).toBeInTheDocument();
 
     const released = screen.getByText("FZ2611020001").closest("tr") as HTMLElement;
     expect(within(released).getByText("Nghi ngờ gian lận")).toBeInTheDocument();
-    expect(within(released).getByText("Đã gỡ băng")).toBeInTheDocument();
+    expect(within(released).getByText("Đã mở băng")).toBeInTheDocument();
     expect(within(released).getByText("Chưa đặt hạn")).toBeInTheDocument();
   });
 

@@ -20,7 +20,7 @@ describe("FreezeStatusControl", () => {
   it("marks the current status and keeps the Sub when another status is chosen", async () => {
     render(<FreezeStatusControl value="ACTIVE" />);
     expect(screen.getByRole("button", { name: "Đang đóng băng" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Đã gỡ băng" }));
+    await userEvent.click(screen.getByRole("button", { name: "Đã mở băng" }));
     expect(push).toHaveBeenCalledWith("/revenue-freezes?subMerchantId=a&status=RELEASED");
   });
 

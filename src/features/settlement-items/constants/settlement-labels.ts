@@ -17,7 +17,7 @@ export const LINE_KIND_LABEL: Record<SettlementLineKind, string> = {
   REFUND: "Hoàn tiền",
   FEE_REFUND: "Hoàn phí",
   FREEZE: "Đóng băng",
-  UNFREEZE: "Gỡ đóng băng",
+  UNFREEZE: "Mở băng",
 };
 
 /**

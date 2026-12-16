@@ -32,17 +32,10 @@ export const freezeColumns: ColumnDef<RevenueFreeze>[] = [
   },
   { id: "requested", header: "Yêu cầu", meta: right, cell: ({ row }) => <span className="tabular-nums">{formatAmount(row.original.requested)}</span> },
   { id: "frozen", header: "Đã băng", meta: right, cell: ({ row }) => <span className="font-semibold tabular-nums">{formatAmount(row.original.frozen)}</span> },
-  {
-    id: "shortfall",
-    header: "Còn hụt",
-    meta: right,
-    // The BE only computes a shortfall while the freeze is active; any other state sends 0.
-    cell: ({ row }) => <span className="tabular-nums">{row.original.status === "ACTIVE" ? formatAmount(row.original.shortfall) : EMPTY}</span>,
-  },
-  { id: "released", header: "Đã gỡ", meta: right, cell: ({ row }) => <span className="tabular-nums">{formatAmount(row.original.released)}</span> },
+  { id: "released", header: "Đã mở băng", meta: right, cell: ({ row }) => <span className="tabular-nums">{formatAmount(row.original.released)}</span> },
   {
     id: "scheduledReleaseAt",
-    header: "Hạn gỡ băng",
+    header: "Hạn mở băng",
     cell: ({ row }) => <span className="tabular-nums">{row.original.scheduledReleaseAt ? formatVnDateTime(row.original.scheduledReleaseAt) : "Chưa đặt hạn"}</span>,
   },
   {
