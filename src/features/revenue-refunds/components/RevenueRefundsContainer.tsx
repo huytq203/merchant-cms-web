@@ -15,6 +15,7 @@ import { Table } from "@/components/ui/table/Table";
 import { revenueRefundColumns } from "../columns/RevenueRefundColumn";
 import { useRefundApproval } from "../hooks/use-refund-approval";
 import { useRefundCancel } from "../hooks/use-refund-cancel";
+import { describeRefundError } from "../hooks/use-refund-otp-step";
 import { downloadRefundsCsv, revenueRefundQueries } from "../revenue-refund-queries";
 import type { RefundFilter, RevenueRefund } from "../types";
 import { canCancelRefund, refundFilterToSearch, toRefundQuery } from "../utils/refund-query";
@@ -56,7 +57,7 @@ export function RevenueRefundsContainer({ filter, today, canApprove, canCancelAn
   // Xuất đúng bộ lọc đang xem (kể cả nhóm trạng thái đang chọn), không phân trang.
   const exportCsv = useMutation({
     mutationFn: () => downloadRefundsCsv(toRefundQuery(filter, today)),
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Không xuất được file, vui lòng thử lại"),
+    onError: (error) => toast.error(describeRefundError(error)),
   });
   const search = (next: RefundFilter) => {
     const query = refundFilterToSearch(next);
@@ -80,7 +81,7 @@ export function RevenueRefundsContainer({ filter, today, canApprove, canCancelAn
               onClick={() => exportCsv.mutate()}
               isLoading={exportCsv.isPending}
             >
-              Xuất Excel
+              Xuất CSV
             </Button>
             {canCreate ? (
               <Button type="button" variant="solid" leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />} onClick={() => setCreate({ step: "pick" })}>
@@ -94,7 +95,7 @@ export function RevenueRefundsContainer({ filter, today, canApprove, canCancelAn
       <RevenueRefundFilter key={JSON.stringify(filter)} initial={filter} onSearch={search} />
       <ResultCard>
         {list.isPending ? <ResultState state="loading" loadingLabel="Đang tải yêu cầu hoàn tiền" /> : null}
-        {list.isError ? <ResultState state="error" errorMessage={list.error.message} onRetry={() => void list.refetch()} /> : null}
+        {list.isError ? <ResultState state="error" errorMessage={describeRefundError(list.error)} onRetry={() => void list.refetch()} /> : null}
         {list.data?.length === 0 ? <ResultState state="empty" emptyMessage="Chưa có yêu cầu hoàn tiền nào phù hợp." /> : null}
         {list.data && list.data.length > 0 ? (
           <div className="max-w-full overflow-x-auto">

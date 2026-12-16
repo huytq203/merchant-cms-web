@@ -8,7 +8,7 @@ type TerminalStatus = TerminalRow["status"];
 
 export const terminalTypeLabels: Record<TerminalType, string> = {
   POS: "POS",
-  ONLINE: "Online",
+  ONLINE: "Trực tuyến",
   QR: "QR",
 };
 

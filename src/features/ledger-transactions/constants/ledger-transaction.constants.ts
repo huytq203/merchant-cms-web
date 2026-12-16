@@ -26,7 +26,7 @@ export const LEDGER_DIRECTION_LABELS: Record<LedgerDirection, string> = {
 };
 
 export const LEDGER_POCKET_LABELS: Record<LedgerPocket, string> = {
-  WALLET: "Thu hộ ví FlexPay",
+  WALLET: "Thu hộ ví Flexpay",
   OTHER: "Thu-chi hộ khác",
 };
 

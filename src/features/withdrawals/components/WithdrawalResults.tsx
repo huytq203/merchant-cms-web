@@ -4,6 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ResultCard } from "@/components/page/ResultCard";
 import { ResultState } from "@/components/page/ResultState";
 import type { Withdrawal, WithdrawalListFilter, WithdrawalListResult } from "../types/types";
+import { describeWithdrawalError } from "../utils/withdrawal-errors";
 import { WithdrawalTable } from "./WithdrawalTable";
 
 type Props = {
@@ -17,7 +18,7 @@ export function WithdrawalResults({ list, filter, onPageChange, onView }: Props)
   return (
     <ResultCard>
       {list.isPending ? <ResultState state="loading" /> : null}
-      {list.isError ? <ResultState state="error" errorMessage={list.error.message} onRetry={() => void list.refetch()} /> : null}
+      {list.isError ? <ResultState state="error" errorMessage={describeWithdrawalError(list.error)} onRetry={() => void list.refetch()} /> : null}
       {list.data?.rows.length === 0 ? <ResultState state="empty" emptyMessage="Chưa có yêu cầu rút tiền" /> : null}
       {list.data?.rows.length ? (
         <WithdrawalTable

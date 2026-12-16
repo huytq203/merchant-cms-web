@@ -29,7 +29,7 @@ export function terminalBreakdown(row: Pick<SubMerchantRow, 'terminalCount' | 't
   const byType = row.terminalCountByType ?? {};
   const parts = (['QR', 'POS', 'ONLINE'] as const)
     .filter((type) => (byType[type] ?? 0) > 0)
-    .map((type) => `${byType[type]} ${type === 'ONLINE' ? 'Online' : type}`);
+    .map((type) => `${byType[type]} ${type === 'ONLINE' ? 'Trực tuyến' : type}`);
   return parts.join(' · ');
 }
 

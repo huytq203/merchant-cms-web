@@ -79,7 +79,7 @@ describe("CustomerDisplayView", () => {
   it("replaces the QR with the success receipt once paid", () => {
     renderView({ phase: "paid", payment: { status: "PAID", paidAt: "2026-11-12T10:01:00", paidAmount: 150_000, paymentMethod: "FLEXPAY_WALLET" } });
     expect(screen.getByRole("status")).toHaveTextContent("Thanh toán thành công");
-    expect(screen.getByRole("status")).toHaveTextContent("Ví FlexPay");
+    expect(screen.getByRole("status")).toHaveTextContent("Ví Flexpay");
     expect(screen.getByRole("status")).toHaveTextContent("10:01 · 12/11/2026");
     expect(screen.queryByTitle(/Mã QR/)).not.toBeInTheDocument();
   });

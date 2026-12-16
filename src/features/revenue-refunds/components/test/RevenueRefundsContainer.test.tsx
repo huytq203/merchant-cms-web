@@ -195,7 +195,7 @@ describe("revenue refunds container", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     renderContainer(true, false, { group: "SUCCEEDED", q: "DH26" });
-    await userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Xuất Excel" }));
+    await userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Xuất CSV" }));
     await waitFor(() => expect(click).toHaveBeenCalled());
     expect(Object.fromEntries(exported!.searchParams)).toEqual({ q: "DH26", statuses: "SUCCEEDED", from: "2026-11-04", to: "2026-11-10" });
     expect(createObjectURL).toHaveBeenCalled();

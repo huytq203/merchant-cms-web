@@ -16,6 +16,6 @@ export function formatPaidTime(paidAt: string | null | undefined, fallback: Date
 
 /** Tên nguồn tiền cho khách đọc: BE trả FLEXPAY_WALLET (ví) hoặc QR (chuyển khoản ngân hàng qua VietQR). */
 export function paymentSourceLabel(paymentMethod: string | null | undefined): string {
-  if (!paymentMethod || paymentMethod === "FLEXPAY_WALLET") return "Ví FlexPay";
+  if (!paymentMethod || paymentMethod === "FLEXPAY_WALLET") return "Ví Flexpay";
   return "Chuyển khoản QR";
 }

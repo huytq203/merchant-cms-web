@@ -22,6 +22,12 @@ describe("ModuleQueryError", () => {
     await userEvent.click(screen.getByRole("button", { name: /thử lại/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it("never shows the technical text of a failure that did not come from the API", () => {
+    render(<ModuleQueryError error={new TypeError("Failed to fetch")} onRetry={vi.fn()} />);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Failed to fetch");
+    expect(screen.getByRole("alert")).toHaveTextContent("Không tải được dữ liệu");
+  });
 });
 
 describe("SampleDataBanner", () => {

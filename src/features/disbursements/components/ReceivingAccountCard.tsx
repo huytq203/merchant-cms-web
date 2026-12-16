@@ -50,7 +50,7 @@ const HOAN_GROUP_GUIDE = "Chưa chọn giao dịch hoàn: chuyển tiền nạp 
 
 /** Nhóm tài khoản theo nguồn của đơn gốc (SRS (4) FR-TOPUP-14), dùng khi nạp để hoàn mà chưa chọn giao dịch hoàn. */
 const SOURCE_GROUPS: { type: string; title: string }[] = [
-  { type: "WALLET_ESCROW", title: "Đơn thanh toán bằng ví FlexPay" },
+  { type: "WALLET_ESCROW", title: "Đơn thanh toán bằng ví Flexpay" },
   { type: "COLLECTION_DISBURSEMENT", title: "Đơn thanh toán bằng nguồn khác" },
 ];
 const KNOWN_TYPES = new Set(SOURCE_GROUPS.map((group) => group.type));

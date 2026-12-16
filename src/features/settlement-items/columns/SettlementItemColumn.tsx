@@ -8,8 +8,9 @@ import { formatVnDate, formatVnDateTime } from "@/lib/utils/vn-time";
 import { LINE_STATUS, TERMINAL_TYPE_LABEL } from "../constants/settlement-labels";
 import type { SettlementItem, SettlementLineStatus } from "../types";
 
-function Tranche({ amount, status, note }: { amount: number; status: SettlementLineStatus | null; note?: string }) {
-  if (!status) return <span className="text-sm text-muted-foreground">Không tạm giữ</span>;
+/** `emptyLabel`: what a missing tranche means in that column ("Không tạm giữ" only makes sense for the hold tranche). */
+function Tranche({ amount, status, note, emptyLabel }: { amount: number; status: SettlementLineStatus | null; note?: string; emptyLabel: string }) {
+  if (!status) return <span className="text-sm text-muted-foreground">{emptyLabel}</span>;
   return (
     <div className="space-y-1">
       <div className="tabular-nums">{formatAmount(amount)}</div>
@@ -67,7 +68,7 @@ export function settlementItemColumns(onView: (row: SettlementItem) => void, pag
     amountColumn("grossAmount", "Giá trị gộp"),
     amountColumn("feeAmount", "Phí"),
     amountColumn("recognisedAmount", "Doanh thu"),
-    { id: "first", header: "Đợt 1", cell: ({ row }) => <Tranche amount={row.original.firstTrancheAmount} status={row.original.firstTrancheStatus} /> },
+    { id: "first", header: "Đợt 1", cell: ({ row }) => <Tranche amount={row.original.firstTrancheAmount} status={row.original.firstTrancheStatus} emptyLabel="—" /> },
     {
       id: "hold",
       header: "Đợt tạm giữ",
@@ -76,6 +77,7 @@ export function settlementItemColumns(onView: (row: SettlementItem) => void, pag
           amount={row.original.heldAmount}
           status={row.original.heldAmount > 0 ? row.original.holdTrancheStatus : null}
           note={row.original.holdTrancheStatus === "HELD" && row.original.holdReleaseAt ? `Giữ tới ${formatVnDate(row.original.holdReleaseAt)}` : undefined}
+          emptyLabel="Không tạm giữ"
         />
       ),
     },

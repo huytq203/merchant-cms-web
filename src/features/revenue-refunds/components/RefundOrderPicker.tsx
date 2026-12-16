@@ -11,6 +11,7 @@ import { Table } from "@/components/ui/table/Table";
 import { orderQueries } from "@/features/orders/order-queries";
 import type { Order } from "@/features/orders/types/types";
 import { formatAmount } from "@/lib/utils/helper";
+import { describeRefundError } from "../hooks/use-refund-otp-step";
 import type { RefundOrder } from "./RefundCreateDialog";
 
 const PAGE_SIZE = 10;
@@ -89,7 +90,7 @@ export function RefundOrderPicker({ onPick, onClose }: Props) {
             <Button type="submit" variant="outline">Tìm</Button>
           </form>
           {list.isPending ? <ResultState state="loading" loadingLabel="Đang tải đơn hàng" /> : null}
-          {list.isError ? <ResultState state="error" errorMessage={list.error.message} onRetry={() => void list.refetch()} /> : null}
+          {list.isError ? <ResultState state="error" errorMessage={describeRefundError(list.error)} onRetry={() => void list.refetch()} /> : null}
           {list.data?.rows.length === 0 ? <ResultState state="empty" emptyMessage="Không có đơn hàng thanh toán thành công nào phù hợp." /> : null}
           {list.data && list.data.rows.length > 0 ? (
             <Table

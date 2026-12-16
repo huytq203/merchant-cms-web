@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { apiClient } from "@/lib/http/api-client";
+import { ApiError, apiClient } from "@/lib/http/api-client";
 import { parseSubMerchantIds } from "@/features/sub-merchants/utils/sub-merchant-ids";
 import { refundFilterSchema, refundGroupSchema, refundListResultSchema, refundPeriodSchema, refundStatusSchema, refundSummarySchema, revenueRefundDetailSchema } from "./schemas";
 import type { RefundFilter, RefundQuery, RefundSummary, RevenueRefund, RevenueRefundDetail } from "./types";
@@ -73,7 +73,7 @@ export async function downloadRefundsCsv(query: RefundQuery): Promise<void> {
   const response = await fetch(`/api${REFUNDS_PATH}/export${suffix ? `?${suffix}` : ""}`, { credentials: "include" });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Không xuất được file, vui lòng thử lại");
+    throw new ApiError(response.status, body?.message ?? "Không xuất được file, vui lòng thử lại");
   }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);

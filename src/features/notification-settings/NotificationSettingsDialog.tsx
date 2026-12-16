@@ -121,7 +121,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
           </>
         )}
 
-        <p className="text-sm text-muted-foreground">Liên hệ FlexPay để thay đổi cấu hình.</p>
+        <p className="text-sm text-muted-foreground">Liên hệ Flexpay để thay đổi cấu hình.</p>
       </DialogContent>
     </Dialog>
   );

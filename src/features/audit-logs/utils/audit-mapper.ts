@@ -47,7 +47,7 @@ const categoryLabels: Record<AuditCategory, string> = {
 
 const actorTypeLabels: Record<AuditActorType, string> = {
   MERCHANT: 'Người dùng merchant',
-  FLEXPAY: 'FlexPay',
+  FLEXPAY: 'Flexpay',
   SYSTEM: 'Hệ thống',
 };
 
@@ -77,8 +77,12 @@ export function categoryLabel(category: AuditCategory | null | undefined): strin
   return category ? categoryLabels[category] : 'Khác';
 }
 
-/** Tên người thực hiện: BE mới gửi actorDisplayName, BE cũ chỉ có actorLabel. */
-export function actorName(log: Pick<AuditLog, 'actorDisplayName' | 'actorLabel'>): string {
+/**
+ * Tên người thực hiện: BE mới gửi actorDisplayName, BE cũ chỉ có actorLabel. Admin Flexpay luôn hiện tên thương hiệu
+ * của portal (BE gửi "FlexPay"), để cùng cách viết với phần còn lại của giao diện.
+ */
+export function actorName(log: Pick<AuditLog, 'actorDisplayName' | 'actorLabel' | 'actorType'>): string {
+  if (log.actorType === 'FLEXPAY') return actorTypeLabels.FLEXPAY;
   return log.actorDisplayName ?? log.actorLabel;
 }
 

@@ -164,7 +164,7 @@ describe("disbursement top-ups page", () => {
     render(await TopupsPage({ searchParams: Promise.resolve({ purpose: "HOAN" }) }) as ReactElement);
     expect(seen[0]?.searchParams.get("purpose")).toBe("HOAN");
     expect(seen[0]?.searchParams.has("refundId")).toBe(false);
-    const wallet = screen.getByRole("heading", { name: "Đơn thanh toán bằng ví FlexPay" }).closest("section") as HTMLElement;
+    const wallet = screen.getByRole("heading", { name: "Đơn thanh toán bằng ví Flexpay" }).closest("section") as HTMLElement;
     const other = screen.getByRole("heading", { name: "Đơn thanh toán bằng nguồn khác" }).closest("section") as HTMLElement;
     expect(within(wallet).getByText("0011000654321")).toBeInTheDocument();
     expect(within(wallet).queryByText("0011000123456")).not.toBeInTheDocument();

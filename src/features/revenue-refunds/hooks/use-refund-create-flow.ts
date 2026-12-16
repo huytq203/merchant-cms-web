@@ -69,7 +69,7 @@ export function useRefundCreateFlow(order: { id: string; amount: number }) {
     } catch (error) {
       if (error instanceof ApiError && error.code && FORM_ERRORS.has(error.code)) {
         otp.reset();
-        setErrors({ amount: error.message });
+        setErrors({ amount: describeRefundError(error) });
         setStep("form");
         return;
       }

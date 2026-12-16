@@ -68,7 +68,7 @@ export function CustomerDisplayView(props: CustomerDisplayViewProps) {
         ) : null}
         <PayColumn {...props} />
       </section>
-      <DisplayHero pose={pose} overline={paid ? "Giao dịch hoàn tất" : "Thanh toán bằng ví FlexPay"} showSteps={!paid} />
+      <DisplayHero pose={pose} overline={paid ? "Giao dịch hoàn tất" : "Thanh toán bằng ví Flexpay"} showSteps={!paid} />
     </main>
   );
 }
