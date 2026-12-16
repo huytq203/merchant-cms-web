@@ -48,7 +48,7 @@ export interface MultiSelectProps extends Omit<React.ComponentPropsWithoutRef<ty
 }
 
 const MultiSelect = React.forwardRef<React.ElementRef<typeof BaseSelect.Trigger>, MultiSelectProps>(
-    ({ label, description, error, placeholder = 'Select...', options, id, className, clearable = true, onChange, value, defaultValue, emptyText = 'No results found.', clearLabel = 'Clear selection', maxTags = 2, ...props }, ref) => {
+    ({ label, description, error, placeholder = 'Chọn...', options, id, className, clearable = true, onChange, value, defaultValue, emptyText = 'Không tìm thấy', clearLabel = 'Bỏ chọn', maxTags = 2, ...props }, ref) => {
         const triggerRef = React.useRef<HTMLButtonElement>(null);
 
         const [selectedValues, setSelectedValues] = React.useState<string[]>(value ?? defaultValue ?? []);

@@ -48,7 +48,7 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
     onValueChange,
     isLoading,
     className,
-    emptyText = 'No results found.',
+    emptyText = 'Không tìm thấy',
     leftIcon,
     clearOnSelect = false,
     clearValue,
@@ -153,7 +153,7 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
                 ) : activeValue && !clearOnSelect ? (
                   <span
                     role="button"
-                    aria-label="Clear selection"
+                    aria-label="Bỏ chọn"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       handleClear(e);

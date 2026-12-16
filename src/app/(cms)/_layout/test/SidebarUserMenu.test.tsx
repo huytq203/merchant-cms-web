@@ -15,7 +15,7 @@ describe("SidebarUserMenu", () => {
       </SidebarProvider>,
     );
     await userEvent.setup().click(screen.getByRole("button", { name: /Kiên/ }));
-    expect(await screen.findByRole("button", { name: /Account/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Tài khoản/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thông báo/ })).not.toBeInTheDocument();
   });
 });

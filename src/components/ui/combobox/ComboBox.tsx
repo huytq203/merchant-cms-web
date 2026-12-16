@@ -67,7 +67,7 @@ export interface ComboBoxProps {
 }
 
 const ComboBox = React.forwardRef<HTMLInputElement, ComboBoxProps>(
-  ({ options, label, placeholder, value, defaultValue, onValueChange, onChange, multiple, isLoading, className, autocomplete = true, emptyText = 'No results found.', selectAllText = 'Select all', clearAllText = 'Clear all', leftIcon, required, error, clearValue }, ref) => {
+  ({ options, label, placeholder, value, defaultValue, onValueChange, onChange, multiple, isLoading, className, autocomplete = true, emptyText = 'Không tìm thấy', selectAllText = 'Chọn tất cả', clearAllText = 'Bỏ chọn tất cả', leftIcon, required, error, clearValue }, ref) => {
     const [inputValue, setInputValue] = React.useState('');
     const [internalValue, setInternalValue] = React.useState<string | string[] | null>(defaultValue || (multiple ? [] : null));
     const isSelectingRef = React.useRef(false);
@@ -203,7 +203,7 @@ const ComboBox = React.forwardRef<HTMLInputElement, ComboBoxProps>(
                 {hasValue ? (
                   <span
                     role="button"
-                    aria-label="Clear selection"
+                    aria-label="Bỏ chọn"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       handleClear(e);

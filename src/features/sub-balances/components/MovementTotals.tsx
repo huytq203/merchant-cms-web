@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils/cn";
+import { formatSignedAmount } from "@/lib/utils/helper";
 import type { MovementSummary } from "../movement-types";
-import { amountToneClass, formatBalance, formatSignedAmount } from "../utils/movement-format";
+import { amountToneClass, formatBalance } from "../utils/movement-format";
 
 /** Said in place of a total the BE could not add up (too many movements, or the pages did not reconcile). */
 const TOO_LONG = "Chưa cộng được, thu hẹp kỳ để xem";

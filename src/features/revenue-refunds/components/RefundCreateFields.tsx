@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input/Input";
 import { Select } from "@/components/ui/select/Select";
 import { Textarea } from "@/components/ui/textarea/Textarea";
 import { BANK_OPTIONS } from "@/features/bank-accounts/constants/bank-options";
+import { formatAmount } from "@/lib/utils/helper";
 import type { RefundCreateFlow } from "../hooks/use-refund-create-flow";
 
 interface Props {
@@ -29,7 +30,7 @@ export function RefundCreateFields({ flow, orderAmount, subMerchantName }: Props
             value={values.amount}
             onChange={(event) => change("amount", event.target.value)}
             error={errors.amount}
-            description={`Không vượt quá ${new Intl.NumberFormat("vi-VN").format(orderAmount)} vnđ giá trị đơn hàng.`}
+            description={`Không vượt quá ${formatAmount(orderAmount)} giá trị đơn hàng.`}
           />
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium">Trừ vào</span>

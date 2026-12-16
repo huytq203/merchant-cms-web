@@ -37,7 +37,7 @@ describe("SidebarUserMenu notification settings item", () => {
   it("hides the item without the permission", async () => {
     open(false);
     await userEvent.setup().click(screen.getByRole("button", { name: /Kiên/ }));
-    expect(await screen.findByRole("button", { name: /Account/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Tài khoản/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cài đặt thông báo/ })).not.toBeInTheDocument();
   });
 });

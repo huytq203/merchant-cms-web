@@ -1,11 +1,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { StatusBadge } from "@/components/page/StatusBadge";
+import { formatAmount, formatSignedAmount } from "@/lib/utils/helper";
 import { formatVnDateTime } from "@/lib/utils/vn-time";
 import { ESCROW_LEDGER_KIND } from "../constants/escrow-labels";
 import type { EscrowContribution, EscrowLedgerEntry } from "../types";
 
-const money = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
-const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${money(Math.abs(value))}`;
 const right = { align: "right" as const };
 
 /** A table row: a contributor, or the closing "Tổng" row that sums every column. */
@@ -45,7 +44,7 @@ export function escrowContributionColumns(masterName: string): ColumnDef<EscrowC
         </span>
       ),
     },
-    { id: "transfer", header: "Chuyển khoản", meta: right, cell: ({ row }) => <span className={`tabular-nums ${weight(row.original)}`}>{money(row.original.byForm.TRANSFER ?? 0)}</span> },
+    { id: "transfer", header: "Chuyển khoản", meta: right, cell: ({ row }) => <span className={`tabular-nums ${weight(row.original)}`}>{formatAmount(row.original.byForm.TRANSFER ?? 0)}</span> },
     {
       id: "subRevenue",
       header: "Từ doanh thu Sub",
@@ -54,13 +53,13 @@ export function escrowContributionColumns(masterName: string): ColumnDef<EscrowC
         const setoff = row.original.byForm.SETOFF ?? 0;
         return (
           <div className={`tabular-nums ${weight(row.original)}`}>
-            <span>{money(subRevenueOf(row.original.byForm))}</span>
-            {setoff > 0 ? <p className="text-xs font-normal text-muted-foreground">trong đó cấn trừ khi rút {money(setoff)}</p> : null}
+            <span>{formatAmount(subRevenueOf(row.original.byForm))}</span>
+            {setoff > 0 ? <p className="text-xs font-normal text-muted-foreground">trong đó cấn trừ khi rút {formatAmount(setoff)}</p> : null}
           </div>
         );
       },
     },
-    { id: "amount", header: "Tổng", meta: right, cell: ({ row }) => <span className={`tabular-nums ${row.original.isTotal ? "font-bold" : "font-semibold"}`}>{money(row.original.amount)}</span> },
+    { id: "amount", header: "Tổng", meta: right, cell: ({ row }) => <span className={`tabular-nums ${row.original.isTotal ? "font-bold" : "font-semibold"}`}>{formatAmount(row.original.amount)}</span> },
   ];
 }
 
@@ -73,6 +72,6 @@ export const escrowLedgerColumns: ColumnDef<EscrowLedgerEntry>[] = [
     cell: ({ row }) => <StatusBadge label={ESCROW_LEDGER_KIND[row.original.kind].label} tone={ESCROW_LEDGER_KIND[row.original.kind].tone} />,
   },
   { id: "note", header: "Ghi chú", cell: ({ row }) => row.original.note || "—" },
-  { id: "amountDelta", header: "Biến động", meta: right, cell: ({ row }) => <span className="tabular-nums">{signed(row.original.amountDelta)}</span> },
-  { id: "balanceAfter", header: "Số dư sau", meta: right, cell: ({ row }) => <span className="font-semibold tabular-nums">{money(row.original.balanceAfter)}</span> },
+  { id: "amountDelta", header: "Biến động", meta: right, cell: ({ row }) => <span className="tabular-nums">{formatSignedAmount(row.original.amountDelta)}</span> },
+  { id: "balanceAfter", header: "Số dư sau", meta: right, cell: ({ row }) => <span className="font-semibold tabular-nums">{formatAmount(row.original.balanceAfter)}</span> },
 ];

@@ -1,10 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { StatusBadge } from "@/components/page/StatusBadge";
+import { formatAmount } from "@/lib/utils/helper";
 import { formatVnDate, formatVnDateTime } from "@/lib/utils/vn-time";
 import { HOLD_ITEM_STATE, WEEKDAY_SHORT } from "../constants/hold-labels";
 import type { HoldItem } from "../types";
-
-const money = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
 
 const VN_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -65,7 +64,7 @@ export function holdItemColumns(today: string): ColumnDef<HoldItem>[] {
       id: "heldAmount",
       header: "Số tiền giữ",
       meta: { align: "right" },
-      cell: ({ row }) => <span className="tabular-nums">{money(row.original.heldAmount)}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{formatAmount(row.original.heldAmount)}</span>,
     },
     {
       id: "state",

@@ -293,7 +293,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                   if (!disabled) inputRef.current?.click();
                 }}
                 className="p-1.5 rounded-md bg-black/60 text-white hover:bg-primary transition-colors"
-                aria-label="Change image"
+                aria-label="Đổi ảnh"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -304,7 +304,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                   if (fillFile) removeFile(value.indexOf(fillFile));
                 }}
                 className="p-1.5 rounded-md bg-black/60 text-white hover:bg-danger transition-colors"
-                aria-label={`Remove ${fillFile?.name}`}
+                aria-label={`Xóa ${fillFile?.name}`}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -366,7 +366,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 setIsLightboxOpen(false);
               }}
               className="absolute top-4 right-4 p-2 rounded-md bg-white/10 text-white hover:bg-white/20 transition-colors"
-              aria-label="Close"
+              aria-label="Đóng"
             >
               <X className="h-5 w-5" />
             </button>
@@ -410,7 +410,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                       removeFile(i);
                     }}
                     className={styles.removeBtn()}
-                    aria-label={`Remove ${file.name}`}
+                    aria-label={`Xóa ${file.name}`}
                   >
                     <X className="h-4 w-4" />
                   </button>

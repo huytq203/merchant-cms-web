@@ -93,7 +93,7 @@ export function getBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 
 export const routesConfig: SidebarSection[] = [
   {
-    title: "Dashboard",
+    title: "Tổng quan",
     collapsible: false,
     items: [
       {

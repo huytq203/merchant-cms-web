@@ -5,11 +5,11 @@ import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { Skeleton } from "@/components/ui/skeleton/Skeleton";
 import { cn } from "@/lib/utils/cn";
-import { formatAmount } from "@/lib/utils/helper";
+import { formatAmount, formatSignedAmount } from "@/lib/utils/helper";
 import { formatVnDateTime } from "@/lib/utils/vn-time";
 import { movementQueries, type MovementListFilter } from "../movement-queries";
 import type { Movement } from "../movement-types";
-import { amountToneClass, balanceToneClass, formatBalance, formatSignedAmount } from "../utils/movement-format";
+import { amountToneClass, balanceToneClass, formatBalance } from "../utils/movement-format";
 import { MovementTotals } from "./MovementTotals";
 
 interface Props {

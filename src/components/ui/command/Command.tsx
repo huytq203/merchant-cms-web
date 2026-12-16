@@ -117,7 +117,7 @@ export interface CommandInputProps extends Omit<React.InputHTMLAttributes<HTMLIn
 }
 
 const CommandInput = React.forwardRef<HTMLInputElement, CommandInputProps>(
-  ({ className, placeholder = 'Type a command or search...', onValueChange, ...props }, ref) => {
+  ({ className, placeholder = 'Nhập để tìm kiếm...', onValueChange, ...props }, ref) => {
     const { search, setSearch, setHighlightedIndex } = useCommand();
 
     return (
@@ -239,7 +239,7 @@ CommandItem.displayName = 'CommandItem';
 // ─── CommandEmpty ────────────────────────────────────────────────────────────
 
 const CommandEmpty = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, children = 'No results found.', ...props }, ref) => {
+  ({ className, children = 'Không tìm thấy', ...props }, ref) => {
     const { visibleItemCount } = useCommand();
     if (visibleItemCount > 0) return null;
     return (

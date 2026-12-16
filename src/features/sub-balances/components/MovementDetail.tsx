@@ -6,10 +6,10 @@ import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { Skeleton } from "@/components/ui/skeleton/Skeleton";
 import { cn } from "@/lib/utils/cn";
-import { formatAmount } from "@/lib/utils/helper";
+import { formatAmount, formatSignedAmount } from "@/lib/utils/helper";
 import { movementQueries } from "../movement-queries";
 import type { MovementLine, MovementPocket } from "../movement-types";
-import { amountToneClass, balanceToneClass, formatBalance, formatSignedAmount } from "../utils/movement-format";
+import { amountToneClass, balanceToneClass, formatBalance } from "../utils/movement-format";
 import { movementBusinessHref } from "../utils/movement-range";
 
 interface Props {

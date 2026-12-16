@@ -37,10 +37,10 @@ const Spinner = React.forwardRef<HTMLDivElement, SpinnerProps>(
         ref={ref}
         className={spinnerVariants({ size, variant, className })}
         role="status"
-        aria-label="Loading"
+        aria-label="Đang tải"
         {...props}
       >
-        <span className="sr-only">Loading...</span>
+        <span className="sr-only">Đang tải...</span>
       </div>
     );
   }

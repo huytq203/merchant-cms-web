@@ -105,7 +105,7 @@ export function TablePagination<TData extends RowData>({
 
                 {/* Go to page */}
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground border-l border-border pl-2 ml-1 shrink-0">
-                    <span className="hidden sm:inline">{labels?.page ?? 'Page'}</span>
+                    <span className="hidden sm:inline">{labels?.page ?? 'Trang'}</span>
                     <input
                         type="number"
                         min={1}

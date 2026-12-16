@@ -63,8 +63,8 @@ const CalendarPanel = React.forwardRef<HTMLDivElement, CalendarPanelProps>(
       return target >= fromYear && target <= toYear;
     };
 
-    const prevLabel = view === 'year' ? 'Previous 12 years' : view === 'month' ? 'Previous year' : 'Previous month';
-    const nextLabel = view === 'year' ? 'Next 12 years' : view === 'month' ? 'Next year' : 'Next month';
+    const prevLabel = view === 'year' ? '12 năm trước' : view === 'month' ? 'Năm trước' : 'Tháng trước';
+    const nextLabel = view === 'year' ? '12 năm sau' : view === 'month' ? 'Năm sau' : 'Tháng sau';
     const toggle = (target: View) => {
       if (target === 'year') setYearStart(year - 4);
       setView((v) => (v === target ? 'day' : target));
@@ -79,14 +79,14 @@ const CalendarPanel = React.forwardRef<HTMLDivElement, CalendarPanelProps>(
           </button>
           <div className="flex flex-1 items-center justify-center gap-0.5">
             {view === 'day' && (
-              <button type="button" aria-label="Choose month" aria-expanded={false} onClick={() => toggle('month')} className={headerButtonVariants({ kind: 'title' })}>
+              <button type="button" aria-label="Chọn tháng" aria-expanded={false} onClick={() => toggle('month')} className={headerButtonVariants({ kind: 'title' })}>
                 {getMonthLabel(intlTag, month.getMonth())}
                 <ChevronDown className="size-3 opacity-60" aria-hidden="true" />
               </button>
             )}
             <button
               type="button"
-              aria-label="Choose year"
+              aria-label="Chọn năm"
               aria-expanded={view === 'year'}
               onClick={() => (view === 'year' ? setView('day') : toggle('year'))}
               className={headerButtonVariants({ kind: 'title' })}

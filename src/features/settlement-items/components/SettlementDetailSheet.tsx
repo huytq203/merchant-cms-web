@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ResultState } from "@/components/page/ResultState";
 import { StatusBadge } from "@/components/page/StatusBadge";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet/Sheet";
+import { formatAmount, formatSignedAmount } from "@/lib/utils/helper";
 import { formatVnDateTime } from "@/lib/utils/vn-time";
 import { LINE_KIND_LABEL, LINE_STATUS, TERMINAL_TYPE_LABEL } from "../constants/settlement-labels";
 import { settlementItemQueries } from "../settlement-item-queries";
@@ -14,9 +15,6 @@ interface Props {
   row: SettlementItem | null;
   onClose: () => void;
 }
-
-const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${new Intl.NumberFormat("vi-VN").format(Math.abs(value))}`;
-const money = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)} vnđ`;
 
 /** "Quầy 1 (T0001 · QR)"; "Không gắn Terminal" khi đơn không gắn. */
 function terminalLabel(detail: SettlementItemDetail): string {
@@ -33,9 +31,9 @@ function Summary({ detail }: { detail: SettlementItemDetail }) {
     ...(detail.transactionCode ? [["Mã giao dịch", detail.transactionCode] as [string, string]] : []),
     ...(subLabel ? [["Sub-merchant", subLabel] as [string, string]] : []),
     ["Terminal", terminalLabel(detail)],
-    ["Giá trị gộp", money(detail.grossAmount)],
-    ["Phí", money(detail.feeAmount)],
-    ["Doanh thu ghi nhận", money(detail.recognisedAmount)],
+    ["Giá trị gộp", formatAmount(detail.grossAmount)],
+    ["Phí", formatAmount(detail.feeAmount)],
+    ["Doanh thu ghi nhận", formatAmount(detail.recognisedAmount)],
     ["Đủ chu kỳ quyết toán", formatVnDateTime(detail.tnEligibleAt)],
     ["Hết tạm giữ", detail.heldAmount > 0 && detail.holdReleaseAt ? formatVnDateTime(detail.holdReleaseAt) : "Không tạm giữ"],
   ];
@@ -67,7 +65,7 @@ function Lines({ detail }: { detail: SettlementItemDetail }) {
                 </div>
               ) : null}
             </div>
-            <span className="font-semibold tabular-nums">{signed(line.amount)}</span>
+            <span className="font-semibold tabular-nums">{formatSignedAmount(line.amount)}</span>
           </li>
         ))}
       </ul>

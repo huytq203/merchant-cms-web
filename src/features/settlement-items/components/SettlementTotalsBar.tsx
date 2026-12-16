@@ -1,9 +1,8 @@
 import { Card } from "@/components/ui/card/Card";
 import { cn } from "@/lib/utils/cn";
+import { formatAmount } from "@/lib/utils/helper";
 import { TRANCHE_GROUPS } from "../constants/settlement-labels";
 import type { SettlementTotals } from "../types";
-
-const money = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
 
 /** Một ô số: nhãn nhỏ trên, số lớn dưới; `accent` làm nổi "Doanh thu ghi nhận" — con số kế toán đối chiếu. */
 function Tile({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
@@ -34,7 +33,7 @@ function Allocation({ totals }: { totals: SettlementTotals }) {
   const segments = [...groups, ...(other > 0 ? [{ value: "OTHER", label: "Khác (đã hủy)", amount: other, bar: "bg-muted-foreground" }] : [])];
   return (
     <div className="space-y-2 rounded-xl bg-muted/60 p-3">
-      <p className="text-sm text-muted-foreground">Doanh thu ghi nhận {money(base)} đang ở đâu</p>
+      <p className="text-sm text-muted-foreground">Doanh thu ghi nhận {formatAmount(base)} đang ở đâu</p>
       <div className="flex h-3.5 overflow-hidden rounded-full bg-background" aria-hidden="true">
         {segments.filter((segment) => segment.amount > 0).map((segment) => (
           <div key={segment.value} className={segment.bar} style={{ width: `${(segment.amount / base) * 100}%` }} />
@@ -45,7 +44,7 @@ function Allocation({ totals }: { totals: SettlementTotals }) {
           <li key={segment.value} className="flex items-center gap-1.5">
             <span className={cn("size-2.5 rounded-full", segment.bar)} aria-hidden="true" />
             <span className="text-muted-foreground">{segment.label}</span>
-            <span className="font-semibold tabular-nums">{money(segment.amount)}</span>
+            <span className="font-semibold tabular-nums">{formatAmount(segment.amount)}</span>
           </li>
         ))}
       </ul>
@@ -74,11 +73,11 @@ export function SettlementTotalsBar({ totals, onPickSub, trancheFiltered = false
   const label = `Tổng của ${totals.count} đơn hàng`;
   return (
     <Card role="region" aria-label={label} className="space-y-3">
-      <p className="text-sm text-muted-foreground">{label} trong khoảng đã chọn, đơn vị vnđ. Chưa trừ phần hoàn tiền.</p>
+      <p className="text-sm text-muted-foreground">{label} trong khoảng đã chọn. Chưa trừ phần hoàn tiền.</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-        <Tile label={`Giá trị gộp · ${totals.count} đơn`} value={money(totals.grossAmount)} />
-        <Tile label="Phí" value={totals.feeAmount > 0 ? `− ${money(totals.feeAmount)}` : "0"} />
-        <Tile label="Doanh thu ghi nhận" value={money(totals.recognisedAmount)} accent />
+        <Tile label={`Giá trị gộp · ${totals.count} đơn`} value={formatAmount(totals.grossAmount)} />
+        <Tile label="Phí" value={totals.feeAmount > 0 ? `− ${formatAmount(totals.feeAmount)}` : formatAmount(0)} />
+        <Tile label="Doanh thu ghi nhận" value={formatAmount(totals.recognisedAmount)} accent />
       </div>
       {trancheFiltered
         ? <p className="text-sm text-muted-foreground">Thanh phân bổ chỉ hiện khi xem tất cả trạng thái.</p>
@@ -104,7 +103,7 @@ export function SettlementTotalsBar({ totals, onPickSub, trancheFiltered = false
                 )}
               >
                 <span className="font-medium">{sub.subMerchantName ?? sub.subMerchantCode}</span>{" "}
-                <span className="tabular-nums text-muted-foreground">{money(sub.recognisedAmount)}</span>
+                <span className="tabular-nums text-muted-foreground">{formatAmount(sub.recognisedAmount)}</span>
               </button>
             );
           })}

@@ -28,7 +28,7 @@ export const TimeInputs: React.FC<TimeInputsProps> = ({ parts, onChange, timeFor
     return (
       <input
         type="time"
-        aria-label="Time"
+        aria-label="Thời gian"
         value={showSeconds ? `${parts.h}:${parts.m}:${parts.s}` : `${parts.h}:${parts.m}`}
         step={showSeconds ? 1 : 60}
         onChange={(e) => {
@@ -42,9 +42,9 @@ export const TimeInputs: React.FC<TimeInputsProps> = ({ parts, onChange, timeFor
 
   return (
     <div className="flex items-center gap-1.5">
-      <Select label="Hours" value={parts.h} count={24} onChange={(h) => onChange({ ...parts, h })} />
-      {showMinutes && <><span className="font-bold text-muted-foreground">:</span><Select label="Minutes" value={parts.m} count={60} onChange={(m) => onChange({ ...parts, m })} /></>}
-      {showSeconds && <><span className="font-bold text-muted-foreground">:</span><Select label="Seconds" value={parts.s} count={60} onChange={(s) => onChange({ ...parts, s })} /></>}
+      <Select label="Giờ" value={parts.h} count={24} onChange={(h) => onChange({ ...parts, h })} />
+      {showMinutes && <><span className="font-bold text-muted-foreground">:</span><Select label="Phút" value={parts.m} count={60} onChange={(m) => onChange({ ...parts, m })} /></>}
+      {showSeconds && <><span className="font-bold text-muted-foreground">:</span><Select label="Giây" value={parts.s} count={60} onChange={(s) => onChange({ ...parts, s })} /></>}
     </div>
   );
 };

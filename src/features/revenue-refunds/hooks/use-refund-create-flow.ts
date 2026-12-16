@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiClient } from "@/lib/http/api-client";
 import type { SensitiveOtpChallenge } from "@/lib/schemas/sensitive-otp";
+import { formatAmount } from "@/lib/utils/helper";
 import { createRefundFormSchema } from "../schemas";
 import type { CreateRefundForm, RevenueRefund } from "../types";
 import { describeRefundError, useRefundOtpStep } from "./use-refund-otp-step";
@@ -25,7 +26,7 @@ function validate(values: RefundFormFields, orderAmount: number): { data?: Creat
     return { errors };
   }
   if (parsed.data.amount > orderAmount) {
-    return { errors: { amount: `Không vượt quá ${new Intl.NumberFormat("vi-VN").format(orderAmount)} vnđ giá trị đơn hàng.` } };
+    return { errors: { amount: `Không vượt quá ${formatAmount(orderAmount)} giá trị đơn hàng.` } };
   }
   return { data: parsed.data, errors: {} };
 }

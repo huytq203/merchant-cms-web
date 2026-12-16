@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Ban, ShieldCheck } from "lucide-react";
 import { RowActions } from "@/components/page/RowActions";
 import { StatusBadge } from "@/components/page/StatusBadge";
+import { formatAmount } from "@/lib/utils/helper";
 import { formatVnDateTime } from "@/lib/utils/vn-time";
 import { PAYOUT_STATUS_LABEL, REFUND_STATUS } from "../constants/refund-status";
 import type { RevenueRefund } from "../types";
@@ -16,8 +17,6 @@ interface Options {
   /** Tên Sub dự phòng khi dòng chưa mang `subMerchantName`. */
   subNames: Record<string, string>;
 }
-
-const money = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
 
 export function revenueRefundColumns({ onApprove, onCancel, canCancel, subNames }: Options): ColumnDef<RevenueRefund>[] {
   const columns: ColumnDef<RevenueRefund>[] = [
@@ -58,7 +57,7 @@ export function revenueRefundColumns({ onApprove, onCancel, canCancel, subNames 
       meta: { align: "right" },
       cell: ({ row }) => (
         <div className="text-right">
-          <div className="font-semibold tabular-nums">{money(row.original.amount)}</div>
+          <div className="font-semibold tabular-nums">{formatAmount(row.original.amount)}</div>
           <div className="text-sm text-muted-foreground">{row.original.fullRefund ? "Toàn phần" : "Một phần"}</div>
         </div>
       ),

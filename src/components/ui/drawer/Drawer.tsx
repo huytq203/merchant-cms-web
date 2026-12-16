@@ -148,7 +148,7 @@ const DrawerHeader = React.forwardRef<HTMLDivElement, DrawerHeaderProps>(
       <div ref={ref} className={slots.header({ className })} {...props}>
         <div>{children}</div>
         {!hideClose && (
-          <BaseDialog.Close className={slots.close()} aria-label="Close">
+          <BaseDialog.Close className={slots.close()} aria-label="Đóng">
             <X className="h-4 w-4" />
           </BaseDialog.Close>
         )}

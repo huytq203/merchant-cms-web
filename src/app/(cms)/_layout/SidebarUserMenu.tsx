@@ -28,7 +28,7 @@ export function SidebarUserMenu({
         <SidebarMenuItem>
           <UserMenuPopover name={name} email={email}>
             <UserMenuItem icon={<BadgeCheck className="w-4 h-4" />} onClick={onOpenAccount}>
-              Account
+              Tài khoản
             </UserMenuItem>
             {canViewNotificationSettings && (
               <UserMenuItem icon={<Bell className="w-4 h-4" />} onClick={onOpenNotificationSettings}>
@@ -42,7 +42,7 @@ export function SidebarUserMenu({
               onClick={onLogout}
               disabled={isLoggingOut}
             >
-              Log out
+              Đăng xuất
             </UserMenuItem>
           </UserMenuPopover>
         </SidebarMenuItem>

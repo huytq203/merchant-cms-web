@@ -21,11 +21,11 @@ export const SidebarTrigger = React.forwardRef<
         onClick?.(e);
       }}
       className={cn('inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', className)}
-      title="Toggle Sidebar (⌘B)"
+      title="Ẩn/hiện thanh bên (⌘B)"
       {...props}
     >
       <PanelLeft className="h-4 w-4" />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">Ẩn/hiện thanh bên</span>
     </button>
   );
 });
