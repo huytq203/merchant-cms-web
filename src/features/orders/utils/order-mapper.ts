@@ -7,6 +7,19 @@ export function canRefreshQr(status: OrderStatus): boolean {
   return status === "ACTIVE";
 }
 
+/** Nhãn phụ của đơn ACTIVE chưa có mã thanh toán; giữ nguyên nhóm trạng thái "Chờ thanh toán" và bộ lọc. */
+export const ISSUANCE_PENDING_LABEL = "Đang tạo mã thanh toán";
+/** Câu thay cho QR ở mọi chỗ vẽ mã (hộp QR, chi tiết, sau khi tạo đơn). */
+export const ISSUANCE_PENDING_QR_TEXT = "Đang tạo mã thanh toán, vui lòng bấm Làm mới QR sau ít phút.";
+
+/**
+ * Đơn chờ thanh toán nhưng ngân hàng chưa phát hành xong QR/VA (BE MR !184): chưa có mã để khách quét, merchant
+ * bấm Làm mới QR sau ít phút. Vắng `issuanceStatus` (BE cũ) nghĩa là đã phát hành.
+ */
+export function isIssuancePending(order: Pick<Order, "status" | "issuanceStatus">): boolean {
+  return order.status === "ACTIVE" && order.issuanceStatus === "PENDING";
+}
+
 /** Only an unpaid order (ACTIVE) can be cancelled; every other status is refused by the BE with 409. */
 export function canCancelOrder(status: OrderStatus): boolean {
   return status === "ACTIVE";

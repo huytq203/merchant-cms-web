@@ -23,7 +23,10 @@ export function toCancelFailure(error: BeError): CancelFailure {
     return { status: 409, body: { message: BANK_REJECTED_MESSAGE, code: ORDER_CANCEL_CODES.bankRejected } };
   }
   if (error.code === "MERCHANT_ORDER_NOT_CANCELLABLE") {
-    return { status: 409, body: { message: "Chỉ hủy được đơn đang chờ thanh toán", code: ORDER_CANCEL_CODES.notCancellable } };
+    // Câu BE (4323) phân biệt "không còn chờ thanh toán" với "đang tạo mã thanh toán, thử lại sau ít phút" (MR !184),
+    // nên chuyển nguyên câu; chỉ dùng câu dự phòng khi BE không gửi câu.
+    const message = domainErrorMessage(error) || "Chỉ hủy được đơn đang chờ thanh toán";
+    return { status: 409, body: { message, code: ORDER_CANCEL_CODES.notCancellable } };
   }
   if (error.status >= 500 || UNCERTAIN_CODES.has(error.code)) {
     return { status: 503, body: { message: BANK_UNAVAILABLE_MESSAGE, code: ORDER_CANCEL_CODES.bankUnavailable } };

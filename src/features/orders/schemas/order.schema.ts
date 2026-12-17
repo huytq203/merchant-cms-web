@@ -9,6 +9,11 @@ export const paymentMethodSchema = z.enum(
   ["QR", "DOMESTIC_CARD", "INTERNATIONAL_CARD", "LINKED_WALLET", "VIRTUAL_ACCOUNT"],
   "Chọn phương thức thanh toán",
 );
+/**
+ * Trạng thái phát hành mã thanh toán (QR/VA) của đơn, BE flex.merchant MR !184 (17/12/2026):
+ * PENDING = ngân hàng chưa trả lời rõ, đơn ACTIVE nhưng chưa có QR/VA; ISSUED = đã có mã; FAILED = bị từ chối phát hành.
+ */
+export const issuanceStatusSchema = z.enum(["PENDING", "ISSUED", "FAILED"]);
 export const virtualAccountSchema = z.object({
   virtualAccId: z.string().nullish(),
   virtualAccountNo: z.string().nullish(),
@@ -45,6 +50,11 @@ export const orderResponseSchema = z.object({
   feeAmount: z.number().int().nullish(),
   /** Thời gian khách thanh toán thành công (giờ VN, không múi giờ); null khi chưa thanh toán. */
   paidAt: z.string().nullish(),
+  /**
+   * Vắng (BE cũ) = ISSUED. Giá trị lạ BE thêm sau thì coi như vắng, không làm hỏng cả đơn (catch), vì đây chỉ là
+   * nhãn phụ hiển thị, không quyết định nghiệp vụ.
+   */
+  issuanceStatus: issuanceStatusSchema.nullish().catch(undefined),
 });
 
 export const orderFormSchema = z.object({
@@ -65,5 +75,6 @@ export const orderFormSchema = z.object({
 
 export type Order = z.infer<typeof orderResponseSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
+export type IssuanceStatus = z.infer<typeof issuanceStatusSchema>;
 export type OrderFormValues = z.input<typeof orderFormSchema>;
 export type OrderFormData = z.output<typeof orderFormSchema>;

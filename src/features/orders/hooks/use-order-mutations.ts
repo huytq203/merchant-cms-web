@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import type { OrderFormData } from "../schemas/order.schema";
 import { orderRequest } from "../order-api";
 import type { Order } from "../types/types";
+import { isIssuancePending } from "../utils/order-mapper";
 
 function useOrderMutation<TVariables>(
   request: (variables: TVariables) => Promise<Order>,
-  successMessage: string,
+  successMessage: string | ((order: Order) => string),
   onFailure?: (variables: TVariables) => void,
 ) {
   const client = useQueryClient();
@@ -16,7 +17,7 @@ function useOrderMutation<TVariables>(
     onSuccess: async (order) => {
       client.setQueryData(["orders", "detail", order.id], order);
       await client.invalidateQueries({ queryKey: ["orders", "list"] });
-      toast.success(successMessage);
+      toast.success(typeof successMessage === "function" ? successMessage(order) : successMessage);
     },
     onError: (_error, variables) => onFailure?.(variables),
   });
@@ -27,7 +28,8 @@ export function useCreateOrder() {
   const inFlight = useRef<Promise<Order> | null>(null);
   const mutation = useOrderMutation(
     (values: OrderFormData) => orderRequest<Order>("", { method: "POST", body: JSON.stringify(values) }),
-    "Tạo đơn hàng thành công",
+    // Đơn đang tạo mã thanh toán (BE MR !184) đã ghi nhận nhưng chưa có QR: không báo như đơn đã sẵn sàng thu tiền.
+    (order) => (isIssuancePending(order) ? "Đã ghi nhận đơn hàng, đang tạo mã thanh toán" : "Tạo đơn hàng thành công"),
   );
   const create = (values: OrderFormData): Promise<Order> => {
     if (inFlight.current) return inFlight.current;

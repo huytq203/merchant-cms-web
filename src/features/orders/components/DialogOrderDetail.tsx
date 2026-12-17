@@ -59,7 +59,7 @@ function OrderFields({ order }: { order: Order }) {
 
 function OrderSections({ order, qr, refund, cancel, dispute }: { order: Order; qr: OrderQrSectionProps; refund: RefundProps; cancel: CancelProps; dispute: DisputeProps }) {
   const now = useNow(order.status === "ACTIVE");
-  const note = orderNote(order.status, isOrderQrExpired(order, now) && !qr.justRefreshed);
+  const note = orderNote(order.status, isOrderQrExpired(order, now) && !qr.justRefreshed, order.issuanceStatus);
   return (
     <div className="space-y-4">
       <OrderSummary order={order} />

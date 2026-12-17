@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, isOrderQrExpired, parseExpiredAt, toOrderCreateRequest } from "../order-mapper";
+import { formatCountdown, isIssuancePending, isOrderQrExpired, parseExpiredAt, toOrderCreateRequest } from "../order-mapper";
 import { generateOrderCode } from "../order-code";
 
 const merchantId = "22222222-2222-4222-8222-222222222222";
@@ -52,3 +52,14 @@ describe("create request", () => {
     expect(toOrderCreateRequest({ ...values, terminalId }, merchantId)).toMatchObject({ terminalId });
   });
 });
+
+describe("issuance pending", () => {
+  it("is true only for an ACTIVE order whose payment code is still being created", () => {
+    expect(isIssuancePending({ status: "ACTIVE", issuanceStatus: "PENDING" })).toBe(true);
+    expect(isIssuancePending({ status: "ACTIVE", issuanceStatus: "ISSUED" })).toBe(false);
+    expect(isIssuancePending({ status: "ACTIVE" })).toBe(false);
+    expect(isIssuancePending({ status: "ACTIVE", issuanceStatus: null })).toBe(false);
+    expect(isIssuancePending({ status: "CANCELLED", issuanceStatus: "PENDING" })).toBe(false);
+  });
+});
+

@@ -91,3 +91,22 @@ describe("order contract", () => {
     expect(toExpiredAt(0, now)).toBeUndefined();
   });
 });
+
+describe("issuanceStatus (BE flex.merchant MR !184, 17/12/2026)", () => {
+  it("keeps the issuance status BE sends", () => {
+    for (const issuanceStatus of ["PENDING", "ISSUED", "FAILED"] as const) {
+      expect(orderResponseSchema.parse({ ...sample, issuanceStatus }).issuanceStatus).toBe(issuanceStatus);
+    }
+  });
+
+  it("accepts a missing or null issuanceStatus from a BE without the field (treated as ISSUED)", () => {
+    expect(orderResponseSchema.parse(sample).issuanceStatus).toBeUndefined();
+    expect(orderResponseSchema.parse({ ...sample, issuanceStatus: null }).issuanceStatus).toBeNull();
+  });
+
+  it("does not reject the whole order for an issuance value it does not know yet", () => {
+    const parsed = orderResponseSchema.safeParse({ ...sample, issuanceStatus: "SOMETHING_NEW" });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.issuanceStatus).toBeUndefined();
+  });
+});

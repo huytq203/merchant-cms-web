@@ -1,5 +1,5 @@
 import type { StepState } from "@/components/page/StepProgress";
-import type { OrderStatus } from "../schemas/order.schema";
+import type { IssuanceStatus, OrderStatus } from "../schemas/order.schema";
 
 export const ORDER_STEPS = ["Tạo đơn", "Chờ thanh toán", "Đã thanh toán", "Ghi có", "Thành công"] as const;
 
@@ -29,8 +29,21 @@ export function orderStepStates(status: OrderStatus): StepState[] {
 
 export type OrderNote = { tone: "info" | "warning" | "danger" | "success"; text: string };
 
-/** What an order's status means for the merchant, and what (if anything) they can do. */
-export function orderNote(status: OrderStatus, qrExpired: boolean): OrderNote {
+/**
+ * What an order's status means for the merchant, and what (if anything) they can do.
+ * `issuanceStatus` (BE MR !184) chỉ đổi câu ở hai trường hợp: ACTIVE chưa có mã (PENDING) và FAILED do ngân hàng từ
+ * chối phát hành (FAILED) — khi đó BE cho gửi lại yêu cầu tạo đơn cùng mã, cùng nội dung để mở lại đơn.
+ */
+export function orderNote(status: OrderStatus, qrExpired: boolean, issuanceStatus?: IssuanceStatus | null): OrderNote {
+  if (status === "ACTIVE" && issuanceStatus === "PENDING" && !qrExpired) {
+    return { tone: "info", text: "Đang tạo mã thanh toán nên đơn chưa có mã QR để khách quét. Bấm Làm mới QR sau ít phút." };
+  }
+  if (status === "FAILED" && issuanceStatus === "FAILED") {
+    return {
+      tone: "danger",
+      text: "Ngân hàng chưa phát hành được mã thanh toán. Bạn có thể gửi lại yêu cầu tạo đơn với cùng mã đơn hàng và cùng nội dung để mở lại đơn.",
+    };
+  }
   switch (status) {
     case "PENDING":
       return { tone: "info", text: "Đơn vừa được tạo, hệ thống đang cấp mã QR." };

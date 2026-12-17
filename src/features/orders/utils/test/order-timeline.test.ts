@@ -38,4 +38,21 @@ describe("order note", () => {
     expect(orderNote("CREDIT_RECONCILIATION_REQUIRED", false)).toEqual(orderNote("CREDIT_POSTING", false));
     expect(orderNote("CREDIT_RECONCILIATION_REQUIRED", false).tone).toBe("info");
   });
+
+  it("says the payment code is still being created for an ACTIVE order whose issuance is PENDING", () => {
+    const note = orderNote("ACTIVE", false, "PENDING");
+    expect(note.tone).toBe("info");
+    expect(note.text).toContain("Đang tạo mã thanh toán");
+    expect(note.text).toContain("Làm mới QR");
+    // Vắng trường hoặc ISSUED: như cũ.
+    expect(orderNote("ACTIVE", false, "ISSUED")).toEqual(orderNote("ACTIVE", false));
+    expect(orderNote("ACTIVE", false, null)).toEqual(orderNote("ACTIVE", false));
+  });
+
+  it("tells the merchant to resend the same order code when the bank refused to issue the payment code", () => {
+    const note = orderNote("FAILED", false, "FAILED");
+    expect(note.tone).toBe("danger");
+    expect(note.text).toContain("cùng mã đơn hàng");
+    expect(orderNote("FAILED", false)).not.toEqual(note);
+  });
 });

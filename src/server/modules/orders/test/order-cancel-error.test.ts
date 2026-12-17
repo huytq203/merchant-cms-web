@@ -39,4 +39,13 @@ describe("toCancelFailure", () => {
       body: { message: "Không có quyền thực hiện thao tác" },
     });
   });
+
+  it("forwards the BE sentence of a refused cancel, e.g. 4323 while the payment code is still being created", () => {
+    const text = "Đơn hàng đang được tạo mã thanh toán, vui lòng thử lại sau ít phút";
+    expect(toCancelFailure(error(409, "MERCHANT_ORDER_NOT_CANCELLABLE", text))).toEqual({
+      status: 409,
+      body: { message: text, code: ORDER_CANCEL_CODES.notCancellable },
+    });
+  });
 });
+

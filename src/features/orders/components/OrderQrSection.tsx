@@ -4,7 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
-import { isOrderQrExpired } from "../utils/order-mapper";
+import { ISSUANCE_PENDING_QR_TEXT, isIssuancePending, isOrderQrExpired } from "../utils/order-mapper";
 import { OrderQrPanel } from "./OrderQrPanel";
 
 export type OrderQrSectionProps = {
@@ -38,7 +38,10 @@ export function OrderQrSection(props: OrderQrSectionProps) {
       )}
       {order && ready && !expired && qrValue && <OrderQrPanel order={order} qrValue={qrValue} now={now} />}
       {ready && !expired && !qrValue && (
-        <p className="py-6 text-center text-sm text-muted-foreground">Đơn hàng chưa có mã QR.</p>
+        <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+          {/* Đơn đang tạo mã (BE MR !184) chưa có QR: nói rõ phải chờ rồi Làm mới, thay cho câu chung. */}
+          {order && isIssuancePending(order) ? ISSUANCE_PENDING_QR_TEXT : "Đơn hàng chưa có mã QR."}
+        </p>
       )}
       {order && ready && expired && (
         <p role="status" className="py-6 text-center text-sm text-muted-foreground">

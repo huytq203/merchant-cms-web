@@ -16,7 +16,7 @@ import { useOrderListNavigation } from "../hooks/use-order-list-navigation";
 import { orderQueries } from "../order-queries";
 import { readFieldErrors } from "../order-api";
 import type { OrderListFilter } from "../types/types";
-import { isOrderQrExpired } from "../utils/order-mapper";
+import { isIssuancePending, isOrderQrExpired } from "../utils/order-mapper";
 import { DialogOderQR } from "./DialogOderQR";
 import { DialogOrderDetail } from "./DialogOrderDetail";
 import { OrderFilter } from "./OrderFilter";
@@ -114,8 +114,9 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
             onPageChange={navigation.changePage}
             onView={(order) => dialogs.openFor("detail", order)}
             // "Xem mã QR" mở thẳng màn QR hiển thị cho khách (thiết kế v2, 12/11/2026). Mã đã hết hạn thì vẫn mở
-            // hộp QR cũ vì chỉ ở đó có nút "Làm mới QR"; màn cho khách không tự cấp mã mới.
-            onViewQr={(order) => isOrderQrExpired(order, new Date())
+            // hộp QR cũ vì chỉ ở đó có nút "Làm mới QR"; màn cho khách không tự cấp mã mới. Đơn đang tạo mã thanh toán
+            // (chưa có QR, BE MR !184) cũng mở hộp QR để merchant thấy câu chờ và bấm Làm mới QR.
+            onViewQr={(order) => isOrderQrExpired(order, new Date()) || isIssuancePending(order)
               ? dialogs.openFor("qr", order)
               : openCustomerDisplay(customerDisplayHref.order(order.id))}
             onCancel={abilities.canCancel ? (order) => startCancel(order, false) : undefined}
