@@ -9,6 +9,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { mswServer } from "@/test/msw";
 import { OrdersContainer } from "../OrdersContainer";
 import type { Order, OrderListFilter } from "../../types/types";
@@ -102,6 +103,28 @@ describe("order list", () => {
     expect(await within(dialog).findByText(PENDING_QR_TEXT)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /Làm mới QR/ })).toBeInTheDocument();
     expect(screen.queryByTitle(/Mã QR đơn INV-1/)).not.toBeInTheDocument();
+  });
+
+  it("does not announce a new QR when Làm mới QR returns the order still without a payment code", async () => {
+    mswServer.use(http.post(`${base}/${pending.id}/refresh-qr`, () => HttpResponse.json(pending)));
+    vi.spyOn(window, "open").mockReturnValue(null);
+    renderContainer();
+    await userEvent.click(await screen.findByRole("button", { name: /Xem mã QR đơn INV-1/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Làm mới QR/ }));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith("Đang tạo mã thanh toán, vui lòng thử lại sau ít phút"),
+    );
+  });
+
+  it("announces the new QR once Làm mới QR returns an issued payment code", async () => {
+    mswServer.use(http.post(`${base}/${pending.id}/refresh-qr`, () =>
+      HttpResponse.json({ ...pending, issuanceStatus: "ISSUED", qrCode: "fresh-qr" }),
+    ));
+    vi.spyOn(window, "open").mockReturnValue(null);
+    renderContainer();
+    await userEvent.click(await screen.findByRole("button", { name: /Xem mã QR đơn INV-1/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Làm mới QR/ }));
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith("Đã làm mới mã QR"));
   });
 
   it("shows the BE 4326 sentence verbatim when Làm mới QR is refused for now", async () => {

@@ -47,6 +47,8 @@ describe("order note", () => {
     // Vắng trường hoặc ISSUED: như cũ.
     expect(orderNote("ACTIVE", false, "ISSUED")).toEqual(orderNote("ACTIVE", false));
     expect(orderNote("ACTIVE", false, null)).toEqual(orderNote("ACTIVE", false));
+    // Mã đã quá hạn thì câu "hết hạn, làm mới" thắng, kể cả khi còn đang tạo mã.
+    expect(orderNote("ACTIVE", true, "PENDING")).toEqual(orderNote("ACTIVE", true));
   });
 
   it("tells the merchant to resend the same order code when the bank refused to issue the payment code", () => {

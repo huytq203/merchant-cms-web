@@ -62,4 +62,3 @@ describe("issuance pending", () => {
     expect(isIssuancePending({ status: "CANCELLED", issuanceStatus: "PENDING" })).toBe(false);
   });
 });
-

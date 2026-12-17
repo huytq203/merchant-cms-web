@@ -84,6 +84,20 @@ function businessUnavailable(record: Record<string, unknown> | null): { code: st
   return { code: readString(record, "errorCode") ?? code, message: detail };
 }
 
+const GENERIC_MESSAGES: ReadonlySet<string> = new Set([
+  ...Object.values(STATUS_MESSAGES),
+  "Yêu cầu không thành công",
+  SERVER_MESSAGE,
+]);
+
+/**
+ * true khi `message` là câu FE tự điền theo HTTP status (BE không gửi `detail`/`message` riêng), để chỗ gọi muốn
+ * chuyển nguyên câu BE biết lúc nào phải dùng câu dự phòng của mình thay cho câu chung.
+ */
+export function isGenericBeMessage(message: string): boolean {
+  return GENERIC_MESSAGES.has(message);
+}
+
 export function toBeError(status: number, body: unknown): BeError {
   if (status === 503) {
     const business = businessUnavailable(asRecord(body));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ORDER_CANCEL_CODES } from "@/features/orders/constants/order-cancel";
+import { toBeError } from "@/lib/be/errors";
 import { toCancelFailure } from "../order-cancel-error";
 
 const error = (status: number, code: string, message = "be text") => ({ status, code, message });
@@ -47,5 +48,19 @@ describe("toCancelFailure", () => {
       body: { message: text, code: ORDER_CANCEL_CODES.notCancellable },
     });
   });
-});
 
+  it("falls back to the fixed sentence when the BE sent no sentence of its own for 4323", () => {
+    const generic = toBeError(409, { message: "MERCHANT_ORDER_NOT_CANCELLABLE", status: "4323" });
+    expect(toCancelFailure(generic).body).toEqual({
+      message: "Chỉ hủy được đơn đang chờ thanh toán",
+      code: ORDER_CANCEL_CODES.notCancellable,
+    });
+    expect(toCancelFailure(error(409, "MERCHANT_ORDER_NOT_CANCELLABLE", "  ")).body.message).toBe(
+      "Chỉ hủy được đơn đang chờ thanh toán",
+    );
+  });
+
+  it("caps a forwarded BE sentence at 300 characters", () => {
+    expect(toCancelFailure(error(409, "MERCHANT_ORDER_NOT_CANCELLABLE", "a".repeat(500))).body.message).toHaveLength(300);
+  });
+});

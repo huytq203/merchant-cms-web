@@ -59,7 +59,8 @@ export function useCancelOrder() {
 export function useRefreshOrderQr() {
   const mutation = useOrderMutation(
     (id: string) => orderRequest<Order>(`/${encodeURIComponent(id)}/refresh-qr`, { method: "POST" }),
-    "Đã làm mới mã QR",
+    // BE vẫn chưa phát hành xong (MR !184): đơn trả về chưa có QR, không báo như đã có mã mới.
+    (order) => (isIssuancePending(order) && !order.qrCode ? "Đang tạo mã thanh toán, vui lòng thử lại sau ít phút" : "Đã làm mới mã QR"),
   );
   return {
     refresh: mutation.mutateAsync,
