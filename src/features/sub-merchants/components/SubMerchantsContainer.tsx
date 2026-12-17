@@ -19,13 +19,15 @@ import { SubMerchantList } from './SubMerchantList';
 type Props = {
   filter: SubMerchantListFilter;
   canLock: boolean;
+  /** VIEW_BALANCE: hộp khóa hiện số dư doanh thu hiện tại. */
+  canViewBalance?: boolean;
   /** QR tĩnh cấp Sub dùng quyền Terminal: xem/hiển thị cần VIEW_TERMINAL hoặc MANAGE_TERMINAL, tạo/đổi/tắt cần MANAGE_TERMINAL. */
   staticQr?: { canView: boolean; canManage: boolean };
   /** Master mà BE gắn Sub mới vào (Master đầu tiên của phiên); dùng để đọc ngành nghề và cờ hợp đồng riêng. */
   merchantId?: string;
 };
 
-export function SubMerchantsContainer({ filter, canLock, staticQr, merchantId }: Props) {
+export function SubMerchantsContainer({ filter, canLock, canViewBalance, staticQr, merchantId }: Props) {
   const dialogs = useSubMerchantDialogs();
   const [staticQrScope, setStaticQrScope] = useState<(StaticQrScope & { name: string }) | null>(null);
   const actions = useSubMerchantActions(dialogs);
@@ -63,7 +65,7 @@ export function SubMerchantsContainer({ filter, canLock, staticQr, merchantId }:
         // QR tĩnh tạm dừng (chốt 10/12/2026): cờ tắt thì không truyền handler nên nút tự ẩn và dialog không dựng.
         onStaticQr={STATIC_QR_ENABLED && staticQr?.canView ? (row) => setStaticQrScope({ subMerchantId: row.id, name: `Sub-merchant ${row.name}` }) : undefined}
       />
-      <SubMerchantDialogs dialogs={dialogs} actions={actions} canLock={canLock} merchantId={merchantId} />
+      <SubMerchantDialogs dialogs={dialogs} actions={actions} canLock={canLock} canViewBalance={canViewBalance} merchantId={merchantId} />
       {STATIC_QR_ENABLED && <StaticQrDialog scope={staticQrScope} canManage={staticQr?.canManage ?? false} onClose={() => setStaticQrScope(null)} />}
     </div>
   );

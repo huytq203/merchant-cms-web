@@ -130,7 +130,7 @@ describe("merchantDomainErrorMessage", () => {
       "Bạn không thể sửa chính mình",
     );
     expect(merchantDomainErrorMessage({ status: 403, code: "FORBIDDEN", message: "Cannot lock the last merchant administrator" })).toBe(
-      "Không thể khoá quản trị viên cuối cùng. Hãy gán quyền quản trị cho người khác trước.",
+      "Không thể khóa quản trị viên cuối cùng. Hãy gán quyền quản trị cho người khác trước.",
     );
   });
 });

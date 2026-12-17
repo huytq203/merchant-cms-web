@@ -42,7 +42,7 @@ export async function DELETE(_request: Request, context: Context) {
   if (invalidId) return invalidId;
   const detail = await requireOwnedPermissionGroup(id, access.user);
   if (detail instanceof NextResponse) return detail;
-  if (detail.system) return NextResponse.json({ message: "Không thể xoá nhóm hệ thống" }, { status: 403 });
+  if (detail.system) return NextResponse.json({ message: "Không thể xóa nhóm hệ thống" }, { status: 403 });
   const result = await deletePermissionGroup(id);
   return result.success
     ? new Response(null, { status: 204 })

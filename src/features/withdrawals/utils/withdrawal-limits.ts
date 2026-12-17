@@ -55,7 +55,7 @@ const GROUPED_WITH_COMMAS = /^\d{1,3}(,\d{3})+$/;
 export function parseCustomWithdrawalAmount(raw: string): number | null {
   const trimmed = raw.trim();
   // Dấu `.` hoặc `,` chỉ được coi là dấu phân cách nghìn khi đúng nhóm 3 chữ số và dùng thống nhất một loại dấu.
-  // Trước đây mọi dấu bị xoá nên "1,5" thành 15; nay "1,5", "1.50" trả null để form báo không phải số nguyên.
+  // Trước đây mọi dấu bị xóa nên "1,5" thành 15; nay "1,5", "1.50" trả null để form báo không phải số nguyên.
   if (!PLAIN_DIGITS.test(trimmed) && !GROUPED_WITH_DOTS.test(trimmed) && !GROUPED_WITH_COMMAS.test(trimmed)) return null;
   const digits = trimmed.replace(/[.,]/g, "");
   const parsed = Number(digits);

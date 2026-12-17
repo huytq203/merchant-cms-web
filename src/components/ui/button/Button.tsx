@@ -22,6 +22,9 @@ const buttonVariants = tv({
         "bg-secondary text-secondary-foreground hover:bg-secondary/70 shadow-[rgba(0,0,0,0.04)_0px_1px_4px]",
       danger:
         "bg-danger text-danger-foreground hover:bg-danger/80 shadow-[rgba(0,0,0,0.08)_0px_1px_4px]",
+      // Thao tác cần thận trọng nhưng không phá hủy (vd đặt lại mật khẩu, SRS "Orange").
+      warning:
+        "bg-warning text-warning-foreground hover:bg-warning/80 shadow-[rgba(0,0,0,0.08)_0px_1px_4px]",
       link: "text-primary underline-offset-4 hover:underline h-auto px-0 py-0 font-normal",
       // Kính mờ tối — trên nền tối
       glass:

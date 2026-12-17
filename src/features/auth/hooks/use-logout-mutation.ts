@@ -22,7 +22,7 @@ export function useLogoutMutation() {
   const userId = useOptionalSession()?.userId;
 
   function logout() {
-    // Xoá bản lưu lệnh chi hộ chưa xác nhận (có STK/số tiền người nhận) khỏi trình duyệt dùng chung.
+    // Xóa bản lưu lệnh chi hộ chưa xác nhận (có STK/số tiền người nhận) khỏi trình duyệt dùng chung.
     if (userId) clearUnconfirmedOrdersOfUser(userId);
     startTransition(async () => {
       // Gỡ token push trước: proxy cần access token, mà logoutAction sẽ xóa cookie phiên.

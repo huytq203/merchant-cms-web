@@ -52,7 +52,7 @@ function SubmittedInfo({ merchant }: { merchant: MerchantProfile }) {
 }
 
 const CLOSED_COPY = {
-  LOCKED: { title: "Hồ sơ ĐVCNTT đang bị khoá.", next: "Liên hệ FlexPay để biết điều kiện mở khoá." },
+  LOCKED: { title: "Hồ sơ ĐVCNTT đang bị khóa.", next: "Liên hệ FlexPay để biết điều kiện mở khóa." },
   TERMINATED: { title: "Hồ sơ ĐVCNTT đã chấm dứt hợp tác.", next: "Liên hệ FlexPay nếu cần hợp tác lại." },
 } as const;
 

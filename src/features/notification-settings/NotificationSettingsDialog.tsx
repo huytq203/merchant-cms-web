@@ -38,7 +38,7 @@ function SubPicker({ assigned, value, onPick }: { assigned: string[]; value: str
     const found = options.data?.find((option) => option.id === id);
     return { label: found ? `${found.code} · ${found.name}` : `Sub-merchant ${index + 1}`, value: id };
   });
-  return <Select label="Sub-merchant" options={choices} value={value} onChange={(id) => id && onPick(id)} clearable={false} />;
+  return <Select label="Sub-merchant" placeholder="Chọn Sub-merchant" options={choices} value={value} onChange={(id) => id && onPick(id)} clearable={false} />;
 }
 
 /** Một ô tick chỉ đọc: có/không là thông tin, không bấm được. */

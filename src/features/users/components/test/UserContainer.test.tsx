@@ -183,6 +183,8 @@ describe("user container", () => {
     const dialog = await openDialog();
     expect(dialog.getByRole("heading", { name: "Xác nhận khóa User" })).toBeInTheDocument();
     expect(dialog.getByText("Khóa tài khoản sẽ chặn truy cập tất cả Merchant và Ví của User")).toBeInTheDocument();
+    // SRS 11650: khung thông tin nêu Merchant mà User đang quản lý.
+    expect(dialog.getByText(/Merchant:/)).toBeInTheDocument();
     const confirm = dialog.getByRole("button", { name: "Xác nhận khóa" });
     expect(confirm).toBeDisabled();
     await userEvent.type(dialog.getByRole("textbox", { name: /Lý do/ }), "Valid lock reason");

@@ -62,7 +62,7 @@ describe("resolveCutoffReview", () => {
 });
 
 describe("zeroNetFiguresKey", () => {
-  // Tick "thực nhận = 0" gắn với khoá này: số liệu đổi thì khoá đổi, tick cũ không còn hiệu lực.
+  // Tick "thực nhận = 0" gắn với khóa này: số liệu đổi thì khóa đổi, tick cũ không còn hiệu lực.
   it("đổi khi thực nhận hoặc số lệnh của bản xem trước đổi", () => {
     const single = { readyAmount: 100, setoff: 100, fee: 0, netReceived: 0, zeroNet: true, escrowShortfallAfter: 0, pocket: null };
     expect(zeroNetFiguresKey(single, null)).toBe(zeroNetFiguresKey({ ...single }, null));

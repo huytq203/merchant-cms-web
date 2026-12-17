@@ -60,7 +60,7 @@ describe("withdrawal pockets (GĐ6)", () => {
     expect(wallet.queryKey).toEqual(["withdrawals", "balance", "a", "acc", "WALLET"]);
   });
 
-  it("listPassesPocketFilter: bộ lọc nguồn nằm trong URL trang, khoá query và bị bỏ khi không hợp lệ", () => {
+  it("listPassesPocketFilter: bộ lọc nguồn nằm trong URL trang, khóa query và bị bỏ khi không hợp lệ", () => {
     expect(parseWithdrawalSearchParams({ pocket: "OTHER" })).toMatchObject({ pocket: "OTHER" });
     expect(parseWithdrawalSearchParams({ pocket: "X" })).toEqual({ page: 1, pageSize: 10 });
     const filter = { page: 1, pageSize: 10, pocket: "WALLET" } as const;

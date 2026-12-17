@@ -86,7 +86,7 @@ export function HoldReleaseBoard({ calendar, today, subMerchantId }: Props) {
         to: filter.to,
       });
     } catch (error) {
-      // Chỉ hiện câu đã chuẩn hoá tiếng Việt; lỗi lạ (ví dụ "Failed to fetch") dùng câu mặc định.
+      // Chỉ hiện câu đã chuẩn hóa tiếng Việt; lỗi lạ (ví dụ "Failed to fetch") dùng câu mặc định.
       setExportError(error instanceof HoldExportError ? error.message : HOLD_EXPORT_FALLBACK_MESSAGE);
     } finally {
       setExporting(false);

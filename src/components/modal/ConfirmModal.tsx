@@ -33,8 +33,8 @@ export interface ConfirmModalProps {
   reasonMaxLength?: number;
   /** Shown under the reason field as an alert, for example when the typed reason is too short. */
   reasonError?: string;
-  /** Style of the confirm button; destructive actions keep the default `danger`. */
-  confirmVariant?: 'danger' | 'solid';
+  /** Style of the confirm button; destructive actions keep the default `danger`, cautionary ones use `warning`. */
+  confirmVariant?: 'danger' | 'solid' | 'warning';
   /** Disables confirm without implying a request is in flight. */
   confirmDisabled?: boolean;
   /** Hides the cancel button, for example on a result screen that only offers "Xong". */

@@ -28,7 +28,7 @@ function defaultDisabledReason(account: BankAccount): string {
  * SRS v2: mọi thay đổi áp dụng ngay sau OTP (không còn đề xuất chờ Flexpay duyệt), nên Sửa luôn mở được. Portal không
  * có khóa/mở khóa TK — đó là thao tác của Admin.
  */
-export const DELETE_ASSIGNED_REASON = "Tài khoản đang được Sub-merchant sử dụng, hãy gỡ Sub-merchant trước khi xoá";
+export const DELETE_ASSIGNED_REASON = "Tài khoản đang được Sub-merchant sử dụng, hãy gỡ Sub-merchant trước khi xóa";
 
 function BankAccountRowActions({ account, options }: { account: BankAccount; options: BankAccountColumnOptions }) {
   const { onEdit, onSetDefault, onDelete } = options;
@@ -47,7 +47,7 @@ function BankAccountRowActions({ account, options }: { account: BankAccount; opt
           onClick: () => onSetDefault?.(account),
         },
         {
-          label: "Xoá tài khoản",
+          label: "Xóa tài khoản",
           icon: <Trash2 size={16} />,
           visible: !!onDelete,
           // BE từ chối xóa TK đang gán Sub (5756): báo trước, không để người dùng đi tới bước xác nhận mới biết.

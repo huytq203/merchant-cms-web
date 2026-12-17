@@ -28,7 +28,7 @@ export function useBankOtpChallenge() {
   });
 }
 
-/** B5 (QT-07): xin OTP xoá đúng một TK; mã chung `/otp-challenge` không dùng được cho thao tác xoá. */
+/** B5 (QT-07): xin OTP xóa đúng một TK; mã chung `/otp-challenge` không dùng được cho thao tác xóa. */
 export function useBankDeleteOtpChallenge() {
   return useMutation({
     mutationFn: (id: string) =>
@@ -82,7 +82,7 @@ export function useDeleteBankAccount() {
     onSuccess: async (_result, { id }) => {
       await refreshAccounts(client);
       client.removeQueries({ queryKey: ["bank-accounts", "detail", id] });
-      toast.success("Đã xoá tài khoản ngân hàng");
+      toast.success("Đã xóa tài khoản ngân hàng");
     },
   });
 }

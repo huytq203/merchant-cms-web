@@ -20,7 +20,7 @@ function SingleFlow({ subId, onCreateAnother, onUnconfirmedChange }: {
   onUnconfirmedChange: (unconfirmed: boolean) => void;
 }) {
   const flow = useDisbursementCreateFlow(subId);
-  // Báo lên container để khoá bộ chọn Đơn lẻ/Theo lô: chuyển hình thức làm unmount luồng này khi lệnh chưa xác nhận.
+  // Báo lên container để khóa bộ chọn Đơn lẻ/Theo lô: chuyển hình thức làm unmount luồng này khi lệnh chưa xác nhận.
   const unconfirmed = flow.outcomeUnknown;
   useEffect(() => {
     onUnconfirmedChange(unconfirmed);

@@ -20,11 +20,13 @@ type Props = {
   dialogs: Dialogs;
   actions: ReturnType<typeof useSubMerchantActions>;
   canLock: boolean;
+  /** VIEW_BALANCE: hộp khóa hiện số dư doanh thu hiện tại (SRS mục 3). */
+  canViewBalance?: boolean;
   /** Master của Sub mới; thiếu thì form không biết trước chính sách hợp đồng/ngành mặc định. */
   merchantId?: string;
 };
 
-export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, merchantId }: Props) {
+export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, canViewBalance, merchantId }: Props) {
   const { activeDialog, target } = dialogs;
   const { closeDetail } = useDetailParam();
   const needsDetail = activeDialog === 'detail' || activeDialog === 'edit';
@@ -88,6 +90,7 @@ export function SubMerchantDialogs({ dialogs, actions, canLock: mayLock, merchan
         open={activeDialog === 'lock'}
         onOpenChange={closeOnDismiss}
         target={target}
+        canViewBalance={canViewBalance}
         onConfirm={actions.confirmLock}
         isLoading={actions.isLocking}
         error={actions.lockError}

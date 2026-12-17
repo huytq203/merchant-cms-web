@@ -24,7 +24,7 @@ function Line({ label, value }: { label: string; value: number }) {
 
 /**
  * Chọn nguồn tiền của lệnh rút (GĐ6): mỗi lệnh lấy tiền từ đúng một ngăn. Mỗi lựa chọn nói số rút được của ngăn; ngăn
- * không có gì để rút hoặc BE đang chặn thì khoá kèm câu của BE (không tự soạn lý do). Ngăn khác còn cho thấy tiền đang
+ * không có gì để rút hoặc BE đang chặn thì khóa kèm câu của BE (không tự soạn lý do). Ngăn khác còn cho thấy tiền đang
  * giữ cho chi hộ, dư nợ Trả sau và số dư hiển thị (khả dụng trừ dư nợ, có thể âm).
  */
 export function WithdrawalPocketPicker({ pockets, value, onChange }: Props) {

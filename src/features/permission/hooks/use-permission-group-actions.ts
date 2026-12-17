@@ -32,9 +32,9 @@ export function usePermissionGroupActions(dialogs: PermissionGroupDialogs) {
     try {
       await remove.mutateAsync(dialogs.target.id);
       dialogs.close();
-      toast.success('Xoá nhóm quyền thành công');
+      toast.success('Xóa nhóm quyền thành công');
     } catch {
-      toast.error('Không xoá được nhóm quyền');
+      toast.error('Không xóa được nhóm quyền');
     }
   };
 

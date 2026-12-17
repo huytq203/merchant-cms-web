@@ -30,6 +30,7 @@ export default async function SubMerchantsPage({ searchParams }: Props) {
         filter={filter}
         merchantId={session.merchantIds[0]}
         canLock={hasAnyPermission(session.permissions, PERMISSION_GATES.subMerchantLock)}
+        canViewBalance={hasPermission(session.permissions, 'VIEW_BALANCE')}
         staticQr={{
           canView: hasAnyPermission(session.permissions, PERMISSION_GATES.terminalRead),
           canManage: hasAnyPermission(session.permissions, PERMISSION_GATES.terminalWrite),

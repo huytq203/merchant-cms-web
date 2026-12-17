@@ -86,7 +86,7 @@ describe("bank accounts container", () => {
     expect(screen.queryByRole("button", { name: /Thêm tài khoản/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sửa tài khoản/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /mặc định/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Xoá tài khoản/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Xóa tài khoản/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xem tài khoản/ })).toBeInTheDocument();
   });
 
@@ -524,7 +524,7 @@ describe("bank accounts container", () => {
 
   it("does not offer to delete an account still used by a Sub", async () => {
     renderContainer();
-    const remove = await screen.findByRole("button", { name: /Xoá tài khoản/ });
+    const remove = await screen.findByRole("button", { name: /Xóa tài khoản/ });
     expect(remove).toBeDisabled();
   });
 
@@ -532,7 +532,7 @@ describe("bank accounts container", () => {
     listReturns([{ ...account, assignedSubMerchants: [] }]);
     let body: Record<string, unknown> = {};
     let deleteChallenges = 0;
-    // B5: mã OTP xoá xin ở endpoint riêng của đúng TK (BE gắn ngữ cảnh BANK_ACCOUNT_DELETE:<id>), không dùng mã chung.
+    // B5: mã OTP xóa xin ở endpoint riêng của đúng TK (BE gắn ngữ cảnh BANK_ACCOUNT_DELETE:<id>), không dùng mã chung.
     mswServer.use(http.post(`${base}/${account.id}/delete/otp-challenge`, () => {
       deleteChallenges += 1;
       return HttpResponse.json(challenge);
@@ -543,12 +543,12 @@ describe("bank accounts container", () => {
       return new HttpResponse(null, { status: 204 });
     }));
     renderContainer();
-    await userEvent.click(await screen.findByRole("button", { name: /Xoá tài khoản/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Xóa tài khoản/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("note")).toHaveTextContent("không thể hoàn tác");
     expect(within(dialog).getByText("Vietcombank ******7890")).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Lý do/ }), "Không còn dùng");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Xoá tài khoản" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xóa tài khoản" }));
     expect(await screen.findByText(/0912•••678/)).toBeInTheDocument();
     expect(within(screen.getByRole("dialog")).getByText("Vietcombank ******7890")).toBeInTheDocument();
     await typeCode("123456");
@@ -574,8 +574,8 @@ describe("bank accounts container", () => {
       return HttpResponse.json({ message, code: "5756" }, { status: 409 });
     }));
     renderContainer();
-    await userEvent.click(await screen.findByRole("button", { name: /Xoá tài khoản/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Xoá tài khoản" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Xóa tài khoản/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Xóa tài khoản" }));
     await screen.findByText(/0912•••678/);
     await typeCode("111111");
     await userEvent.click(screen.getByRole("button", { name: "Xác nhận" }));

@@ -161,7 +161,7 @@ describe("bank account service", () => {
     expect(body).toEqual({ operation: "BANK_ACCOUNT_CHANGE", targetId: id });
   });
 
-  // B5 (QT-07): OTP xoá TK xin ở endpoint riêng của TK để BE gắn ngữ cảnh BANK_ACCOUNT_DELETE:<id>.
+  // B5 (QT-07): OTP xóa TK xin ở endpoint riêng của TK để BE gắn ngữ cảnh BANK_ACCOUNT_DELETE:<id>.
   it("requests the delete OTP challenge of one account (B5)", async () => {
     let called = 0;
     mswServer.use(http.post(`${base}/api/v1/merchant/bank-accounts/${id}/delete/otp-challenge`, () => {

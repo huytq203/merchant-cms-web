@@ -12,7 +12,7 @@ export function useWithdrawalCreateRequests() {
   const creation = useCreateWithdrawal();
   const cutoffCreation = useCreateWithdrawalsByCutoffDate();
 
-  /** Xoá lỗi của lần tạo trước để không hiện lỗi cũ trên số liệu mới. */
+  /** Xóa lỗi của lần tạo trước để không hiện lỗi cũ trên số liệu mới. */
   const resetCreation = () => {
     creation.reset();
     cutoffCreation.reset();

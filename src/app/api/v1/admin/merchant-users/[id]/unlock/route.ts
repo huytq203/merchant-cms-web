@@ -14,6 +14,6 @@ export async function POST(_request: Request, context: Context) {
   if (invalidId) return invalidId;
   const user = await requireOwnedUser(id, access.user);
   if (user instanceof NextResponse) return user;
-  if (!canUnlockUser(user)) return NextResponse.json({ message: "Không thể mở khoá người dùng" }, { status: 403 });
+  if (!canUnlockUser(user)) return NextResponse.json({ message: "Không thể mở khóa người dùng" }, { status: 403 });
   return serviceResponse(await unlockUser(id));
 }

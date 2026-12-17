@@ -8,7 +8,7 @@ export type OrderPageTab = "orders" | "ledger";
 
 type Props = {
   current: OrderPageTab;
-  /** Tab nào hiện tuỳ quyền: Đơn hàng cần VIEW_ORDER, Giao dịch merchant cần VIEW_TRANSACTION. */
+  /** Tab nào hiện tùy quyền: Đơn hàng cần VIEW_ORDER, Giao dịch merchant cần VIEW_TRANSACTION. */
   available: readonly OrderPageTab[];
 };
 

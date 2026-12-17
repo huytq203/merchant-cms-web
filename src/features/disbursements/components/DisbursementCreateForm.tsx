@@ -15,7 +15,7 @@ import { UnconfirmedOrderNotice } from "./UnconfirmedOrderNotice";
  */
 export function DisbursementCreateForm({ flow }: { flow: DisbursementCreateFlow }) {
   const { values, errors } = flow;
-  // Lệnh trước chưa xác nhận: mã YC + nội dung bị khoá, chỉ còn tra lại / xin OTP mới ở bước xem lại.
+  // Lệnh trước chưa xác nhận: mã YC + nội dung bị khóa, chỉ còn tra lại / xin OTP mới ở bước xem lại.
   const locked = flow.outcomeUnknown;
   const nameGate = flow.inquiry === null || flow.inquiry.status === "UNKNOWN" || (flow.inquiry.status === "NAME_MISMATCH" && !flow.mismatchAccepted);
   return (

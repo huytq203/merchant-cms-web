@@ -24,9 +24,9 @@ type Props = {
 
 const copy = {
   delete: {
-    title: "Xoá tài khoản ngân hàng",
-    description: "Chỉ xoá được tài khoản chưa gán Sub-merchant và chưa phát sinh giao dịch.",
-    action: "Xoá tài khoản",
+    title: "Xóa tài khoản ngân hàng",
+    description: "Chỉ xóa được tài khoản chưa gán Sub-merchant và chưa phát sinh giao dịch.",
+    action: "Xóa tài khoản",
   },
   default: {
     title: "Đặt làm tài khoản mặc định",
@@ -49,7 +49,7 @@ export function BankAccountTarget({ account, label }: { account: Pick<BankAccoun
 
 /** SRS 2.6.8 mục 7 (srs.md dòng 4671): đặt mặc định tự tắt cờ ở tài khoản mặc định cũ, nên nêu tên cả hai. */
 function Consequence({ kind, previousDefault }: { kind: BankConfirmKind; previousDefault?: BankAccount | null }) {
-  if (kind === "delete") return <DangerNotice>Tài khoản bị xoá vĩnh viễn khỏi danh mục và không thể hoàn tác.</DangerNotice>;
+  if (kind === "delete") return <DangerNotice>Tài khoản bị xóa vĩnh viễn khỏi danh mục và không thể hoàn tác.</DangerNotice>;
   if (!previousDefault) return null;
   return <BankAccountTarget account={previousDefault} label="Tài khoản mặc định hiện tại, sẽ thôi là mặc định" />;
 }

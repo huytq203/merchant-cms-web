@@ -24,10 +24,10 @@ export type DisbursementFieldErrors = Partial<Record<keyof DisbursementFields, s
 
 /**
  * Tra tên → xem trước → OTP → kết quả. Quy tắc chống chi hai lần: gặp 503 (6323), 5xx hay mất mạng lúc gửi thì lệnh CÓ
- * THỂ đã lưu, nên vào trạng thái "chưa xác nhận" BỀN: khoá mã yêu cầu + nội dung lệnh (BE idempotent theo Sub + mã YC,
+ * THỂ đã lưu, nên vào trạng thái "chưa xác nhận" BỀN: khóa mã yêu cầu + nội dung lệnh (BE idempotent theo Sub + mã YC,
  * đổi nội dung với cùng mã bị từ chối), gửi lại phải xin OTP mới (OTP dùng một lần) nhưng giữ nguyên mã. Trạng thái
  * này chỉ gỡ khi: gửi/tra lại ra lệnh, hoặc người dùng chủ động bỏ lệnh sau khi đã tra ("Tạo lệnh khác"). Tra lại
- * trả 404 "không có lệnh" cũng KHÔNG mở khoá (đường tạo có thể còn đang chạy ở BE): CẦN CHỐT. Lỗi 4xx khác (vd. OTP sai
+ * trả 404 "không có lệnh" cũng KHÔNG mở khóa (đường tạo có thể còn đang chạy ở BE): CẦN CHỐT. Lỗi 4xx khác (vd. OTP sai
  * 5732) KHÔNG làm mất trạng thái này. Trạng thái được lưu localStorage (không kèm OTP) để sống qua F5/đổi hình thức/đổi Sub.
  */
 export function useDisbursementCreateFlow(subId: string) {
@@ -69,8 +69,8 @@ export function useDisbursementCreateFlow(subId: string) {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [storeKey]);
 
-  // Tab khác (đã mở sẵn) vừa ghi lệnh chưa xác nhận cho cùng user + Sub: khoá luôn tab này. Chỉ nghe khi tab này chưa có
-  // lệnh chưa xác nhận của riêng nó (không ghi đè). Sự kiện xoá bản lưu bị bỏ qua có chủ ý: không tự mở khoá.
+  // Tab khác (đã mở sẵn) vừa ghi lệnh chưa xác nhận cho cùng user + Sub: khóa luôn tab này. Chỉ nghe khi tab này chưa có
+  // lệnh chưa xác nhận của riêng nó (không ghi đè). Sự kiện xóa bản lưu bị bỏ qua có chủ ý: không tự mở khóa.
   useEffect(() => {
     if (outcomeUnknown) return;
     const onStorage = (event: StorageEvent) => {
@@ -104,7 +104,7 @@ export function useDisbursementCreateFlow(subId: string) {
 
   /** Đổi thông tin nào của người nhận/số tiền đều làm kết quả tra tên, xem trước và OTP đã xin hết giá trị. */
   const change = <K extends keyof DisbursementFields>(field: K, value: DisbursementFields[K]) => {
-    // Đang chưa xác nhận lệnh trước: khoá mã YC và nội dung để lần gửi lại là đúng lệnh đó (không chi hai lần).
+    // Đang chưa xác nhận lệnh trước: khóa mã YC và nội dung để lần gửi lại là đúng lệnh đó (không chi hai lần).
     if (outcomeUnknown) return;
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
@@ -138,7 +138,7 @@ export function useDisbursementCreateFlow(subId: string) {
     setErrors(next);
   };
 
-  /** Tra tên chủ tài khoản nhận; cần ngân hàng + số tài khoản, tên khai báo là tuỳ chọn. */
+  /** Tra tên chủ tài khoản nhận; cần ngân hàng + số tài khoản, tên khai báo là tùy chọn. */
   const inquire = async () => {
     if (outcomeUnknown) return;
     if (!values.bankCode || !values.accountNumber.trim()) {
@@ -222,8 +222,8 @@ export function useDisbursementCreateFlow(subId: string) {
     sending.current = true;
     setBusy("send");
     setFailure(null);
-    // Ghi khoá TRƯỚC khi gửi: request có thể tới BE rồi trình duyệt bị reload/đóng trước khi có phản hồi. "Đang gửi" coi
-    // như chưa rõ kết quả; chỉ xoá khi có kết quả xác định (xem catch).
+    // Ghi khóa TRƯỚC khi gửi: request có thể tới BE rồi trình duyệt bị reload/đóng trước khi có phản hồi. "Đang gửi" coi
+    // như chưa rõ kết quả; chỉ xóa khi có kết quả xác định (xem catch).
     const wasUnconfirmed = outcomeUnknown;
     saveUnconfirmedOrder(storeKey, { values, inquiry, mismatchAccepted, savedAt: Date.now() });
     try {
@@ -246,7 +246,7 @@ export function useDisbursementCreateFlow(subId: string) {
     } catch (error) {
       setFailure(describeDisbursementError(error, "create"));
       if (isOutcomeUnknown(error)) {
-        // Lệnh có thể đã lưu: khoá mã/nội dung, ở lại bước OTP. OTP đã dùng nên phải xin mã mới rồi gửi lại cùng mã.
+        // Lệnh có thể đã lưu: khóa mã/nội dung, ở lại bước OTP. OTP đã dùng nên phải xin mã mới rồi gửi lại cùng mã.
         setOutcomeUnknown(true);
       } else {
         // Lỗi 4xx xác định (OTP sai, từ chối, validation): lệnh chưa được tạo nên bỏ bản lưu vừa ghi. Nếu trước đó đã
@@ -262,7 +262,7 @@ export function useDisbursementCreateFlow(subId: string) {
 
   /**
    * Sau khi chưa xác nhận được: tra lại lệnh theo mã. Có lệnh → sang kết quả. 404 "không có lệnh" chỉ cho biết lúc này
-   * chưa thấy (yêu cầu tạo có thể còn đang chạy ở BE) nên VẪN giữ khoá mã YC + nội dung; muốn mã mới phải "Tạo lệnh khác".
+   * chưa thấy (yêu cầu tạo có thể còn đang chạy ở BE) nên VẪN giữ khóa mã YC + nội dung; muốn mã mới phải "Tạo lệnh khác".
    */
   const checkExisting = async () => {
     setBusy("lookup");

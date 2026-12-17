@@ -12,7 +12,7 @@ type Props = {
 };
 
 /**
- * Cảnh báo bền khi chưa biết lệnh đã được tạo hay chưa (503/timeout lúc gửi). Mã yêu cầu và nội dung lệnh đang bị khoá
+ * Cảnh báo bền khi chưa biết lệnh đã được tạo hay chưa (503/timeout lúc gửi). Mã yêu cầu và nội dung lệnh đang bị khóa
  * để lần gửi lại là đúng lệnh đó. Lối thoát: tra lại theo mã, hoặc (sau khi đã tra) chủ động bỏ lệnh để tạo lệnh khác
  * kèm cảnh báo có thể chi hai lần.
  */

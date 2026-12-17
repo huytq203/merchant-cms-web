@@ -203,7 +203,7 @@ export const batchLineSchema = z.object({
 });
 
 /**
- * Tổng hợp trạng thái lệnh của một lô (disbursement trả đủ 7 khoá trạng thái hiển thị). Khoá thiếu được coi là 0.
+ * Tổng hợp trạng thái lệnh của một lô (disbursement trả đủ 7 khóa trạng thái hiển thị). Khóa thiếu được coi là 0.
  * Không có số tài khoản hay tên người nhận ở đây.
  */
 export const batchAggregateSchema = z.object({
@@ -216,7 +216,7 @@ export const batchAggregateSchema = z.object({
 
 /**
  * Chi tiết lô. `summary` null khi lô chưa gửi / chưa có lệnh / không đọc được (`summaryUnavailable`); hai trường là
- * tuỳ chọn để BE cũ chưa có khối tổng hợp vẫn đọc được.
+ * tùy chọn để BE cũ chưa có khối tổng hợp vẫn đọc được.
  */
 export const batchDetailSchema = z.object({
   batch: batchSummarySchema,

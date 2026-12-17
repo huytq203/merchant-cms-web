@@ -22,7 +22,7 @@ beforeEach(() => {
   requestBankDeleteOtp.mockResolvedValue({ success: true, data: challenge });
 });
 
-// B5 (QT-07): xin OTP xoá TK ở endpoint riêng của TK; chỉ TK thuộc Master của phiên, cần quyền quản lý TK.
+// B5 (QT-07): xin OTP xóa TK ở endpoint riêng của TK; chỉ TK thuộc Master của phiên, cần quyền quản lý TK.
 describe("bank account delete otp challenge route", () => {
   it("is refused without permission", async () => {
     getServerSession.mockResolvedValue({ merchantIds: [merchantId], subMerchantIds: [], permissions: [] });

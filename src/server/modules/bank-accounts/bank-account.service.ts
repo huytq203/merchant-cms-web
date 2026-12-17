@@ -76,8 +76,8 @@ export const requestSensitiveOtp = (
   });
 
 /**
- * B5 (03/12/2026, QT-07): xin OTP xoá đúng một TK. BE kiểm TK thuộc Master của phiên và xoá được trước khi phát mã,
- * rồi gắn mã với ngữ cảnh xoá TK đó; `DELETE /{id}` chỉ nhận mã từ thử thách này.
+ * B5 (03/12/2026, QT-07): xin OTP xóa đúng một TK. BE kiểm TK thuộc Master của phiên và xóa được trước khi phát mã,
+ * rồi gắn mã với ngữ cảnh xóa TK đó; `DELETE /{id}` chỉ nhận mã từ thử thách này.
  */
 export const requestBankDeleteOtp = (id: string): Promise<BeResult<BankOtpChallenge>> =>
   merchantClient().post({

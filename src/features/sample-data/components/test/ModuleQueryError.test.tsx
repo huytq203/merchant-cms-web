@@ -33,6 +33,6 @@ describe("ModuleQueryError", () => {
 describe("SampleDataBanner", () => {
   it("announces that the page shows sample data", () => {
     render(<SampleDataBanner />);
-    expect(screen.getByRole("status")).toHaveTextContent("Dữ liệu minh hoạ");
+    expect(screen.getByRole("status")).toHaveTextContent("Dữ liệu minh họa");
   });
 });

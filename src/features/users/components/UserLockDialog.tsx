@@ -5,14 +5,18 @@ import { ConfirmModal } from "@/components/modal/ConfirmModal";
 import { usePreservedValue } from "@/lib/hooks/use-preserved-value";
 import { DangerNotice } from "@/components/modal/ReasonConfirmModal";
 import { REASON_MAX_LENGTH, REASON_MIN_LENGTH, reasonSchema } from "@/lib/schemas/reason";
+import type { SessionMerchant } from "@/types/auth";
 import type { MerchantUser } from "../schemas/user.schema";
 import { UserIdentity } from "./UserIdentity";
+import { UserMerchantLine } from "./UserMerchantLine";
 import { nameOf } from "../utils/user-view";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: MerchantUser | null;
+  /** Code and name of the caller's merchants, to name the Merchant the user manages (SRS 11650). */
+  merchants?: SessionMerchant[];
   isPending: boolean;
   error?: string;
   onConfirm: (reason: string) => void;
@@ -21,7 +25,7 @@ interface Props {
 /** Câu chữ theo SRS "Confirm Modal — Khóa User" (srs.md dòng 11641–11662). */
 const SHORT_REASON_MESSAGE = "Lý do phải có ít nhất 10 ký tự.";
 
-export function UserLockDialog({ open, onOpenChange, user, isPending, error, onConfirm }: Props) {
+export function UserLockDialog({ open, onOpenChange, user, merchants = [], isPending, error, onConfirm }: Props) {
   const shown = usePreservedValue(user);
   const [reason, setReason] = useState("");
   const [wasOpen, setWasOpen] = useState(open);
@@ -52,6 +56,7 @@ export function UserLockDialog({ open, onOpenChange, user, isPending, error, onC
     >
       <div className="rounded-xl border border-border bg-page px-3.5 py-3">
         <UserIdentity name={nameOf(shown)} email={shown.email} />
+        <UserMerchantLine user={shown} merchants={merchants} />
       </div>
       <DangerNotice>Khóa tài khoản sẽ chặn truy cập tất cả Merchant và Ví của User</DangerNotice>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}

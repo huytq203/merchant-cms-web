@@ -10,7 +10,7 @@ import {
 type Context = { params: Promise<{ id: string }> };
 
 /**
- * B5 (03/12/2026, QT-07): xin OTP xoá một TK ngân hàng. Mã gắn với đúng TK này (BE `POST /{id}/delete/otp-challenge`);
+ * B5 (03/12/2026, QT-07): xin OTP xóa một TK ngân hàng. Mã gắn với đúng TK này (BE `POST /{id}/delete/otp-challenge`);
  * chỉ TK thuộc Master của phiên, người dùng có quyền quản lý TK.
  */
 export async function POST(_request: Request, context: Context) {

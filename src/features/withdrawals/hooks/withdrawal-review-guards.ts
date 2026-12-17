@@ -77,8 +77,8 @@ export function resolveCutoffReview(input: CutoffReviewInput): ReviewOutcome<Wit
 }
 
 /**
- * Khoá số liệu mà người dùng đã tick "thực nhận = 0" cho nó. Khi bản chụp đổi (số đơn, số tiền, phí, cấn trừ, thực nhận)
- * khoá đổi theo nên checkbox tự bỏ tick, buộc người dùng xác nhận lại trên số liệu mới.
+ * Khóa số liệu mà người dùng đã tick "thực nhận = 0" cho nó. Khi bản chụp đổi (số đơn, số tiền, phí, cấn trừ, thực nhận)
+ * khóa đổi theo nên checkbox tự bỏ tick, buộc người dùng xác nhận lại trên số liệu mới.
  */
 export function zeroNetFiguresKey(
   statement: WithdrawalStatement | null,

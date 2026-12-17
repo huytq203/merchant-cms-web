@@ -351,7 +351,7 @@ describe("SubBalanceMovementsDialog (thu-chi hộ khác, GĐ7)", () => {
     await openDialog({ initialPocket: "OTHER" });
     const topup = await screen.findByRole("button", { name: /Nạp để chi hộ/ });
     expect(topup).toHaveTextContent("trong đó trả nợ Trả sau 300.000 vnđ");
-    // Ghi nợ (chi hộ) và nhả giữ chỗ (xoá nợ đã ghi, không phải tiền trả nợ) không có dòng này.
+    // Ghi nợ (chi hộ) và nhả giữ chỗ (xóa nợ đã ghi, không phải tiền trả nợ) không có dòng này.
     expect(screen.getByRole("button", { name: /^Chi hộ/ })).not.toHaveTextContent("trả nợ Trả sau");
     expect(screen.getByRole("button", { name: /Trả lại chi hộ/ })).not.toHaveTextContent("trả nợ Trả sau");
   });

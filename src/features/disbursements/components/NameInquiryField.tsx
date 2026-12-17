@@ -9,7 +9,7 @@ import { DISBURSEMENT_BANK_OPTIONS } from "../constants/disbursement-banks";
 import type { DisbursementCreateFlow } from "../hooks/use-disbursement-create-flow";
 
 /**
- * Người nhận + tra tên bắt buộc. Tên khai báo là tuỳ chọn, chỉ để đối chiếu với tên ngân hàng: khác tên thì phải tick
+ * Người nhận + tra tên bắt buộc. Tên khai báo là tùy chọn, chỉ để đối chiếu với tên ngân hàng: khác tên thì phải tick
  * xác nhận chuyển cho chủ tài khoản theo ngân hàng; không tìm được tài khoản hay chưa tra được thì không đi tiếp.
  */
 export function NameInquiryField({ flow }: { flow: DisbursementCreateFlow }) {

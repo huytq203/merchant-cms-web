@@ -12,7 +12,7 @@ export const ORDER_STATUS_OPTIONS: StatusOption[] = [
   { value: "SUCCESS", label: "Thành công", variant: "soft-success" },
   { value: "FAILED", label: "Thất bại", variant: "soft-danger" },
   { value: "EXPIRED", label: "Hết hạn", variant: "secondary" },
-  { value: "CANCELLED", label: "Đã huỷ", variant: "soft-danger" },
+  { value: "CANCELLED", label: "Đã hủy", variant: "soft-danger" },
 ];
 
 /**

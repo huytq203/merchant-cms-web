@@ -207,7 +207,7 @@ export type PocketWithdrawalView = z.infer<typeof pocketWithdrawalViewSchema>;
 export const OVERDRAFT_OUTSTANDING_BLOCKER = "OVERDRAFT_OUTSTANDING";
 
 /**
- * `pockets` đọc từng ngăn BE gửi; khoá lạ hoặc ngăn hỏng bị bỏ để một ngăn lạ không làm hỏng cả màn. BE cũ (hoặc
+ * `pockets` đọc từng ngăn BE gửi; khóa lạ hoặc ngăn hỏng bị bỏ để một ngăn lạ không làm hỏng cả màn. BE cũ (hoặc
  * wallet-core chưa trả ngăn) không gửi/gửi rỗng → {} và màn rút quay về số cũ.
  */
 const pocketsSchema = z

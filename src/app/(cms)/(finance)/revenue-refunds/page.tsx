@@ -20,7 +20,7 @@ export default async function RevenueRefundsPage({ searchParams }: Props) {
   if (!hasPermission(user.permissions, "VIEW_REFUND")) return <AccessDenied />;
 
   const filter = parseRefundSearchParams(await searchParams);
-  // Kỳ mặc định "7 ngày gần nhất" tính từ hôm nay giờ VN; đưa xuống client để hai phía cùng một khoá query.
+  // Kỳ mặc định "7 ngày gần nhất" tính từ hôm nay giờ VN; đưa xuống client để hai phía cùng một khóa query.
   const today = vnToday();
   const query = toRefundQuery(filter, today);
   const [state, choices] = await Promise.all([

@@ -16,6 +16,6 @@ export const MERCHANT_STATUS_LABELS: Record<MerchantProfile["status"], StatusLab
   PENDING_APPROVAL: { label: "Chờ duyệt ĐVCNTT", tone: "warning" },
   ACTIVE: { label: "Hoạt động", tone: "success" },
   REJECTED: { label: "Bị từ chối", tone: "danger" },
-  LOCKED: { label: "Đã khoá", tone: "outline" },
+  LOCKED: { label: "Đã khóa", tone: "outline" },
   TERMINATED: { label: "Đã chấm dứt", tone: "outline" },
 };

@@ -126,7 +126,7 @@ export async function downloadDisbursementsCsv(filter: OrderListFilter): Promise
   });
   let response = await send();
   if (response.status === 401) {
-    // Cùng cách của apiClient: làm mới phiên một lần; không được thì về trang đăng nhập (đường xoá cookie rồi chuyển hướng).
+    // Cùng cách của apiClient: làm mới phiên một lần; không được thì về trang đăng nhập (đường xóa cookie rồi chuyển hướng).
     const refreshed = await fetch("/api/v1/admin/auth/refresh", { method: "POST", credentials: "include" }).then((r) => r.ok, () => false);
     if (refreshed) response = await send();
     if (response.status === 401) window.location.assign(new URL("/api/v1/admin/auth/session-expired", window.location.origin).href);

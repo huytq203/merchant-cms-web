@@ -2,11 +2,11 @@ import type { NameInquiry } from "../types/types";
 
 /**
  * Lưu lệnh chi hộ "chưa xác nhận" (503 6323/5xx/timeout lúc gửi) để khôi phục sau khi tải lại trang, đổi hình thức
- * Đơn lẻ/Theo lô hay đổi Sub rồi quay lại. Lý do: lệnh CÓ THỂ đã được lưu và sẽ chi; nếu khoá chỉ nằm trong bộ nhớ
+ * Đơn lẻ/Theo lô hay đổi Sub rồi quay lại. Lý do: lệnh CÓ THỂ đã được lưu và sẽ chi; nếu khóa chỉ nằm trong bộ nhớ
  * thì người dùng F5 rồi nhập lại với mã yêu cầu mới sẽ tạo lệnh thứ hai (chi hai lần).
  *
  * Chỉ lưu mã yêu cầu + nội dung lệnh + kết quả tra tên. KHÔNG lưu OTP hay session OTP (dùng một lần, nhạy cảm).
- * localStorage có thể ném lỗi (chế độ riêng tư, đầy, bị chặn): mọi hàm nuốt lỗi, khoá vẫn giữ trong bộ nhớ.
+ * localStorage có thể ném lỗi (chế độ riêng tư, đầy, bị chặn): mọi hàm nuốt lỗi, khóa vẫn giữ trong bộ nhớ.
  */
 export type StoredOrderFields = {
   merchantRequestCode: string;
@@ -19,7 +19,7 @@ export type StoredOrderFields = {
 
 export type StoredUnconfirmedOrder = {
   values: StoredOrderFields;
-  /** Kết quả tra tên lúc gửi: cần để sau khi khôi phục vẫn qua được cổng tra tên mà không phải sửa form (đã khoá). */
+  /** Kết quả tra tên lúc gửi: cần để sau khi khôi phục vẫn qua được cổng tra tên mà không phải sửa form (đã khóa). */
   inquiry: NameInquiry | null;
   mismatchAccepted: boolean;
   savedAt: number;
@@ -28,7 +28,7 @@ export type StoredUnconfirmedOrder = {
 const FIELD_KEYS: (keyof StoredOrderFields)[] = ["merchantRequestCode", "bankCode", "accountNumber", "accountName", "amount", "description"];
 const INQUIRY_STATUSES = ["VERIFIED", "NAME_MISMATCH", "UNKNOWN"];
 
-/** Khoá theo user + Sub: người khác đăng nhập chung trình duyệt hay Sub khác không bị dính lệnh này. */
+/** Khóa theo user + Sub: người khác đăng nhập chung trình duyệt hay Sub khác không bị dính lệnh này. */
 export const unconfirmedOrderKey = (userId: string, subId: string) =>
   `flexpay.disbursement.unconfirmed.v1:${userId}:${subId}`;
 
@@ -47,7 +47,7 @@ export function saveUnconfirmedOrder(key: string, order: StoredUnconfirmedOrder)
   try {
     window.localStorage.setItem(key, JSON.stringify(order));
   } catch {
-    // Storage hỏng: bỏ qua, khoá trong bộ nhớ vẫn hoạt động.
+    // Storage hỏng: bỏ qua, khóa trong bộ nhớ vẫn hoạt động.
   }
 }
 
@@ -66,13 +66,13 @@ export function clearUnconfirmedOrder(key: string): void {
   try {
     window.localStorage.removeItem(key);
   } catch {
-    // Không xoá được thì lần sau còn khoá: an toàn hơn là mất khoá.
+    // Không xóa được thì lần sau còn khóa: an toàn hơn là mất khóa.
   }
 }
 
 /**
- * Đăng xuất: xoá mọi bản lưu của user (mọi Sub) để người dùng sau trên cùng máy không đọc được STK/số tiền người nhận.
- * CẦN CHỐT: đăng xuất rồi đăng nhập lại sẽ mất khoá, nên BE idempotency theo mã YC là chốt chặn duy nhất lúc đó.
+ * Đăng xuất: xóa mọi bản lưu của user (mọi Sub) để người dùng sau trên cùng máy không đọc được STK/số tiền người nhận.
+ * CẦN CHỐT: đăng xuất rồi đăng nhập lại sẽ mất khóa, nên BE idempotency theo mã YC là chốt chặn duy nhất lúc đó.
  */
 export function clearUnconfirmedOrdersOfUser(userId: string): void {
   try {
@@ -84,6 +84,6 @@ export function clearUnconfirmedOrdersOfUser(userId: string): void {
     }
     keys.forEach((key) => window.localStorage.removeItem(key));
   } catch {
-    // Storage không dùng được thì cũng không có gì để xoá.
+    // Storage không dùng được thì cũng không có gì để xóa.
   }
 }

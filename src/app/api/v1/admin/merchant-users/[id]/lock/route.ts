@@ -17,6 +17,6 @@ export async function POST(request: Request, context: Context) {
   if (invalidId) return invalidId;
   const user = await requireOwnedUser(id, access.user);
   if (user instanceof NextResponse) return user;
-  if (!canLockUser(user, access.user.userId)) return NextResponse.json({ message: "Không thể khoá người dùng" }, { status: 403 });
+  if (!canLockUser(user, access.user.userId)) return NextResponse.json({ message: "Không thể khóa người dùng" }, { status: 403 });
   return serviceResponse(await lockUser(id, body.data.reason));
 }

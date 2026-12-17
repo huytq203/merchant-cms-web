@@ -11,7 +11,7 @@ type Props = {
   purpose: string;
   submitLabel: string;
   failure: string | null;
-  /** Kết quả lần gửi trước chưa rõ: nhắc xin mã mới, giữ nguyên mã yêu cầu (đã khoá) và cho tra lại lệnh. */
+  /** Kết quả lần gửi trước chưa rõ: nhắc xin mã mới, giữ nguyên mã yêu cầu (đã khóa) và cho tra lại lệnh. */
   unconfirmed?: boolean;
   isSubmitting: boolean;
   isResending: boolean;

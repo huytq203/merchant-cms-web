@@ -6,7 +6,7 @@ import { zeroNetFiguresKey } from "./withdrawal-review-guards";
 
 /**
  * State từ bước 2 trở đi: bản chụp số liệu đã xem lại, xác nhận thực nhận = 0, phiên OTP, câu lỗi và lệnh đã tạo.
- * Tick "thực nhận = 0" gắn với khoá số liệu ({@link zeroNetFiguresKey}): số liệu đổi thì tick tự mất.
+ * Tick "thực nhận = 0" gắn với khóa số liệu ({@link zeroNetFiguresKey}): số liệu đổi thì tick tự mất.
  */
 export function useWithdrawalReviewState() {
   const [step, setStep] = useState<WithdrawalCreateStep>("form");

@@ -46,7 +46,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// Không có SessionProvider trong test: hook dùng khoá "anonymous" cho user.
+// Không có SessionProvider trong test: hook dùng khóa "anonymous" cho user.
 const STORE_KEY = unconfirmedOrderKey("anonymous", SUB_ID);
 const ORDER_NOT_FOUND = new ApiError(404, "Không tìm thấy lệnh chi hộ", "RESOURCE_NOT_FOUND");
 
@@ -156,7 +156,7 @@ describe("useDisbursementCreateFlow", () => {
     expect(second.result.current.outcomeUnknown).toBe(true);
     expect(second.result.current.values).toMatchObject({ merchantRequestCode: code, bankCode: "VCB", accountNumber: "0123456789", amount: "1000000" });
     expect(second.result.current.inquiry).toEqual(verifiedInquiry);
-    // Đã khôi phục khoá: không sửa được mã YC, nhưng vẫn đi được tới OTP mới cùng mã.
+    // Đã khôi phục khóa: không sửa được mã YC, nhưng vẫn đi được tới OTP mới cùng mã.
     act(() => second.result.current.change("merchantRequestCode", "MA-MOI"));
     expect(second.result.current.values.merchantRequestCode).toBe(code);
     await act(async () => { await second.result.current.review(); });

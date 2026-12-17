@@ -101,6 +101,7 @@ function UserCommandDialogs({ dialogs, actions, actorId, onOpenChange, merchants
         open={activeDialog === "lock"}
         onOpenChange={onOpenChange}
         user={target}
+        merchants={merchants}
         isPending={commandAction.pending.lock}
         error={commandAction.error}
         onConfirm={(reason) => {

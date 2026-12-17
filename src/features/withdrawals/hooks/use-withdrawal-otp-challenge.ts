@@ -17,7 +17,7 @@ type Deps = {
 export function useWithdrawalOtpChallenge({ inputs, accountId, review, requests }: Deps) {
   const { statement, cutoffStatement } = review;
 
-  /** null = không còn bản chụp số liệu để gắn mã (ví dụ đã bị xoá khi đổi lựa chọn). */
+  /** null = không còn bản chụp số liệu để gắn mã (ví dụ đã bị xóa khi đổi lựa chọn). */
   const requestChallenge = (): Promise<SensitiveOtpChallenge> | null => {
     const subMerchantId = inputs.values.subMerchantId;
     if (cutoffStatement) {

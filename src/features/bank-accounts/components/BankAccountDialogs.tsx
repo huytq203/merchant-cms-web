@@ -94,7 +94,7 @@ export function BankAccountDialogs({ dialogs }: Props) {
       <BankOtpDialog
         open={active === "delete" && confirm.challenge !== null}
         account={target}
-        purpose="Xác nhận xoá vĩnh viễn tài khoản dưới đây."
+        purpose="Xác nhận xóa vĩnh viễn tài khoản dưới đây."
         challenge={confirm.challenge}
         isSubmitting={confirm.isSubmittingOtp}
         isResending={confirm.isResendingOtp}

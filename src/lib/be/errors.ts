@@ -130,7 +130,7 @@ export function merchantDomainErrorMessage(error: BeError): string {
   const message = domainErrorMessage(error);
   if (/cannot manage yourself/i.test(message)) return "Bạn không thể sửa chính mình";
   if (/cannot lock (the )?last (merchant )?administrator/i.test(message)) {
-    return "Không thể khoá quản trị viên cuối cùng. Hãy gán quyền quản trị cho người khác trước.";
+    return "Không thể khóa quản trị viên cuối cùng. Hãy gán quyền quản trị cho người khác trước.";
   }
   return message;
 }

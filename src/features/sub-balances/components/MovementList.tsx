@@ -37,7 +37,7 @@ function referenceLabel(movement: Movement): string | null {
 
 /**
  * CC-03 (19/11): phần tiền vào của dòng được dùng để trả dư nợ Trả sau (wallet-core giảm nợ trước, phần còn lại vào khả
- * dụng). BE gửi `overdraftDelta` âm cho cả dòng nhả giữ chỗ chi hộ nhưng đó là xoá khoản nợ đã ghi, không phải trả nợ nên
+ * dụng). BE gửi `overdraftDelta` âm cho cả dòng nhả giữ chỗ chi hộ nhưng đó là xóa khoản nợ đã ghi, không phải trả nợ nên
  * loại ra. Dòng ghi nợ (số dương) và dòng không có trường này (BE cũ) trả 0 = không hiện.
  */
 function repaidOverdraft(movement: Movement): number {

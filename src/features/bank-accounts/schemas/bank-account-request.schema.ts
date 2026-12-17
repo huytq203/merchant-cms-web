@@ -45,7 +45,7 @@ export const updateBankBodySchema = z.object({
 
 export const bankReasonBodySchema = z.object({ reason: reason.optional() });
 
-/** C10 (QT-07, SRS v5 2.6.9 mục 13): xoá TK ngân hàng bắt buộc xác thực OTP `BANK_ACCOUNT_CHANGE`. */
+/** C10 (QT-07, SRS v5 2.6.9 mục 13): xóa TK ngân hàng bắt buộc xác thực OTP `BANK_ACCOUNT_CHANGE`. */
 export const bankDeleteBodySchema = z.object({
   reason: reason.optional(),
   otp: bankOtpSchema,

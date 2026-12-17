@@ -87,7 +87,7 @@ export type BatchProgress = {
   rows: { status: DisbursementStatus; label: string; tone: StatusTone; count: number }[];
 };
 
-/** Tiến độ của lô từ tổng hợp disbursement: đủ 7 dòng trạng thái, khoá thiếu tính 0. */
+/** Tiến độ của lô từ tổng hợp disbursement: đủ 7 dòng trạng thái, khóa thiếu tính 0. */
 export function batchProgress(summary: BatchAggregate): BatchProgress {
   const rows = DISBURSEMENT_STATUSES.map((status) => ({
     status,

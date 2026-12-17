@@ -50,6 +50,6 @@ export function orderNote(status: OrderStatus, qrExpired: boolean): OrderNote {
     case "EXPIRED":
       return { tone: "warning", text: "Đơn đã hết hạn thanh toán. Hãy tạo đơn mới cho khách." };
     case "CANCELLED":
-      return { tone: "info", text: "Đơn đã được huỷ." };
+      return { tone: "info", text: "Đơn đã được hủy." };
   }
 }

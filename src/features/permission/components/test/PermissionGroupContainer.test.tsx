@@ -124,7 +124,7 @@ describe('permission group container', () => {
   it('keeps the group and shows the BE reason when deletion conflicts', async () => {
     renderContainer();
     mswServer.use(http.delete(`${base}/${id}`, () => HttpResponse.json({ message: 'Nhóm đang có người dùng' }, { status: 409 })));
-    await userEvent.click(await screen.findByRole('button', { name: 'Xoá Kế toán' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa Kế toán' }));
     await userEvent.click(screen.getByRole('button', { name: 'Xóa nhóm' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Nhóm đang có người dùng');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('permission group container', () => {
     Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: getAnimations });
     try {
       renderContainer();
-      await userEvent.click(await screen.findByRole('button', { name: 'Xoá Kế toán' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Xóa Kế toán' }));
       const dialog = await screen.findByRole('dialog');
       expect(within(dialog).getByRole('heading')).toHaveTextContent('Kế toán');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
@@ -153,7 +153,7 @@ describe('permission group container', () => {
     renderContainer();
     expect(await screen.findByRole('button', { name: 'Xem Hệ thống' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sửa Hệ thống' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Xoá Hệ thống' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xóa Hệ thống' })).not.toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: /Tên nhóm quyền/ }), 'Hệ thống');
     await userEvent.click(screen.getByRole('button', { name: 'Tìm kiếm' }));
     expect(push).toHaveBeenCalledWith('/permissions?page=1&pageSize=10&keyword=H%E1%BB%87+th%E1%BB%91ng');

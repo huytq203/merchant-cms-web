@@ -2,6 +2,7 @@
 
 import { DangerNotice, ReasonConfirmModal, type ReasonConfirmModalProps } from "@/components/modal/ReasonConfirmModal";
 import type { SubMerchantRow } from "../types";
+import { LockBalanceLine } from "./LockBalanceLine";
 
 export type ReasonDialogProps = {
   open: boolean;
@@ -10,7 +11,7 @@ export type ReasonDialogProps = {
   isLoading?: boolean;
   error?: string | null;
   /** The Sub-merchant being changed, named in the dialog so the action is never ambiguous. */
-  target?: Pick<SubMerchantRow, "code" | "name"> | null;
+  target?: Pick<SubMerchantRow, "id" | "code" | "name"> | null;
 };
 
 type Copy = Pick<ReasonConfirmModalProps, "title" | "description" | "reasonLabel" | "reasonPlaceholder" | "confirmLabel" | "confirmVariant" | "notice">;
@@ -39,6 +40,11 @@ export function ReasonDialog({ copy, target, ...rest }: ReasonDialogProps & { co
   return <ReasonConfirmModal {...copy} {...rest} target={target ? { title: target.name, subtitle: target.code } : null} />;
 }
 
-export function DialogActive(props: ReasonDialogProps) {
-  return <ReasonDialog copy={lockCopy} {...props} />;
+/** The balance line needs VIEW_BALANCE; without it the dialog shows no balance rather than a figure it cannot read. */
+export function DialogActive({ canViewBalance = false, ...props }: ReasonDialogProps & { canViewBalance?: boolean }) {
+  const balanceOf = canViewBalance && props.open ? props.target?.id : undefined;
+  const copy: Copy = balanceOf
+    ? { ...lockCopy, notice: <><LockBalanceLine subMerchantId={balanceOf} />{lockCopy.notice}</> }
+    : lockCopy;
+  return <ReasonDialog copy={copy} {...props} />;
 }

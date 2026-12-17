@@ -80,7 +80,7 @@ export function buildPermissionColumns(
                 onClick: () => actions.onEdit(row.original),
               },
               {
-                label: "Xoá",
+                label: "Xóa",
                 icon: <Trash2 className="h-4 w-4" />,
                 visible: editable,
                 onClick: () => actions.onDelete(row.original),
