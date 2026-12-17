@@ -11,13 +11,15 @@ export type PaymentMethodStatusItem = {
   reason: string | null;
 };
 
+/** Nhãn theo SRS Quản trị merchant v2 §2.6.16 bản 17/12/2026 ("Ví điện tử", thêm "Thẻ/tài khoản liên kết"). */
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   QR: "QR Code",
   DOMESTIC_CARD: "Thẻ nội địa",
   INTERNATIONAL_CARD: "Thẻ quốc tế",
-  LINKED_WALLET: "Ví liên kết",
+  LINKED_WALLET: "Ví điện tử",
   VIRTUAL_ACCOUNT: "Tài khoản định danh",
   FLEXPAY_WALLET: "Ví FlexPay",
+  LINKED_BANK: "Thẻ/tài khoản liên kết",
 };
 
 const LEVEL_LABELS: Record<string, string> = {

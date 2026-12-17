@@ -35,7 +35,8 @@ export const PAYMENT_METHOD_OPTIONS = [
   { value: "QR", label: "QR Code" },
   { value: "DOMESTIC_CARD", label: "Thẻ nội địa" },
   { value: "INTERNATIONAL_CARD", label: "Thẻ quốc tế" },
-  { value: "LINKED_WALLET", label: "Ví liên kết" },
+  // Nhãn theo SRS §2.6.16 bản 17/12/2026.
+  { value: "LINKED_WALLET", label: "Ví điện tử" },
   { value: "VIRTUAL_ACCOUNT", label: "Tài khoản định danh" },
 ];
 

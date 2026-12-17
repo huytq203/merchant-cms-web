@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  paymentMethodLabel,
   annotatePaymentMethodOptions,
   findUnavailableMethod,
   fromEffectivePaymentMethods,
@@ -38,6 +39,11 @@ const suspendedConfig: EffectivePaymentMethod = {
 };
 
 describe("payment method availability helpers (C14)", () => {
+  it("dùng nhãn theo SRS §2.6.16 bản 17/12/2026", () => {
+    expect(paymentMethodLabel("LINKED_WALLET")).toBe("Ví điện tử");
+    expect(paymentMethodLabel("LINKED_BANK")).toBe("Thẻ/tài khoản liên kết");
+  });
+
   it("keeps the full list of methods when suspended and maps Master / Sub-merchant level labels", () => {
     const items = fromEffectivePaymentMethods(suspendedConfig);
     expect(items).toHaveLength(2);
