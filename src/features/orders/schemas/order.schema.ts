@@ -62,16 +62,17 @@ export const orderResponseSchema = z.object({
  * hạn mặc định và việc ngân hàng có giữ hạn merchant chọn không; `defaultBank` là ngân hàng mặc định của hệ thống. Form
  * không hiện ngân hàng, chỉ dùng để biết phương thức nào tạo được đơn và hạn BE sẽ ghi.
  */
+// Mã ngân hàng để chuỗi (không enum): BE thêm ngân hàng mới thì form vẫn tải được thay vì khóa cả form vì parse lỗi.
 export const issuingOptionSchema = z.object({
   paymentMethod: z.string(),
-  bankCode: bankCodeSchema,
+  bankCode: z.string(),
   defaultValidityMinutes: z.number().int().positive(),
   merchantExpiryAllowed: z.boolean(),
 });
 export type IssuingOption = z.infer<typeof issuingOptionSchema>;
 
 export const orderCreationOptionsSchema = z.object({
-  defaultBank: bankCodeSchema,
+  defaultBank: z.string(),
   issuingOptions: z.array(issuingOptionSchema),
 });
 export type OrderCreationOptions = z.infer<typeof orderCreationOptionsSchema>;

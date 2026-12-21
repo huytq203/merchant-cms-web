@@ -415,7 +415,7 @@ describe("create order flow", () => {
     mswServer.use(http.get(`${base}/creation-options`, () => HttpResponse.json({ message: "Lỗi" }, { status: 500 })));
     renderContainer();
     const dialog = await openFormWithSub();
-    expect(await within(dialog).findByText(/Không tải được danh sách ngân hàng phát hành/, {}, { timeout: 5000 }))
+    expect(await within(dialog).findByText(/Không tải được danh sách phương thức tạo được đơn/, {}, { timeout: 5000 }))
       .toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Tạo đơn hàng" })).toBeDisabled();
   });
@@ -432,6 +432,17 @@ describe("create order flow", () => {
     expect(await within(dialog).findByText(/mở lại chính đơn/)).toBeInTheDocument();
     // Hạn đơn cũ (01/01/2999 giờ VN) — ngày hiển thị theo múi giờ máy chạy test nên chấp nhận cả 31/12/2998.
     expect(within(dialog).getByText(/\/(2998|2999) /)).toBeInTheDocument();
+  });
+
+  it("says the duplicate-code check failed instead of treating the code as new", async () => {
+    mswServer.use(http.get(base, ({ request }) => {
+      const code = new URL(request.url).searchParams.get("orderCode");
+      return code ? HttpResponse.json({ message: "Lỗi" }, { status: 500 }) : HttpResponse.json({ rows: [activeOrder], total: 1 });
+    }));
+    renderContainer();
+    const dialog = await fillValidForm();
+    await userEvent.tab();
+    expect(await within(dialog).findByText(/Không kiểm tra được mã đơn trùng/, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it("names the default expiry of a virtual account by its real length", async () => {

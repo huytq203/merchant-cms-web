@@ -35,7 +35,7 @@ export function OrderFormBody({ onCancel, onSubmit, isSubmitting, error, serverE
   const form = useOrderForm(onSubmit);
   const now = useNow(true);
   const [checkedCode, setCheckedCode] = useState("");
-  const duplicate = useDuplicateOrder(checkedCode);
+  const { order: duplicate, checkFailed: duplicateCheckFailed } = useDuplicateOrder(checkedCode);
   // Chốt 18/12/2026: không chọn sẵn Sub; chưa chọn Sub thì mọi trường còn lại khóa (SubRequiredFieldset).
   const subMerchantId = form.values.subMerchantId;
   const locked = !subMerchantId;
@@ -62,7 +62,14 @@ export function OrderFormBody({ onCancel, onSubmit, isSubmitting, error, serverE
 
   return (
     <form
-      onSubmit={(event) => form.submit(event, { paymentMethod, issuing })}
+      onSubmit={(event) => {
+        // Nút đã khóa khi Terminal lỗi, nhưng Enter trong ô nhập vẫn gửi form: phương thức có thể thuộc cấu hình Terminal.
+        if (terminals.isError) {
+          event.preventDefault();
+          return;
+        }
+        form.submit(event, { paymentMethod, issuing });
+      }}
       className="flex min-h-0 flex-1 flex-col gap-4"
     >
       <DialogHeader className="mb-0">
@@ -110,6 +117,11 @@ export function OrderFormBody({ onCancel, onSubmit, isSubmitting, error, serverE
           {methods.blockedReason ? <Notice tone="warning">{methods.blockedReason}</Notice> : null}
           {/* Mã đã có đơn chưa thanh toán: gửi lại đúng thông tin thì BE trả lại chính đơn đó nên hạn là hạn của đơn cũ. */}
           <OrderPreview amount={amount} expiresAt={duplicate ? parseExpiredAt(duplicate.expiredAt) : expiry.expiresAt} />
+          {duplicateCheckFailed ? (
+            <Notice tone="warning">
+              Không kiểm tra được mã đơn trùng. Nếu mã này đã có đơn chưa thanh toán, hạn thanh toán có thể khác hiển thị.
+            </Notice>
+          ) : null}
           {duplicate ? (
             <Notice tone="warning">
               <b>Mã này đã có.</b> Đơn {duplicate.orderCode} chưa thanh toán: gửi lại đúng thông tin sẽ mở lại chính đơn
