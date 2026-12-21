@@ -1,5 +1,6 @@
 import { formatAmount, formatDate } from "@/lib/utils/helper";
 
+/** `expiresAt` null: chưa biết hạn (đang tải thông số hạn); mọi đơn đều có hạn nên không hiện "Không hết hạn". */
 type Props = { amount: number; expiresAt: Date | null };
 
 /** What the customer will pay and when the QR closes, before the order exists. The fee is only known after creation. */
@@ -16,7 +17,7 @@ export function OrderPreview({ amount, expiresAt }: Props) {
       </div>
       <div className="flex items-center justify-between gap-3">
         <dt className="text-muted-foreground">Hết hạn lúc</dt>
-        <dd className="font-semibold tabular-nums">{expiresAt ? formatDate(expiresAt.toISOString()) : "Không hết hạn"}</dd>
+        <dd className="font-semibold tabular-nums">{expiresAt ? formatDate(expiresAt.toISOString()) : "—"}</dd>
       </div>
     </dl>
   );

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { formatSubMerchantIds, parseSubMerchantIds } from "@/features/sub-merchants/utils/sub-merchant-ids";
 import { orderStatusSchema } from "./schemas/order.schema";
 import { orderRequest } from "./order-api";
+import type { OrderCreationOptions } from "./schemas/order.schema";
 import type { Order, OrderListFilter, OrderListResult } from "./types/types";
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -46,6 +47,12 @@ export const orderQueries = {
   list: (filter: OrderListFilter) => queryOptions({
     queryKey: ["orders", "list", filter] as const,
     queryFn: () => orderRequest<OrderListResult>(`?${toOrderSearchParams(filter)}`),
+  }),
+  /** Thời hạn mã thanh toán theo cấu hình BE: đổi rất hiếm nên giữ lâu, không tải lại mỗi lần mở form. */
+  creationOptions: () => queryOptions({
+    queryKey: ["orders", "creation-options"] as const,
+    queryFn: () => orderRequest<OrderCreationOptions>("/creation-options"),
+    staleTime: 30 * 60_000,
   }),
   detail: (id: string) => queryOptions({
     queryKey: ["orders", "detail", id] as const,

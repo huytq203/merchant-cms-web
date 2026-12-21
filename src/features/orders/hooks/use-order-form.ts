@@ -1,85 +1,102 @@
 import { useState, type FormEvent } from "react";
 import { orderFormSchema, type OrderFormData } from "../schemas/order.schema";
 import { generateOrderCode } from "../utils/order-code";
-import { readLastBank, writeLastBank } from "../utils/order-preferences";
+import type { IssuingOption } from "../schemas/order.schema";
+import { submittedExpiryMinutes } from "../utils/order-expiry";
 
 export type OrderFormFields = {
   subMerchantId: string;
   terminalId: string;
-  bankCode: string;
   orderCode: string;
   amount: string;
+  /** Rỗng = chưa chọn hoặc vừa bị xóa vì đổi Sub/Terminal; form điền lại theo cấu hình mới (`pickPaymentMethod`). */
   paymentMethod: string;
   expiryMinutes: string;
   orderDescription: string;
 };
 
 const SUB_REQUIRED = "Chọn Sub-merchant nhận tiền";
+const METHOD_REQUIRED = "Chưa có phương thức thanh toán khả dụng cho đơn này";
 
 export type OrderFormErrors = Partial<Record<keyof OrderFormFields, string>>;
 
+/**
+ * Chốt 18/12/2026: không chọn sẵn Sub (kể cả Sub mặc định), người dùng chọn Sub trước rồi mới điền phần còn lại.
+ * Chốt 21/12/2026: không có "Ngân hàng nhận tiền"; merchant không chọn ngân hàng, BE gán theo phương thức.
+ */
 const BLANK: OrderFormFields = {
   subMerchantId: "",
   terminalId: "",
-  bankCode: "",
   orderCode: "",
   amount: "",
-  paymentMethod: "QR",
+  paymentMethod: "",
   expiryMinutes: "0",
   orderDescription: "",
 };
+
+/**
+ * Đổi Sub thì Terminal và phương thức thuộc Sub cũ không còn đúng; đổi Terminal thì phương thức theo Terminal mới.
+ * Xóa chúng để form điền lại theo cấu hình của lựa chọn mới.
+ */
+function dependentsReset(field: keyof OrderFormFields): Partial<OrderFormFields> {
+  if (field === "subMerchantId") return { terminalId: "", paymentMethod: "" };
+  if (field === "terminalId") return { paymentMethod: "" };
+  return {};
+}
 
 function toSchemaInput(values: OrderFormFields) {
   return {
     orderCode: values.orderCode,
     orderDescription: values.orderDescription,
     amount: values.amount,
-    bankCode: values.bankCode || undefined,
-    paymentMethod: values.paymentMethod,
+    paymentMethod: values.paymentMethod || undefined,
     expiryMinutes: values.expiryMinutes,
     ...(values.subMerchantId ? { subMerchantId: values.subMerchantId } : {}),
     ...(values.terminalId ? { terminalId: values.terminalId } : {}),
   };
 }
 
-/**
- * @param fallbackSubMerchantId Sub shown as chosen when the user has not picked one (the only Sub in
- *   scope, or the default one). It is sent with the order so the Terminal list and the order always
- *   refer to the same Sub; empty means no Sub can be assumed and the user must pick one.
- */
-export function useOrderForm(onSubmit: (values: OrderFormData) => Promise<void>, fallbackSubMerchantId = "") {
-  const [values, setValues] = useState<OrderFormFields>(() => ({ ...BLANK, bankCode: readLastBank() }));
+export function useOrderForm(onSubmit: (values: OrderFormData) => Promise<void>) {
+  const [values, setValues] = useState<OrderFormFields>(BLANK);
   const [errors, setErrors] = useState<OrderFormErrors>({});
 
   const change = <K extends keyof OrderFormFields>(field: K, value: OrderFormFields[K]) => {
-    // A Terminal belongs to one Sub-merchant, so switching the Sub-merchant drops the chosen Terminal.
-    setValues((current) => ({ ...current, [field]: value, ...(field === "subMerchantId" ? { terminalId: "" } : {}) }));
+    setValues((current) => ({ ...current, [field]: value, ...dependentsReset(field) }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
   const generateCode = () => change("orderCode", generateOrderCode());
 
-  const submit = (event: FormEvent) => {
+  /**
+   * @param shown phương thức đang hiển thị (lựa chọn của người dùng, hoặc giá trị form tự điền lại theo cấu hình hiệu
+   *   lực khi người dùng chưa chọn) và quy tắc hạn của ngân hàng BE sẽ gán cho phương thức đó.
+   */
+  const submit = (event: FormEvent, shown: { paymentMethod: string; issuing: IssuingOption | undefined }) => {
+    const { paymentMethod } = shown;
     event.preventDefault();
-    const subMerchantId = values.subMerchantId || fallbackSubMerchantId;
-    const parsed = orderFormSchema.safeParse(toSchemaInput({ ...values, subMerchantId }));
+    // Mọi đơn cần biết Sub trước: Sub quyết định Terminal và phương thức nào dùng được.
+    if (!values.subMerchantId) {
+      setErrors({ subMerchantId: SUB_REQUIRED });
+      return;
+    }
+    // Nút "Tạo đơn hàng" đã khóa khi chưa có phương thức, nhưng Enter trong ô nhập vẫn gửi form.
+    if (!paymentMethod) {
+      setErrors({ paymentMethod: METHOD_REQUIRED });
+      return;
+    }
+    // Ngân hàng giữ hạn cố định (QR Vietcombank) thì không gửi hạn, để hạn chọn lúc trước không đi theo (chốt 21/12/2026).
+    const expiryMinutes = submittedExpiryMinutes(shown.issuing, values.expiryMinutes);
+    const parsed = orderFormSchema.safeParse(toSchemaInput({ ...values, paymentMethod, expiryMinutes }));
     if (!parsed.success) {
       const next: OrderFormErrors = {};
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
         if (typeof field === "string" && !(field in next)) next[field as keyof OrderFormFields] = issue.message;
       }
-      if (!subMerchantId && !next.subMerchantId) next.subMerchantId = SUB_REQUIRED;
       setErrors(next);
       return;
     }
-    // Every order needs a known Sub first: it decides where the money goes and which Terminals fit.
-    if (!subMerchantId) {
-      setErrors({ subMerchantId: SUB_REQUIRED });
-      return;
-    }
     setErrors({});
-    writeLastBank(parsed.data.bankCode);
     void onSubmit(parsed.data);
   };
 

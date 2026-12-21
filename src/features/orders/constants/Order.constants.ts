@@ -26,11 +26,6 @@ const ORDER_STATUS_ALIAS_OPTIONS: StatusOption[] = [
 /** Mọi trạng thái có thể hiển thị: lựa chọn của bộ lọc cộng với alias chuyển tiếp. */
 export const ORDER_STATUS_DISPLAY_OPTIONS: StatusOption[] = [...ORDER_STATUS_OPTIONS, ...ORDER_STATUS_ALIAS_OPTIONS];
 
-export const BANK_OPTIONS = [
-  { value: "VCB", label: "Vietcombank" },
-  { value: "VPB", label: "VPBank" },
-];
-
 export const PAYMENT_METHOD_OPTIONS = [
   { value: "QR", label: "QR Code" },
   { value: "DOMESTIC_CARD", label: "Thẻ nội địa" },
@@ -40,8 +35,11 @@ export const PAYMENT_METHOD_OPTIONS = [
   { value: "VIRTUAL_ACCOUNT", label: "Tài khoản định danh" },
 ];
 
-export const EXPIRY_OPTIONS = [
-  { value: "0", label: "Không hết hạn" },
+/**
+ * Hạn merchant chọn được cho Tài khoản định danh. Không có "Không hết hạn": đơn không chọn hạn vẫn hết hạn theo mặc định
+ * của BE (xem `expiryOptions`). QR không dùng danh sách này: hạn QR theo ngân hàng (chốt 21/12/2026).
+ */
+export const EXPIRY_CHOICES = [
   { value: "60", label: "1 giờ" },
   { value: "720", label: "12 giờ" },
   { value: "1440", label: "24 giờ" },

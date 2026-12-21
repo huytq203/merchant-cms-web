@@ -5,7 +5,7 @@ import { Notice } from "@/components/page/Notice";
 import { Button } from "@/components/ui/button/Button";
 import { formatAmount, formatDate } from "@/lib/utils/helper";
 import { OrderStatusBadge } from "../columns/Order.column";
-import { BANK_OPTIONS, PAYMENT_METHOD_OPTIONS, labelOf } from "../constants/Order.constants";
+import { PAYMENT_METHOD_OPTIONS, labelOf } from "../constants/Order.constants";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
 import { canCancelOrder, isOrderQrExpired } from "../utils/order-mapper";
@@ -43,7 +43,7 @@ function OrderFields({ order }: { order: Order }) {
         <DetailItem label="Nhận tiền về">{named(order.subMerchantCode, order.subMerchantName, "Chưa có")}</DetailItem>
         <DetailItem label="Terminal">{named(order.terminalCode, order.terminalName, "Không gắn Terminal")}</DetailItem>
         <DetailItem label="Phương thức">{labelOf(PAYMENT_METHOD_OPTIONS, order.acceptedPaymentMethod)}</DetailItem>
-        <DetailItem label="Ngân hàng">{labelOf(BANK_OPTIONS, order.bankCode)}</DetailItem>
+        {/* Không hiện ngân hàng nhận tiền: thuộc cấu hình phía FlexPay/Admin, merchant không chọn (chốt 21/12/2026). */}
         <DetailItem label="Ngày tạo">{formatDate(order.createdAt)}</DetailItem>
         <DetailItem label="Thời gian thanh toán">{order.paidAt ? formatDate(order.paidAt) : "—"}</DetailItem>
         <DetailItem label="Hết hạn">{order.expiredAt ? formatDate(order.expiredAt) : "Không hết hạn"}</DetailItem>

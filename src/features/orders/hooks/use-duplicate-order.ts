@@ -3,8 +3,8 @@ import { orderQueries } from "../order-queries";
 import type { Order } from "../types/types";
 
 /**
- * An unpaid order that already uses this code. BE answers a repeated code by updating that order and
- * issuing a new QR, so the form warns before the merchant overwrites it by accident.
+ * Đơn chưa thanh toán đã dùng mã này. BE trả lại chính đơn đó (mã thanh toán và hạn cũ) khi gửi lại đúng thông tin,
+ * và từ chối khi khác thông tin, nên form báo trước để merchant không tưởng là tạo đơn mới.
  */
 export function useDuplicateOrder(orderCode: string): Order | undefined {
   const code = orderCode.trim();

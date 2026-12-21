@@ -67,26 +67,30 @@ describe("order contract", () => {
 
   it("rejects non-positive, fractional and malformed amounts", () => {
     for (const amount of [0, -5, 10.5, "abc", ""]) {
-      expect(orderFormSchema.safeParse({ orderCode: "O", amount, bankCode: "VCB" }).success).toBe(false);
+      expect(orderFormSchema.safeParse({ orderCode: "O", amount, paymentMethod: "QR" }).success).toBe(false);
     }
-    expect(orderFormSchema.safeParse({ orderCode: "O", amount: "1500000", bankCode: "VCB" }).success).toBe(true);
+    expect(orderFormSchema.safeParse({ orderCode: "O", amount: "1500000", paymentMethod: "QR" }).success).toBe(true);
   });
 
   it("omits empty optional strings from the create request", () => {
-    const form = orderFormSchema.parse({ orderCode: "O", amount: 1000, bankCode: "VCB", orderDescription: " " });
+    const form = orderFormSchema.parse({ orderCode: "O", amount: 1000, paymentMethod: "QR", orderDescription: " " });
     expect(toOrderCreateRequest(form, sample.merchantId)).toEqual({
       merchantId: sample.merchantId,
       orderCode: "O",
       amount: 1000,
-      bankCode: "VCB",
       currency: "VND",
       paymentMethod: "QR",
     });
   });
 
+  it("needs a payment method and never carries a bank (chốt 21/12/2026: merchant không chọn ngân hàng)", () => {
+    expect(orderFormSchema.safeParse({ orderCode: "O", amount: 1000 }).success).toBe(false);
+    expect(orderFormSchema.parse({ orderCode: "O", amount: 1000, paymentMethod: "QR", bankCode: "VPB" })).not.toHaveProperty("bankCode");
+  });
+
   it("converts an expiry choice into a business-time expiredAt", () => {
     const now = new Date("2026-10-05T04:00:00Z");
-    const form = orderFormSchema.parse({ orderCode: "O", amount: 1000, bankCode: "VCB", expiryMinutes: "60" });
+    const form = orderFormSchema.parse({ orderCode: "O", amount: 1000, paymentMethod: "QR", expiryMinutes: "60" });
     expect(toOrderCreateRequest(form, sample.merchantId, now)).toMatchObject({ expiredAt: "2026-10-05T12:00:00" });
     expect(toExpiredAt(0, now)).toBeUndefined();
   });

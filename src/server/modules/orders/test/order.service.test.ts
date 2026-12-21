@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mswServer } from "@/test/msw";
-import { cancelOrder, createOrder, getOrder, listOrders, refreshOrderQr } from "../order.service";
+import { cancelOrder, createOrder, getOrder, getOrderCreationOptions, listOrders, refreshOrderQr } from "../order.service";
 
 const base = "https://merchant.test";
 const path = `${base}/api/v1/merchant/orders`;
@@ -98,9 +98,16 @@ describe("order service", () => {
       body = await request.json();
       return HttpResponse.json(envelope(order));
     }));
-    const values = { orderCode: "INV-1", amount: 150000, currency: "VND" as const, bankCode: "VCB" as const, paymentMethod: "QR" as const };
+    // Chốt 21/12/2026: không gửi ngân hàng, BE gán theo phương thức.
+    const values = { orderCode: "INV-1", amount: 150000, currency: "VND" as const, paymentMethod: "QR" as const };
     expect(await createOrder(values, merchantId)).toMatchObject({ success: true });
     expect(body).toEqual({ ...values, merchantId });
+  });
+
+  it("reads the issuing banks and their expiry rules for the create form", async () => {
+    const options = { defaultBank: "VCB", issuingOptions: [{ paymentMethod: "QR", bankCode: "VCB", defaultValidityMinutes: 30, merchantExpiryAllowed: false }] };
+    mswServer.use(http.get(`${path}/creation-options`, () => HttpResponse.json(envelope(options))));
+    expect(await getOrderCreationOptions()).toEqual({ success: true, data: options });
   });
 
   it("refreshes the QR without a body", async () => {

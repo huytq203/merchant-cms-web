@@ -45,11 +45,20 @@ function listReturns(rows: Order[]) {
 beforeEach(() => {
   listReturns([activeOrder]);
   mswServer.use(http.get(`${base}/${activeOrder.id}`, () => HttpResponse.json(activeOrder)));
-  // Every Merchant has at least its default Sub-merchant, which the order form preselects.
+  // Every Merchant has at least its default Sub-merchant; the form still makes the user pick it (18/12/2026).
   mswServer.use(http.get("/api/v1/admin/sub-merchants/choices", () => HttpResponse.json([
     { id: "11111111-1111-4111-8111-111111111111", code: "MC1-S001", name: "Halo tech", status: "ACTIVE", isDefault: true },
   ])));
   mswServer.use(http.get("/api/v1/admin/terminals", () => HttpResponse.json({ rows: [], total: 0 })));
+  // QR qua Vietcombank (hạn cố định 45 phút) hoặc VPBank (giữ hạn chọn); Tài khoản định danh chỉ VPBank (21/12/2026).
+  mswServer.use(http.get(`${base}/creation-options`, () => HttpResponse.json({
+    defaultBank: "VCB",
+    issuingOptions: [
+      { paymentMethod: "QR", bankCode: "VCB", defaultValidityMinutes: 45, merchantExpiryAllowed: false },
+      { paymentMethod: "QR", bankCode: "VPB", defaultValidityMinutes: 30, merchantExpiryAllowed: true },
+      { paymentMethod: "VIRTUAL_ACCOUNT", bankCode: "VPB", defaultValidityMinutes: 30, merchantExpiryAllowed: true },
+    ],
+  })));
   mswServer.use(http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
     masterMerchantId: merchantId,
     subMerchantId: "11111111-1111-4111-8111-111111111111",
@@ -66,6 +75,24 @@ beforeEach(() => {
     ],
   })));
 });
+type Availability = { method: string; available: boolean; suspendedAt?: string | null; reason?: string | null };
+
+/** Cấu hình PTTT hiệu lực (`GET /payment-methods`) cho một phạm vi. */
+function effective(availability: Availability[], source = "MASTER") {
+  return {
+    masterMerchantId: merchantId,
+    subMerchantId: null,
+    terminalId: null,
+    source,
+    configured: true,
+    active: availability.some((entry) => entry.available),
+    suspendedAt: null,
+    enabledMethods: availability.map((entry) => entry.method),
+    acceptingMethods: availability.filter((entry) => entry.available).map((entry) => entry.method),
+    methodAvailability: availability.map((entry) => ({ suspendedAt: null, reason: null, ...entry })),
+  };
+}
+
 afterEach(() => {
   window.localStorage.clear();
   cleanup();
@@ -77,9 +104,16 @@ async function chooseOption(scope: HTMLElement, field: RegExp, name: RegExp) {
   await userEvent.click(await screen.findByRole("option", { name }));
 }
 
-async function fillValidForm() {
+/** Chốt 18/12/2026: form không chọn sẵn Sub, người dùng phải chọn Sub trước mới điền được phần còn lại. */
+async function openFormWithSub(sub: RegExp = /Halo tech/) {
+  await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
   const dialog = await screen.findByRole("dialog");
-  await chooseOption(dialog, /Ngân hàng/, /Vietcombank/);
+  await chooseOption(dialog, /Sub-merchant/, sub);
+  return dialog;
+}
+
+async function fillValidForm() {
+  const dialog = await openFormWithSub();
   await userEvent.type(within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ }), "INV-9");
   await userEvent.type(within(dialog).getByRole("textbox", { name: /Số tiền/ }), "250000");
   return dialog;
@@ -119,7 +153,6 @@ describe("create order modal", () => {
       return HttpResponse.json(activeOrder, { status: 201 });
     }));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
     const dialog = await fillValidForm();
     const amount = within(dialog).getByRole("textbox", { name: /Số tiền/ });
     await userEvent.clear(amount);
@@ -138,12 +171,13 @@ describe("create order modal", () => {
     }));
     mswServer.use(http.get(`${base}/${activeOrder.id}`, () => HttpResponse.json(makeOrder({ orderCode: "INV-9", qrCode: "new-qr" }))));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
     const dialog = await fillValidForm();
     await userEvent.dblClick(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
     await waitFor(() => expect(screen.getByTitle(/Mã QR đơn INV-9/)).toBeInTheDocument());
     expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toMatchObject({ orderCode: "INV-9", amount: 250000, bankCode: "VCB", paymentMethod: "QR" });
+    expect(bodies[0]).toMatchObject({ orderCode: "INV-9", amount: 250000, paymentMethod: "QR" });
+    // Merchant không chọn ngân hàng nhận tiền: BE gán theo phương thức (chốt 21/12/2026).
+    expect(bodies[0]).not.toHaveProperty("bankCode");
   });
 
   it("shows a BE field error on its field and keeps the modal open", async () => {
@@ -151,38 +185,38 @@ describe("create order modal", () => {
       HttpResponse.json({ message: "Dữ liệu không hợp lệ", details: { amount: "Vượt hạn mức giao dịch" } }, { status: 400 }),
     ));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
     const dialog = await fillValidForm();
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
     expect(await within(dialog).findByText("Vượt hạn mức giao dịch")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("keeps suspended payment methods visible with Tạm thời không khả dụng warning and shows BE 5527 verbatim (C14)", async () => {
+  it("does not treat a failed payment-method load as 'no method' and blocks creating", async () => {
+    mswServer.use(http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({ message: "Lỗi" }, { status: 500 })));
+    renderContainer();
+    const dialog = await openFormWithSub();
+    // Hook thử lại một lần (cách ~1 giây) trước khi báo lỗi.
+    expect(await within(dialog).findByText(/Không tải được phương thức thanh toán/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Tạo đơn hàng" })).toBeDisabled();
+  });
+
+  it("blocks creating when the Sub-merchant has no method an order can be created with, and says why", async () => {
     const suspendedReason = "Tạm thời không khả dụng do hình thức thanh toán đang bị ngừng ở cấp Master";
-    const blocked5527 = "Hình thức thanh toán QR tạm thời không khả dụng do đang bị ngừng ở cấp Master";
+    const posts = vi.fn();
     mswServer.use(
-      http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
-        masterMerchantId: merchantId,
-        subMerchantId: "11111111-1111-4111-8111-111111111111",
-        terminalId: null,
-        source: "MASTER",
-        configured: true,
-        active: false,
-        suspendedAt: "MASTER",
-        enabledMethods: ["QR"],
-        acceptingMethods: [],
-        methodAvailability: [{ method: "QR", available: false, suspendedAt: "MASTER", reason: suspendedReason }],
-      })),
-      http.post(base, () => HttpResponse.json({ message: blocked5527, code: "5527" }, { status: 400 })),
+      http.get("/api/v1/admin/payment-methods", () => HttpResponse.json(effective([
+        { method: "QR", available: false, suspendedAt: "MASTER", reason: suspendedReason },
+      ]))),
+      http.post(base, () => {
+        posts();
+        return HttpResponse.json(activeOrder, { status: 201 });
+      }),
     );
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await fillValidForm();
-    expect(await within(dialog).findByText(suspendedReason)).toBeInTheDocument();
-    expect(within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ })).toHaveTextContent(/Tạm thời không khả dụng/);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
-    expect(await within(dialog).findByText(blocked5527)).toBeInTheDocument();
+    const dialog = await openFormWithSub();
+    expect(await within(dialog).findByText(new RegExp(suspendedReason))).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Tạo đơn hàng" })).toBeDisabled();
+    expect(posts).not.toHaveBeenCalled();
   });
 });
 
@@ -260,37 +294,157 @@ describe("create order flow", () => {
       { id: "77777777-7777-4777-8777-777777777777", tid: "TML000068", name: "Quầy Sub khác", subMerchantId: otherSubId },
     ], (url) => queries.push(url));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openFormWithSub();
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Terminal/ }));
     expect(await screen.findByRole("option", { name: /TML000001/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /TML000068/ })).not.toBeInTheDocument();
     expect(queries.at(-1)?.searchParams.get("subMerchantId")).toBe(subId);
   });
 
-  it("requires a Sub-merchant before a Terminal when none is the default", async () => {
-    mswServer.use(
-      http.get("/api/v1/admin/sub-merchants/choices", () => HttpResponse.json([
-        { id: subId, code: "MC1-S001", name: "Halo tech", status: "ACTIVE", isDefault: false },
-        { id: otherSubId, code: "MC1-S002", name: "Halo shop", status: "ACTIVE", isDefault: false },
-      ])),
-    );
-    const posts = vi.fn();
-    mswServer.use(http.post(base, () => {
-      posts();
-      return HttpResponse.json(makeOrder({}), { status: 201 });
-    }));
+  it("keeps every other field grey and disabled until a Sub-merchant is chosen, even with a default Sub", async () => {
     renderContainer();
     await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await fillValidForm();
+    const dialog = await screen.findByRole("dialog");
+    // Chốt 18/12/2026: không chọn sẵn Sub mặc định.
+    expect(within(dialog).getByRole("combobox", { name: /Sub-merchant/ })).toBeEnabled();
+    // Chốt 21/12/2026: không có ô "Ngân hàng nhận tiền" (thuộc cấu hình Admin, merchant không chọn).
+    expect(within(dialog).queryByRole("combobox", { name: /Ngân hàng/ })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: /Terminal/ })).toBeDisabled();
-    expect(within(dialog).getByText("Chọn Sub-merchant trước.")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
-    expect(await within(dialog).findByText("Chọn Sub-merchant nhận tiền")).toBeInTheDocument();
-    expect(posts).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ })).toBeDisabled();
+    expect(within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ })).toBeDisabled();
+    expect(within(dialog).getByRole("textbox", { name: /Số tiền/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Tạo đơn hàng" })).toBeDisabled();
+
+    await userEvent.hover(within(dialog).getByRole("group", { name: /Thông tin đơn hàng/ }));
+    expect(await screen.findByRole("tooltip", {}, { timeout: 2000 })).toHaveTextContent("Vui lòng chọn Sub-merchant trước");
+
+    await chooseOption(dialog, /Sub-merchant/, /Halo tech/);
+    expect(within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ })).toBeEnabled();
+    await waitFor(() => expect(within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ })).toBeEnabled());
   });
 
-  it("offers the Terminals of the default Sub-merchant and sends the chosen one", async () => {
+  it("offers only the methods on for the Sub-merchant that an order can be created with, and picks QR", async () => {
+    mswServer.use(http.get("/api/v1/admin/payment-methods", () => HttpResponse.json(effective([
+      { method: "QR", available: true },
+      { method: "DOMESTIC_CARD", available: true },
+      { method: "VIRTUAL_ACCOUNT", available: true },
+      { method: "LINKED_WALLET", available: false, suspendedAt: "SUB", reason: "Đang ngừng" },
+    ], "SUB"))));
+    renderContainer();
+    const dialog = await openFormWithSub();
+    const method = within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ });
+    await waitFor(() => expect(method).toHaveTextContent("QR Code"));
+    await userEvent.click(method);
+    const offered = (await screen.findAllByRole("option")).map((option) => option.textContent);
+    expect(offered).toEqual(["QR Code", "Tài khoản định danh"]);
+  });
+
+  it("refills the payment method from the Terminal's configuration and clears it when the Sub-merchant changes", async () => {
+    mswServer.use(
+      http.get("/api/v1/admin/sub-merchants/choices", () => HttpResponse.json([
+        { id: subId, code: "MC1-S001", name: "Halo tech", status: "ACTIVE", isDefault: true },
+        { id: otherSubId, code: "MC1-S002", name: "Halo shop", status: "ACTIVE", isDefault: false },
+      ])),
+      http.get("/api/v1/admin/terminals", ({ request }) => {
+        const sub = new URL(request.url).searchParams.get("subMerchantId");
+        const rows = sub === subId ? [{ id: terminalId, tid: "TML000001", name: "Quầy 1", subMerchantId: subId }] : [];
+        return HttpResponse.json({ rows, total: rows.length });
+      }),
+      // Terminal chỉ bật Tài khoản định danh (cấu hình riêng); Sub kế thừa QR + VA của Master.
+      http.get("/api/v1/admin/payment-methods", ({ request }) => {
+        const terminal = new URL(request.url).searchParams.get("terminalId");
+        return HttpResponse.json(terminal
+          ? effective([{ method: "VIRTUAL_ACCOUNT", available: true }], "TERMINAL")
+          : effective([{ method: "QR", available: true }, { method: "VIRTUAL_ACCOUNT", available: true }]));
+      }),
+    );
+    const bodies: unknown[] = [];
+    mswServer.use(http.post(base, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json(makeOrder({ orderCode: "INV-9", qrCode: "new-qr" }), { status: 201 });
+    }));
+    renderContainer();
+    const dialog = await fillValidForm();
+    const method = within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ });
+    await waitFor(() => expect(method).toHaveTextContent("QR Code"));
+
+    await chooseOption(dialog, /Terminal/, /TML000001/);
+    await waitFor(() => expect(method).toHaveTextContent("Tài khoản định danh"));
+    expect(within(dialog).getByText("Theo cấu hình riêng của Terminal.")).toBeInTheDocument();
+
+    await chooseOption(dialog, /Sub-merchant/, /Halo shop/);
+    expect(within(dialog).getByRole("combobox", { name: /Terminal/ })).not.toHaveTextContent("TML000001");
+    await waitFor(() => expect(method).toHaveTextContent("QR Code"));
+
+    await chooseOption(dialog, /Sub-merchant/, /Halo tech/);
+    await chooseOption(dialog, /Terminal/, /TML000001/);
+    await waitFor(() => expect(method).toHaveTextContent("Tài khoản định danh"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
+    await screen.findByTitle(/Mã QR đơn INV-9/);
+    expect(bodies[0]).toMatchObject({ subMerchantId: subId, terminalId, paymentMethod: "VIRTUAL_ACCOUNT" });
+  });
+
+  it("shows the fixed QR lifetime instead of an expiry choice, and lets a virtual account choose", async () => {
+    mswServer.use(http.get("/api/v1/admin/payment-methods", () => HttpResponse.json(effective([
+      { method: "QR", available: true },
+      { method: "VIRTUAL_ACCOUNT", available: true },
+    ]))));
+    const bodies: unknown[] = [];
+    mswServer.use(http.post(base, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json(makeOrder({ orderCode: "INV-9", qrCode: "new-qr" }), { status: 201 });
+    }));
+    renderContainer();
+    const dialog = await fillValidForm();
+    const method = within(dialog).getByRole("combobox", { name: /Phương thức thanh toán/ });
+    await waitFor(() => expect(method).toHaveTextContent("QR Code"));
+    // Chốt 21/12/2026: hạn QR hiển thị theo thời gian sống mã QR của ngân hàng, merchant không chọn.
+    expect(await within(dialog).findByText("45 phút, theo thời hạn của mã QR")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("combobox", { name: /Hết hạn sau/ })).not.toBeInTheDocument();
+
+    await chooseOption(dialog, /Phương thức thanh toán/, /Tài khoản định danh/);
+    await chooseOption(dialog, /Hết hạn sau/, /12 giờ/);
+    await chooseOption(dialog, /Phương thức thanh toán/, /QR Code/);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
+    await screen.findByTitle(/Mã QR đơn INV-9/);
+    expect(bodies[0]).toMatchObject({ paymentMethod: "QR" });
+    expect(bodies[0]).not.toHaveProperty("expiredAt");
+  });
+
+  it("blocks creating when the creatable methods cannot be loaded, instead of guessing", async () => {
+    mswServer.use(http.get(`${base}/creation-options`, () => HttpResponse.json({ message: "Lỗi" }, { status: 500 })));
+    renderContainer();
+    const dialog = await openFormWithSub();
+    expect(await within(dialog).findByText(/Không tải được danh sách ngân hàng phát hành/, {}, { timeout: 5000 }))
+      .toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Tạo đơn hàng" })).toBeDisabled();
+  });
+
+  it("shows the expiry of the existing order when the code is already used by an unpaid one", async () => {
+    const existing = makeOrder({ orderCode: "INV-9", expiredAt: "2999-01-01T00:00:00" });
+    mswServer.use(http.get(base, ({ request }) => {
+      const code = new URL(request.url).searchParams.get("orderCode");
+      return HttpResponse.json(code ? { rows: [existing], total: 1 } : { rows: [activeOrder], total: 1 });
+    }));
+    renderContainer();
+    const dialog = await fillValidForm();
+    await userEvent.tab();
+    expect(await within(dialog).findByText(/mở lại chính đơn/)).toBeInTheDocument();
+    // Hạn đơn cũ (01/01/2999 giờ VN) — ngày hiển thị theo múi giờ máy chạy test nên chấp nhận cả 31/12/2998.
+    expect(within(dialog).getByText(/\/(2998|2999) /)).toBeInTheDocument();
+  });
+
+  it("names the default expiry of a virtual account by its real length", async () => {
+    mswServer.use(http.get("/api/v1/admin/payment-methods", () => HttpResponse.json(effective([
+      { method: "VIRTUAL_ACCOUNT", available: true },
+    ]))));
+    renderContainer();
+    const dialog = await openFormWithSub();
+    const expiry = await within(dialog).findByRole("combobox", { name: /Hết hạn sau/ });
+    await waitFor(() => expect(expiry).toHaveTextContent("Mặc định (30 phút)"));
+  });
+
+  it("offers the Terminals of the chosen Sub-merchant and sends the chosen one", async () => {
     sellerHas([{ id: terminalId, tid: "TML000001", name: "Quầy 1", subMerchantId: subId }]);
     const bodies: unknown[] = [];
     mswServer.use(http.post(base, async ({ request }) => {
@@ -298,7 +452,6 @@ describe("create order flow", () => {
       return HttpResponse.json(makeOrder({ orderCode: "INV-9", qrCode: "new-qr" }), { status: 201 });
     }));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
     const dialog = await fillValidForm();
     await chooseOption(dialog, /Terminal/, /TML000001/);
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
@@ -309,8 +462,7 @@ describe("create order flow", () => {
 
   it("groups the amount with thousand separators while keeping the digits", async () => {
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openFormWithSub();
     const amount = within(dialog).getByRole("textbox", { name: /Số tiền/ });
     await userEvent.type(amount, "1500000");
     expect(amount).toHaveValue("1.500.000");
@@ -318,8 +470,7 @@ describe("create order flow", () => {
 
   it("fills a generated order code on request", async () => {
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openFormWithSub();
     await userEvent.click(within(dialog).getByRole("button", { name: /Tạo mã đơn tự động/ }));
     const code = within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ });
     expect((code as HTMLInputElement).value).toMatch(/^DH\d{6}-\d{4}$/);
@@ -328,8 +479,7 @@ describe("create order flow", () => {
   it("warns when the code already belongs to an unpaid order", async () => {
     mswServer.use(http.get(base, () => HttpResponse.json({ rows: [activeOrder], total: 1 })));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openFormWithSub();
     const code = within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ });
     await userEvent.type(code, "INV-1");
     await userEvent.tab();
@@ -341,7 +491,6 @@ describe("create order flow", () => {
       HttpResponse.json(makeOrder({ orderCode: "INV-9", qrCode: "new-qr", feeAmount: 8250, netAmount: 241750 }), { status: 201 }),
     ));
     renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
     const dialog = await fillValidForm();
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
     expect(await screen.findByRole("heading", { name: /Đã tạo đơn INV-9/ })).toBeInTheDocument();
@@ -350,15 +499,6 @@ describe("create order flow", () => {
     expect(await screen.findByRole("textbox", { name: /Mã đơn hàng/ })).toHaveValue("");
   });
 
-  it("remembers the bank used for the last order", async () => {
-    mswServer.use(http.post(base, () => HttpResponse.json(makeOrder({ qrCode: "qr" }), { status: 201 })));
-    renderContainer();
-    await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
-    const dialog = await fillValidForm();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Tạo đơn khác/ }));
-    expect(await screen.findByRole("combobox", { name: /Ngân hàng/ })).toHaveTextContent("Vietcombank");
-  });
 });
 
 describe("order list filters", () => {
@@ -473,6 +613,9 @@ describe("refund and dispute entries", () => {
     expect(within(dialog).getByText("Thời gian thanh toán")).toBeInTheDocument();
     expect(dialog).toHaveTextContent("30.000");
     expect(dialog).toHaveTextContent("120.000");
+    // Chốt 21/12/2026: Portal không hiện ngân hàng nhận tiền (Admin CMS vẫn hiện).
+    expect(within(dialog).queryByText("Ngân hàng")).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("Vietcombank");
   });
 
   it("shows Tra soát in the detail only with CREATE_DISPUTE and a transaction code", async () => {

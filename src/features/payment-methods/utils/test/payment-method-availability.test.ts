@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   paymentMethodLabel,
-  annotatePaymentMethodOptions,
   findUnavailableMethod,
   fromEffectivePaymentMethods,
   fromTerminalOverviewMethods,
@@ -83,19 +82,6 @@ describe("payment method availability helpers (C14)", () => {
       suspendedLevelLabel: "Sub-merchant",
     });
     expect(subSuspended[0]?.reason).toContain("Sub-merchant");
-  });
-
-  it("annotates suspended order options without dropping any method", () => {
-    const options = [
-      { value: "QR", label: "QR Code" },
-      { value: "DOMESTIC_CARD", label: "Thẻ nội địa" },
-      { value: "LINKED_WALLET", label: "Ví liên kết" },
-    ];
-    const annotated = annotatePaymentMethodOptions(options, suspendedConfig);
-    expect(annotated).toHaveLength(3);
-    expect(annotated[0]?.label).toContain(UNAVAILABLE_LABEL);
-    expect(annotated[0]?.label).toContain("Master");
-    expect(annotated[2]?.label).toBe("Ví liên kết");
   });
 
   it("finds an unavailable selected method and returns null when available", () => {

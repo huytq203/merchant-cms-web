@@ -4,7 +4,13 @@ import { pageSchema } from "@/lib/be/envelope";
 import { merchantClient } from "@/lib/be/services";
 import { ok } from "@/lib/http/result";
 import type { BeResult } from "@/lib/be/client";
-import { orderResponseSchema, type Order, type OrderFormData } from "@/features/orders/schemas/order.schema";
+import {
+  orderCreationOptionsSchema,
+  orderResponseSchema,
+  type Order,
+  type OrderCreationOptions,
+  type OrderFormData,
+} from "@/features/orders/schemas/order.schema";
 import type { OrderListFilter, OrderListResult } from "@/features/orders/types/types";
 import { toOrderCreateRequest } from "@/features/orders/utils/order-mapper";
 import { formatSubMerchantIds } from "@/features/sub-merchants/utils/sub-merchant-ids";
@@ -36,6 +42,10 @@ export const createOrder = (values: OrderFormData, merchantId: string): Promise<
     schema: orderResponseSchema,
     body: toOrderCreateRequest(values, merchantId),
   });
+
+/** Ngân hàng phát hành được theo phương thức, hạn của từng ngân hàng và ngân hàng mặc định của hệ thống (21/12/2026). */
+export const getOrderCreationOptions = (): Promise<BeResult<OrderCreationOptions>> =>
+  merchantClient().get({ path: orderPaths.creationOptions, schema: orderCreationOptionsSchema });
 
 /** Cancels an unpaid order; the BE asks VCB first and refuses when the bank does not confirm. No body, no OTP. */
 export const cancelOrder = (id: string): Promise<BeResult<Order>> =>

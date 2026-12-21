@@ -59,6 +59,10 @@ beforeEach(() => {
       { id: subId, code: "MC1-S001", name: "Halo tech", status: "ACTIVE", isDefault: true },
     ])),
     http.get("/api/v1/admin/terminals", () => HttpResponse.json({ rows: [], total: 0 })),
+    http.get("/api/v1/admin/orders/creation-options", () => HttpResponse.json({
+      defaultBank: "VCB",
+      issuingOptions: [{ paymentMethod: "QR", bankCode: "VCB", defaultValidityMinutes: 30, merchantExpiryAllowed: false }],
+    })),
     http.get("/api/v1/admin/payment-methods", () => HttpResponse.json({
       masterMerchantId: merchantId,
       subMerchantId: subId,
@@ -172,8 +176,9 @@ describe("after creating an order", () => {
   async function createOrder() {
     await userEvent.click(screen.getByRole("button", { name: /Tạo đơn hàng/ }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("combobox", { name: /Ngân hàng/ }));
-    await userEvent.click(await screen.findByRole("option", { name: /Vietcombank/ }));
+    // Chốt 18/12/2026: chọn Sub trước; ngân hàng tự chọn Vietcombank (mặc định hệ thống, 21/12/2026).
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Sub-merchant/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /MC1-S001/ }));
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ }), "INV-1");
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Số tiền/ }), "150000");
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));

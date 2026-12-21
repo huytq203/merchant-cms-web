@@ -104,23 +104,3 @@ export function findUnavailableMethod(
   const item = fromEffectivePaymentMethods(config).find((entry) => entry.code === method);
   return item && !item.available ? item : null;
 }
-
-/**
- * Giữ đủ danh sách lựa chọn phương thức thanh toán trên form tạo đơn (C14); phương thức bị ngừng
- * được gắn nhãn rõ "Tạm thời không khả dụng" kèm cấp ngừng (Master / Sub-merchant).
- */
-export function annotatePaymentMethodOptions(
-  options: readonly PaymentMethodOption[],
-  config: EffectivePaymentMethod | null | undefined,
-): PaymentMethodOption[] {
-  if (!config) return [...options];
-  const byCode = new Map(fromEffectivePaymentMethods(config).map((item) => [item.code, item]));
-  return options.map((option) => {
-    const status = byCode.get(option.value);
-    if (!status || status.available) return option;
-    const suffix = status.suspendedLevelLabel
-      ? `${UNAVAILABLE_LABEL} — cấp ${status.suspendedLevelLabel}`
-      : UNAVAILABLE_LABEL;
-    return { value: option.value, label: `${option.label} (${suffix})` };
-  });
-}

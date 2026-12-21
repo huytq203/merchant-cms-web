@@ -7,6 +7,7 @@ export const orderPaths = {
   list: MERCHANT,
   detail: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}`,
   create: MERCHANT,
+  creationOptions: `${MERCHANT}/creation-options`,
   cancel: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}/cancel`,
   refreshQr: (id: string) => `${MERCHANT}/${encodeURIComponent(id)}/refresh-qr`,
 } as const;

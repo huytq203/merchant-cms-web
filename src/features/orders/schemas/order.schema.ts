@@ -57,6 +57,25 @@ export const orderResponseSchema = z.object({
   issuanceStatus: issuanceStatusSchema.nullish().catch(undefined),
 });
 
+/**
+ * Thông số form tạo đơn của Portal (chốt 21/12/2026): mỗi cặp phương thức + ngân hàng phát hành được mã thanh toán, kèm
+ * hạn mặc định và việc ngân hàng có giữ hạn merchant chọn không; `defaultBank` là ngân hàng mặc định của hệ thống. Form
+ * không hiện ngân hàng, chỉ dùng để biết phương thức nào tạo được đơn và hạn BE sẽ ghi.
+ */
+export const issuingOptionSchema = z.object({
+  paymentMethod: z.string(),
+  bankCode: bankCodeSchema,
+  defaultValidityMinutes: z.number().int().positive(),
+  merchantExpiryAllowed: z.boolean(),
+});
+export type IssuingOption = z.infer<typeof issuingOptionSchema>;
+
+export const orderCreationOptionsSchema = z.object({
+  defaultBank: bankCodeSchema,
+  issuingOptions: z.array(issuingOptionSchema),
+});
+export type OrderCreationOptions = z.infer<typeof orderCreationOptionsSchema>;
+
 export const orderFormSchema = z.object({
   orderCode: z.string().trim().min(1, "Nhập mã đơn hàng").max(100, "Mã đơn hàng tối đa 100 ký tự"),
   orderDescription: z.string().trim().max(500, "Nội dung tối đa 500 ký tự").optional(),
@@ -66,8 +85,8 @@ export const orderFormSchema = z.object({
     .min(1, "Số tiền phải lớn hơn 0")
     .max(Number.MAX_SAFE_INTEGER, "Số tiền quá lớn"),
   currency: z.literal("VND").default("VND"),
-  bankCode: bankCodeSchema,
-  paymentMethod: paymentMethodSchema.default("QR"),
+  // Không có bankCode: merchant không chọn ngân hàng nhận tiền, BE gán theo phương thức (chốt 21/12/2026).
+  paymentMethod: paymentMethodSchema,
   expiryMinutes: z.coerce.number<number>().int().min(0).optional(),
   subMerchantId: z.uuid().optional(),
   terminalId: z.uuid().optional(),
