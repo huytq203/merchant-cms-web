@@ -25,6 +25,8 @@ const utility = (overrides: Partial<Order>): Order => ({
   currency: "VND",
   status: "ACTIVE",
   origin: "UTILITY",
+  bankCode: "FLEXPAY",
+  acceptedPaymentMethod: "LINKED_BANK",
   expiredAt: "2000-01-01T00:00:00",
   ...overrides,
 });
@@ -51,9 +53,12 @@ afterEach(() => {
 
 describe("utility orders", () => {
   it("offers neither QR nor cancel while waiting for the partner, and says nothing is needed", async () => {
-    const user = await renderOrder(utility({}));
+    const user = await renderOrder(utility({ issuanceStatus: "PENDING" }));
     expect(screen.queryByRole("button", { name: "Xem mã QR đơn UTIL-1" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hủy đơn UTIL-1" })).not.toBeInTheDocument();
+
+    expect(screen.getByText("Chờ giao hàng")).toBeInTheDocument();
+    expect(screen.queryByText("Đang tạo mã thanh toán")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Xem chi tiết đơn UTIL-1" }));
     expect(await screen.findByText(/Giao dịch dịch vụ tiện ích đang xử lý/)).toBeInTheDocument();

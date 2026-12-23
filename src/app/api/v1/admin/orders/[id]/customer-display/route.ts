@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canRefreshQr } from "@/features/orders/utils/order-mapper";
+import { UTILITY_ORDER_MANAGED_TEXT, canRefreshQr, isUtilityOrder } from "@/features/orders/utils/order-mapper";
 import { invalidIdResponse } from "@/lib/be/route-id";
 import { createOrderDisplay } from "@/server/modules/customer-display/customer-display.service";
 import { requirePermission } from "@/server/auth/require-permission";
@@ -20,7 +20,8 @@ export async function POST(_request: Request, context: Context) {
   const order = await requireOwnedOrder(id, access.user);
   if (order instanceof NextResponse) return order;
   if (!canRefreshQr(order)) {
-    return NextResponse.json({ message: "Đơn hàng không còn chờ thanh toán", code: "ORDER_NOT_PAYABLE" }, { status: 409 });
+    const message = isUtilityOrder(order) ? UTILITY_ORDER_MANAGED_TEXT : "Đơn hàng không còn chờ thanh toán";
+    return NextResponse.json({ message, code: "ORDER_NOT_PAYABLE" }, { status: 409 });
   }
   const result = await createOrderDisplay(order);
   return result.success ? NextResponse.json(result.data) : beErrorResponse(result.error);

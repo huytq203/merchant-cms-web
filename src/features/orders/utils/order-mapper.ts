@@ -7,6 +7,11 @@ export function isUtilityOrder(order: Pick<Order, "origin">): boolean {
   return order.origin === "UTILITY";
 }
 
+/** Đơn tiện ích đang chờ là chờ đối tác giao hàng, khách đã xác nhận mua; ghi "Chờ thanh toán" là sai. Cùng câu với Admin. */
+export const UTILITY_WAITING_LABEL = "Chờ giao hàng";
+/** Câu trả lời khi có ai gọi thẳng thao tác hủy hoặc mở QR của đơn tiện ích. */
+export const UTILITY_ORDER_MANAGED_TEXT = "Đơn dịch vụ tiện ích do hệ thống tự xử lý, không thao tác được";
+
 /** BE only re-issues a QR for an order that is still ACTIVE (unpaid); a utility order never has one. */
 export function canRefreshQr(order: Pick<Order, "status" | "origin">): boolean {
   return order.status === "ACTIVE" && !isUtilityOrder(order);
@@ -19,10 +24,10 @@ export const ISSUANCE_PENDING_QR_TEXT = "Đang tạo mã thanh toán, vui lòng 
 
 /**
  * Đơn chờ thanh toán nhưng ngân hàng chưa phát hành xong QR/VA (BE MR !184): chưa có mã để khách quét, merchant
- * bấm Làm mới QR sau ít phút. Vắng `issuanceStatus` (BE cũ) nghĩa là đã phát hành.
+ * bấm Làm mới QR sau ít phút. Vắng `issuanceStatus` (BE cũ) nghĩa là đã phát hành. Đơn tiện ích không bao giờ có mã.
  */
-export function isIssuancePending(order: Pick<Order, "status" | "issuanceStatus">): boolean {
-  return order.status === "ACTIVE" && order.issuanceStatus === "PENDING";
+export function isIssuancePending(order: Pick<Order, "status" | "issuanceStatus" | "origin">): boolean {
+  return order.status === "ACTIVE" && order.issuanceStatus === "PENDING" && !isUtilityOrder(order);
 }
 
 /** Only an unpaid order (ACTIVE) can be cancelled; every other status and utility orders are refused by the BE with 409. */

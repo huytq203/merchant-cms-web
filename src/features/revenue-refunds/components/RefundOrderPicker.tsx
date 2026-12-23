@@ -10,6 +10,7 @@ import { Input } from "@/components/ui";
 import { Table } from "@/components/ui/table/Table";
 import { orderQueries } from "@/features/orders/order-queries";
 import type { Order } from "@/features/orders/types/types";
+import { canRefundOrder } from "@/features/orders/utils/order-mapper";
 import { formatAmount } from "@/lib/utils/helper";
 import { describeRefundError } from "../hooks/use-refund-otp-step";
 import type { RefundOrder } from "./RefundCreateDialog";
@@ -44,11 +45,16 @@ function columns(onPick: (row: Order) => void): ColumnDef<Order>[] {
       id: "pick",
       header: "",
       meta: { align: "right" },
-      cell: ({ row }) => (
-        <Button type="button" variant="outline" size="sm" aria-label={`Chọn đơn hàng ${row.original.orderCode}`} onClick={() => onPick(row.original)}>
-          Chọn
-        </Button>
-      ),
+      // Danh sách đã lọc đơn Thành công nên không hoàn được ở đây chỉ còn đơn dịch vụ tiện ích (BE từ chối 6350). Giữ dòng
+      // để số trang khớp với BE.
+      cell: ({ row }) =>
+        canRefundOrder(row.original) ? (
+          <Button type="button" variant="outline" size="sm" aria-label={`Chọn đơn hàng ${row.original.orderCode}`} onClick={() => onPick(row.original)}>
+            Chọn
+          </Button>
+        ) : (
+          <span className="text-xs text-muted-foreground">Dịch vụ tiện ích, không hoàn được</span>
+        ),
     },
   ];
 }

@@ -4,7 +4,6 @@ export const orderStatusSchema = z.enum([
   "PENDING", "ACTIVE", "PAYMENT_CONFIRMED", "CREDIT_PENDING", "CREDIT_POSTING",
   "CREDIT_RECONCILIATION_REQUIRED" /* alias chuyển tiếp, gỡ sau 1 sprint: BE đã bỏ, thành CREDIT_POSTING */, "SUCCESS", "FAILED", "EXPIRED", "CANCELLED",
 ]);
-export const bankCodeSchema = z.enum(["VPB", "VCB"], "Chọn ngân hàng nhận tiền");
 export const paymentMethodSchema = z.enum(
   ["QR", "DOMESTIC_CARD", "INTERNATIONAL_CARD", "LINKED_WALLET", "VIRTUAL_ACCOUNT"],
   "Chọn phương thức thanh toán",
@@ -41,7 +40,8 @@ export const orderResponseSchema = z.object({
   amount: z.number().int().nonnegative(),
   currency: z.string(),
   status: orderStatusSchema,
-  bankCode: bankCodeSchema.nullish(),
+  // Chuỗi, không enum: đơn dịch vụ tiện ích mang FLEXPAY; một giá trị lạ không được làm hỏng cả danh sách đơn.
+  bankCode: z.string().nullish(),
   expiredAt: z.string().nullish(),
   createdAt: z.string().nullish(),
   updatedAt: z.string().nullish(),

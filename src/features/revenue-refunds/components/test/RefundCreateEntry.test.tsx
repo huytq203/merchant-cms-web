@@ -57,6 +57,21 @@ describe("creating a refund from the revenue refunds page", () => {
     expect(await screen.findByRole("button", { name: /Tạo yêu cầu hoàn tiền/ })).toBeInTheDocument();
   });
 
+  it("shows a utility order but does not let it be picked, since BE never refunds it", async () => {
+    mswServer.use(
+      http.get(ordersPath, () =>
+        HttpResponse.json({ rows: [SUCCESS_ORDER, { ...SUCCESS_ORDER, id: "8f65f7e7-3d1b-40ad-a047-d775acd45394", orderCode: "UTIL-1", origin: "UTILITY" }], total: 2 }),
+      ),
+    );
+    renderContainer(true);
+    await userEvent.click(await screen.findByRole("button", { name: /Tạo yêu cầu hoàn tiền/ }));
+
+    const picker = await screen.findByRole("dialog", { name: "Chọn đơn hàng cần hoàn tiền" });
+    expect(await within(picker).findByText("UTIL-1")).toBeInTheDocument();
+    expect(within(picker).queryByRole("button", { name: "Chọn đơn hàng UTIL-1" })).not.toBeInTheDocument();
+    expect(within(picker).getByRole("button", { name: "Chọn đơn hàng DH261102-2208" })).toBeInTheDocument();
+  });
+
   it("lists only successful orders, searches them and opens the refund form for the chosen one", async () => {
     renderContainer(true);
     await userEvent.click(await screen.findByRole("button", { name: /Tạo yêu cầu hoàn tiền/ }));

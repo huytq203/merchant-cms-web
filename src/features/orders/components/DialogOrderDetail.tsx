@@ -5,7 +5,7 @@ import { Notice } from "@/components/page/Notice";
 import { Button } from "@/components/ui/button/Button";
 import { formatAmount, formatDate } from "@/lib/utils/helper";
 import { OrderStatusBadge } from "../columns/Order.column";
-import { PAYMENT_METHOD_OPTIONS, labelOf } from "../constants/Order.constants";
+import { PAYMENT_METHOD_DISPLAY_OPTIONS, labelOf } from "../constants/Order.constants";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
 import { canCancelOrder, canRefundOrder, isOrderQrExpired, isUtilityOrder } from "../utils/order-mapper";
@@ -43,7 +43,7 @@ function OrderFields({ order }: { order: Order }) {
         <DetailItem label="Nhận tiền về">{named(order.subMerchantCode, order.subMerchantName, "Chưa có")}</DetailItem>
         <DetailItem label="Terminal">{named(order.terminalCode, order.terminalName, "Không gắn Terminal")}</DetailItem>
         {isUtilityOrder(order) ? <DetailItem label="Loại đơn">Dịch vụ tiện ích</DetailItem> : null}
-        <DetailItem label="Phương thức">{labelOf(PAYMENT_METHOD_OPTIONS, order.acceptedPaymentMethod)}</DetailItem>
+        <DetailItem label="Phương thức">{labelOf(PAYMENT_METHOD_DISPLAY_OPTIONS, order.acceptedPaymentMethod)}</DetailItem>
         {/* Không hiện ngân hàng nhận tiền: thuộc cấu hình phía FlexPay/Admin, merchant không chọn (chốt 21/12/2026). */}
         <DetailItem label="Ngày tạo">{formatDate(order.createdAt)}</DetailItem>
         <DetailItem label="Thời gian thanh toán">{order.paidAt ? formatDate(order.paidAt) : "—"}</DetailItem>
@@ -69,7 +69,7 @@ function OrderSections({ order, qr, refund, cancel, dispute }: { order: Order; q
   return (
     <div className="space-y-4">
       <OrderSummary order={order} />
-      <OrderProgress status={order.status} />
+      <OrderProgress status={order.status} origin={order.origin} />
       <Notice tone={note.tone}>{note.text}</Notice>
       <OrderRefundActions orderId={order.id} status={order.status} canCreate={refund.canCreate && canRefundOrder(order)} canView={refund.canView} onRefund={() => refund.onStart(order)} />
       {dispute.canCreate && order.transactionCode ? (
@@ -94,7 +94,7 @@ export function DialogOrderDetail({ open, onOpenChange, refund, cancel, dispute,
         monogramInitials: order?.orderCode ?? "DH",
         title: "Chi tiết đơn hàng",
         code: order?.orderCode ?? "Chưa có mã",
-        statusBadge: order ? <OrderStatusBadge status={order.status} /> : undefined,
+        statusBadge: order ? <OrderStatusBadge status={order.status} origin={order.origin} /> : undefined,
       }}
       sections={order ? <OrderSections order={order} qr={qr} refund={refund} cancel={cancel} dispute={dispute} /> : null}
     />

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ORDER_CANCEL_CODES } from "@/features/orders/constants/order-cancel";
-import { canCancelOrder } from "@/features/orders/utils/order-mapper";
+import { UTILITY_ORDER_MANAGED_TEXT, canCancelOrder, isUtilityOrder } from "@/features/orders/utils/order-mapper";
 import { invalidIdResponse } from "@/lib/be/route-id";
 import { toCancelFailure } from "@/server/modules/orders/order-cancel-error";
 import { cancelOrder } from "@/server/modules/orders/order.service";
@@ -18,7 +18,7 @@ export async function POST(_request: Request, context: Context) {
   if (order instanceof NextResponse) return order;
   if (!canCancelOrder(order)) {
     return NextResponse.json(
-      { message: "Chỉ hủy được đơn đang chờ thanh toán", code: ORDER_CANCEL_CODES.notCancellable },
+      { message: isUtilityOrder(order) ? UTILITY_ORDER_MANAGED_TEXT : "Chỉ hủy được đơn đang chờ thanh toán", code: ORDER_CANCEL_CODES.notCancellable },
       { status: 409 },
     );
   }

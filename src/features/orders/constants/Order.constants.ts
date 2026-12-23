@@ -35,6 +35,13 @@ export const PAYMENT_METHOD_OPTIONS = [
   { value: "VIRTUAL_ACCOUNT", label: "Tài khoản định danh" },
 ];
 
+/** Phương thức chỉ có ở đơn dịch vụ tiện ích và đơn trả từ ví; chỉ để hiển thị (nhãn trùng Admin), không đưa vào form. */
+export const PAYMENT_METHOD_DISPLAY_OPTIONS = [
+  ...PAYMENT_METHOD_OPTIONS,
+  { value: "FLEXPAY_WALLET", label: "Ví FlexPay" },
+  { value: "LINKED_BANK", label: "Thẻ/tài khoản liên kết" },
+];
+
 /**
  * Hạn merchant chọn được cho Tài khoản định danh. Không có "Không hết hạn": đơn không chọn hạn vẫn hết hạn theo mặc định
  * của BE (xem `expiryOptions`). QR không dùng danh sách này: hạn QR theo ngân hàng (chốt 21/12/2026).

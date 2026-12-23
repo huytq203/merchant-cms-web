@@ -49,6 +49,11 @@ describe("order contract", () => {
     expect(orderResponseSchema.safeParse({ ...sample, status: "PAID" }).success).toBe(false);
   });
 
+  it("reads a utility order, whose bank is FLEXPAY, instead of failing the whole list", () => {
+    const parsed = orderResponseSchema.parse({ ...sample, origin: "UTILITY", bankCode: "FLEXPAY", acceptedPaymentMethod: "LINKED_BANK" });
+    expect(parsed).toMatchObject({ origin: "UTILITY", bankCode: "FLEXPAY" });
+  });
+
   it("allows QR refresh only while the order awaits payment", () => {
     expect(canRefreshQr({ status: "ACTIVE" })).toBe(true);
     expect(canRefreshQr({ status: "ACTIVE", origin: "UTILITY" })).toBe(false);
