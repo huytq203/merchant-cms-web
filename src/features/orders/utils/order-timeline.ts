@@ -29,6 +29,26 @@ export function orderStepStates(status: OrderStatus): StepState[] {
 
 export type OrderNote = { tone: "info" | "warning" | "danger" | "success"; text: string };
 
+const UTILITY_PROCESSING_NOTE: OrderNote = {
+  tone: "info",
+  text: "Giao dịch dịch vụ tiện ích đang xử lý. Đơn tự cập nhật khi đối tác báo kết quả, bạn không cần thao tác.",
+};
+
+/** Đơn tiện ích không có mã QR và merchant không tạo lại được, nên không dùng các câu hướng dẫn của đơn thu hộ. */
+export function utilityOrderNote(status: OrderStatus): OrderNote {
+  switch (status) {
+    case "PENDING":
+    case "ACTIVE":
+      return UTILITY_PROCESSING_NOTE;
+    case "FAILED":
+    case "EXPIRED":
+    case "CANCELLED":
+      return { tone: "info", text: "Giao dịch dịch vụ tiện ích không thành công nên không ghi nhận doanh thu." };
+    default:
+      return orderNote(status, false);
+  }
+}
+
 /**
  * What an order's status means for the merchant, and what (if anything) they can do.
  * `issuanceStatus` (BE MR !184) chỉ đổi câu ở hai trường hợp: ACTIVE chưa có mã (PENDING) và FAILED do ngân hàng từ

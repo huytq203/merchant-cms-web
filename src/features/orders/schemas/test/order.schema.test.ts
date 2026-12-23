@@ -50,9 +50,10 @@ describe("order contract", () => {
   });
 
   it("allows QR refresh only while the order awaits payment", () => {
-    expect(canRefreshQr("ACTIVE")).toBe(true);
+    expect(canRefreshQr({ status: "ACTIVE" })).toBe(true);
+    expect(canRefreshQr({ status: "ACTIVE", origin: "UTILITY" })).toBe(false);
     for (const status of orderStatusSchema.options.filter((value) => value !== "ACTIVE")) {
-      expect(canRefreshQr(status)).toBe(false);
+      expect(canRefreshQr({ status })).toBe(false);
     }
   });
 

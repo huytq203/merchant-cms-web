@@ -8,8 +8,8 @@ import { OrderStatusBadge } from "../columns/Order.column";
 import { PAYMENT_METHOD_OPTIONS, labelOf } from "../constants/Order.constants";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
-import { canCancelOrder, isOrderQrExpired } from "../utils/order-mapper";
-import { orderNote } from "../utils/order-timeline";
+import { canCancelOrder, canRefundOrder, isOrderQrExpired, isUtilityOrder } from "../utils/order-mapper";
+import { orderNote, utilityOrderNote } from "../utils/order-timeline";
 import { OrderProgress } from "./OrderProgress";
 import { OrderQrSection, type OrderQrSectionProps } from "./OrderQrSection";
 import { OrderRefundActions } from "./OrderRefundActions";
@@ -42,11 +42,14 @@ function OrderFields({ order }: { order: Order }) {
       <DetailList>
         <DetailItem label="Nhận tiền về">{named(order.subMerchantCode, order.subMerchantName, "Chưa có")}</DetailItem>
         <DetailItem label="Terminal">{named(order.terminalCode, order.terminalName, "Không gắn Terminal")}</DetailItem>
+        {isUtilityOrder(order) ? <DetailItem label="Loại đơn">Dịch vụ tiện ích</DetailItem> : null}
         <DetailItem label="Phương thức">{labelOf(PAYMENT_METHOD_OPTIONS, order.acceptedPaymentMethod)}</DetailItem>
         {/* Không hiện ngân hàng nhận tiền: thuộc cấu hình phía FlexPay/Admin, merchant không chọn (chốt 21/12/2026). */}
         <DetailItem label="Ngày tạo">{formatDate(order.createdAt)}</DetailItem>
         <DetailItem label="Thời gian thanh toán">{order.paidAt ? formatDate(order.paidAt) : "—"}</DetailItem>
-        <DetailItem label="Hết hạn">{order.expiredAt ? formatDate(order.expiredAt) : "Không hết hạn"}</DetailItem>
+        {isUtilityOrder(order) ? null : (
+          <DetailItem label="Hết hạn">{order.expiredAt ? formatDate(order.expiredAt) : "Không hết hạn"}</DetailItem>
+        )}
         <DetailItem label="Mã giao dịch">{order.transactionCode || "Chưa có"}</DetailItem>
         <DetailItem label="Đơn vị">{order.merchantName || "Chưa có"}</DetailItem>
         <DetailItem label="Nội dung thanh toán" wide>
@@ -59,20 +62,23 @@ function OrderFields({ order }: { order: Order }) {
 
 function OrderSections({ order, qr, refund, cancel, dispute }: { order: Order; qr: OrderQrSectionProps; refund: RefundProps; cancel: CancelProps; dispute: DisputeProps }) {
   const now = useNow(order.status === "ACTIVE");
-  const note = orderNote(order.status, isOrderQrExpired(order, now) && !qr.justRefreshed, order.issuanceStatus);
+  const utility = isUtilityOrder(order);
+  const note = utility
+    ? utilityOrderNote(order.status)
+    : orderNote(order.status, isOrderQrExpired(order, now) && !qr.justRefreshed, order.issuanceStatus);
   return (
     <div className="space-y-4">
       <OrderSummary order={order} />
       <OrderProgress status={order.status} />
       <Notice tone={note.tone}>{note.text}</Notice>
-      <OrderRefundActions orderId={order.id} status={order.status} canCreate={refund.canCreate} canView={refund.canView} onRefund={() => refund.onStart(order)} />
+      <OrderRefundActions orderId={order.id} status={order.status} canCreate={refund.canCreate && canRefundOrder(order)} canView={refund.canView} onRefund={() => refund.onStart(order)} />
       {dispute.canCreate && order.transactionCode ? (
         <Button type="button" variant="outline" onClick={dispute.onStart}>Tra soát</Button>
       ) : null}
-      {cancel.canCancel && canCancelOrder(order.status) ? (
+      {cancel.canCancel && canCancelOrder(order) ? (
         <Button type="button" variant="outline" onClick={() => cancel.onStart(order)}>Hủy đơn</Button>
       ) : null}
-      {order.status === "ACTIVE" ? <OrderQrSection {...qr} /> : null}
+      {order.status === "ACTIVE" && !utility ? <OrderQrSection {...qr} /> : null}
       <OrderFields order={order} />
     </div>
   );

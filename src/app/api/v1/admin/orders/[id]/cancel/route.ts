@@ -16,7 +16,7 @@ export async function POST(_request: Request, context: Context) {
   if (invalidId) return invalidId;
   const order = await requireOwnedOrder(id, access.user);
   if (order instanceof NextResponse) return order;
-  if (!canCancelOrder(order.status)) {
+  if (!canCancelOrder(order)) {
     return NextResponse.json(
       { message: "Chỉ hủy được đơn đang chờ thanh toán", code: ORDER_CANCEL_CODES.notCancellable },
       { status: 409 },

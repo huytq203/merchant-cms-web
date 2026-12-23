@@ -14,6 +14,8 @@ export const paymentMethodSchema = z.enum(
  * PENDING = ngân hàng chưa trả lời rõ, đơn ACTIVE nhưng chưa có QR/VA; ISSUED = đã có mã; FAILED = bị từ chối phát hành.
  */
 export const issuanceStatusSchema = z.enum(["PENDING", "ISSUED", "FAILED"]);
+/** Nguồn gốc đơn: UTILITY là giao dịch dịch vụ tiện ích, FlexPay tự mở và tự chốt, không có mã QR (23/12/2026). */
+export const orderOriginSchema = z.enum(["DYNAMIC", "STATIC_QR", "UTILITY"]);
 export const virtualAccountSchema = z.object({
   virtualAccId: z.string().nullish(),
   virtualAccountNo: z.string().nullish(),
@@ -55,6 +57,8 @@ export const orderResponseSchema = z.object({
    * nhãn phụ hiển thị, không quyết định nghiệp vụ.
    */
   issuanceStatus: issuanceStatusSchema.nullish().catch(undefined),
+  /** Vắng (BE cũ) hoặc giá trị lạ = đơn thu hộ thường. */
+  origin: orderOriginSchema.nullish().catch(undefined),
 });
 
 /**

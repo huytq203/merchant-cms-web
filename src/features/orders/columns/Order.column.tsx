@@ -7,7 +7,7 @@ import { StatusBadge, type StatusTone } from "@/components/page/StatusBadge";
 import { formatAmount } from "@/lib/utils/helper";
 import { ORDER_STATUS_DISPLAY_OPTIONS, PAYMENT_METHOD_OPTIONS, labelOf } from "../constants/Order.constants";
 import type { Order } from "../types/types";
-import { ISSUANCE_PENDING_LABEL, canCancelOrder, canRefreshQr, isIssuancePending } from "../utils/order-mapper";
+import { ISSUANCE_PENDING_LABEL, canCancelOrder, canRefreshQr, canRefundOrder, isIssuancePending } from "../utils/order-mapper";
 
 export type OrderColumnActions = {
   onView: (order: Order) => void;
@@ -62,12 +62,12 @@ function SubMerchantCell({ order }: { order: Order }) {
 }
 
 function OrderRowActions({ order, actions }: { order: Order; actions: OrderColumnActions }) {
-  const showQr = canRefreshQr(order.status);
+  const showQr = canRefreshQr(order);
   return <RowActions subject={`đơn ${order.orderCode}`} actions={[
     { label: "Xem chi tiết", icon: <Eye size={16} />, onClick: () => actions.onView(order) },
     { label: "Xem mã QR", icon: <QrCode size={16} />, visible: showQr, onClick: () => actions.onViewQr(order) },
     // Chỉ đơn đã thanh toán thành công mới hoàn được; quyền CREATE_REFUND quyết định có truyền onRefund hay không.
-    { label: "Hoàn tiền", icon: <Undo2 size={16} />, visible: Boolean(actions.onRefund) && order.status === "SUCCESS", onClick: () => actions.onRefund?.(order) },
+    { label: "Hoàn tiền", icon: <Undo2 size={16} />, visible: Boolean(actions.onRefund) && canRefundOrder(order), onClick: () => actions.onRefund?.(order) },
     // Khiếu nại ngay trên dòng (10/11/2026): chỉ đơn Thành công đã có mã giao dịch, vì BE tra soát theo mã giao dịch.
     {
       label: "Khiếu nại",
@@ -75,7 +75,7 @@ function OrderRowActions({ order, actions }: { order: Order; actions: OrderColum
       visible: Boolean(actions.onDispute) && order.status === "SUCCESS" && Boolean(order.transactionCode),
       onClick: () => actions.onDispute?.(order),
     },
-    { label: "Hủy", icon: <Ban size={16} />, visible: Boolean(actions.onCancel) && canCancelOrder(order.status), onClick: () => actions.onCancel?.(order) },
+    { label: "Hủy", icon: <Ban size={16} />, visible: Boolean(actions.onCancel) && canCancelOrder(order), onClick: () => actions.onCancel?.(order) },
   ]} />;
 }
 

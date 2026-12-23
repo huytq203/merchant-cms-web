@@ -1,10 +1,15 @@
-import type { Order, OrderFormData, OrderStatus } from "../schemas/order.schema";
+import type { Order, OrderFormData } from "../schemas/order.schema";
 
 const BUSINESS_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
-/** BE only re-issues a QR for an order that is still ACTIVE (unpaid). */
-export function canRefreshQr(status: OrderStatus): boolean {
-  return status === "ACTIVE";
+/** Đơn dịch vụ tiện ích do FlexPay tự mở và tự chốt theo kết quả giao hàng: merchant chỉ xem, BE từ chối mọi thao tác. */
+export function isUtilityOrder(order: Pick<Order, "origin">): boolean {
+  return order.origin === "UTILITY";
+}
+
+/** BE only re-issues a QR for an order that is still ACTIVE (unpaid); a utility order never has one. */
+export function canRefreshQr(order: Pick<Order, "status" | "origin">): boolean {
+  return order.status === "ACTIVE" && !isUtilityOrder(order);
 }
 
 /** Nhãn phụ của đơn ACTIVE chưa có mã thanh toán; giữ nguyên nhóm trạng thái "Chờ thanh toán" và bộ lọc. */
@@ -20,9 +25,14 @@ export function isIssuancePending(order: Pick<Order, "status" | "issuanceStatus"
   return order.status === "ACTIVE" && order.issuanceStatus === "PENDING";
 }
 
-/** Only an unpaid order (ACTIVE) can be cancelled; every other status is refused by the BE with 409. */
-export function canCancelOrder(status: OrderStatus): boolean {
-  return status === "ACTIVE";
+/** Only an unpaid order (ACTIVE) can be cancelled; every other status and utility orders are refused by the BE with 409. */
+export function canCancelOrder(order: Pick<Order, "status" | "origin">): boolean {
+  return order.status === "ACTIVE" && !isUtilityOrder(order);
+}
+
+/** Chỉ đơn đã thanh toán mới hoàn được; đơn tiện ích đã giao hàng cho khách nên không hoàn qua Merchant. */
+export function canRefundOrder(order: Pick<Order, "status" | "origin">): boolean {
+  return order.status === "SUCCESS" && !isUtilityOrder(order);
 }
 
 /** `expiredAt` arrives zone-less in business time (UTC+7); null when absent or unreadable. */

@@ -21,7 +21,7 @@ type Props = {
 
 /** Confirms cancelling an unpaid order; a refusal from the bank keeps it open and says the order may have been paid. */
 export function OrderCancelDialog({ order, onClose, onConfirm, isPending, isReloading, loadError, error }: Props) {
-  const cancellable = order ? canCancelOrder(order.status) : false;
+  const cancellable = order ? canCancelOrder(order) : false;
   const uncertain = error instanceof ApiError && isCancelOutcomeUncertain(error.code);
   return (
     <ConfirmModal

@@ -19,7 +19,7 @@ export async function POST(_request: Request, context: Context) {
   if (invalidId) return invalidId;
   const order = await requireOwnedOrder(id, access.user);
   if (order instanceof NextResponse) return order;
-  if (!canRefreshQr(order.status)) {
+  if (!canRefreshQr(order)) {
     return NextResponse.json({ message: "Đơn hàng không còn chờ thanh toán", code: "ORDER_NOT_PAYABLE" }, { status: 409 });
   }
   const result = await createOrderDisplay(order);

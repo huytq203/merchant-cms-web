@@ -46,6 +46,12 @@ describe("order cancel route", () => {
     expect(cancelOrder).not.toHaveBeenCalled();
   });
 
+  it("refuses a utility order before calling the BE", async () => {
+    getOrder.mockResolvedValue({ success: true, data: { ...order, origin: "UTILITY" } });
+    expect((await call()).status).toBe(409);
+    expect(cancelOrder).not.toHaveBeenCalled();
+  });
+
   it("cancels an owned ACTIVE order", async () => {
     const response = await call();
     expect(response.status).toBe(200);
