@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, isIssuancePending, isOrderQrExpired, parseExpiredAt, toOrderCreateRequest } from "../order-mapper";
+import { UTILITY_WAITING_LABEL, formatCountdown, isIssuancePending, isOrderQrExpired, orderStatusLabel, parseExpiredAt, toOrderCreateRequest } from "../order-mapper";
 import { generateOrderCode } from "../order-code";
 
 const merchantId = "22222222-2222-4222-8222-222222222222";
+
+describe("orderStatusLabel", () => {
+  it("đơn tiện ích đang chờ khác nhãn đơn thu hộ đang chờ; trạng thái cuối dùng chung nhãn", () => {
+    expect(orderStatusLabel({ status: "ACTIVE", origin: "UTILITY" })).toBe(UTILITY_WAITING_LABEL);
+    expect(orderStatusLabel({ status: "ACTIVE", origin: "DYNAMIC" })).not.toBe(UTILITY_WAITING_LABEL);
+    expect(orderStatusLabel({ status: "SUCCESS", origin: "UTILITY" })).toBe(orderStatusLabel({ status: "SUCCESS", origin: "DYNAMIC" }));
+  });
+});
 
 describe("expiry", () => {
   it("reads a zone-less expiry as business time (UTC+7)", () => {

@@ -7,7 +7,7 @@ import { StatusBadge, type StatusTone } from "@/components/page/StatusBadge";
 import { formatAmount } from "@/lib/utils/helper";
 import { ORDER_STATUS_DISPLAY_OPTIONS, PAYMENT_METHOD_DISPLAY_OPTIONS, labelOf } from "../constants/Order.constants";
 import type { Order } from "../types/types";
-import { ISSUANCE_PENDING_LABEL, UTILITY_WAITING_LABEL, canCancelOrder, canRefreshQr, canRefundOrder, isIssuancePending, isUtilityOrder } from "../utils/order-mapper";
+import { ISSUANCE_PENDING_LABEL, canCancelOrder, canRefreshQr, canRefundOrder, isIssuancePending, isUtilityOrder, orderStatusLabel } from "../utils/order-mapper";
 
 export type OrderColumnActions = {
   onView: (order: Order) => void;
@@ -35,9 +35,8 @@ const statusTone: Record<Order["status"], StatusTone> = {
 
 export function OrderStatusBadge({ status, origin }: Pick<Order, "status" | "origin">) {
   const option = ORDER_STATUS_DISPLAY_OPTIONS.find((item) => item.value === status);
-  const label = status === "ACTIVE" && isUtilityOrder({ origin }) ? UTILITY_WAITING_LABEL : option?.label;
   return (
-    <StatusBadge label={label} tone={option ? statusTone[status] : "neutral"} />
+    <StatusBadge label={orderStatusLabel({ status, origin })} tone={option ? statusTone[status] : "neutral"} />
   );
 }
 

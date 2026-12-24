@@ -1,3 +1,4 @@
+import { ORDER_STATUS_DISPLAY_OPTIONS, labelOf } from "../constants/Order.constants";
 import type { Order, OrderFormData } from "../schemas/order.schema";
 
 const BUSINESS_TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -9,6 +10,11 @@ export function isUtilityOrder(order: Pick<Order, "origin">): boolean {
 
 /** Đơn tiện ích đang chờ là chờ đối tác giao hàng, khách đã xác nhận mua; ghi "Chờ thanh toán" là sai. Cùng câu với Admin. */
 export const UTILITY_WAITING_LABEL = "Chờ giao hàng";
+/** Nhãn trạng thái của một đơn cụ thể; danh sách, chi tiết và Tổng quan dùng chung để một đơn không mang hai nhãn. */
+export function orderStatusLabel(order: Pick<Order, "status" | "origin">): string {
+  if (order.status === "ACTIVE" && isUtilityOrder(order)) return UTILITY_WAITING_LABEL;
+  return labelOf(ORDER_STATUS_DISPLAY_OPTIONS, order.status);
+}
 /** Câu trả lời khi có ai gọi thẳng thao tác hủy hoặc mở QR của đơn tiện ích. */
 export const UTILITY_ORDER_MANAGED_TEXT = "Đơn dịch vụ tiện ích do hệ thống tự xử lý, không thao tác được";
 
