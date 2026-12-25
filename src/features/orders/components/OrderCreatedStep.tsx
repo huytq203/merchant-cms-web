@@ -2,7 +2,7 @@
 
 import { Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog/Dialog";
+import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog/Dialog";
 import { formatAmount } from "@/lib/utils/helper";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
@@ -45,7 +45,7 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
           {pending ? "Đơn đã được ghi nhận, hệ thống đang tạo mã thanh toán." : "Đưa mã QR này cho khách quét để thanh toán."}
         </DialogDescription>
       </DialogHeader>
-      <div className="space-y-4">
+      <DialogBody className="-mx-1 space-y-4 px-1 pb-1">
         {order.qrCode ? <OrderQrPanel order={order} qrValue={order.qrCode} now={now} /> : null}
         {pending ? (
           <p role="status" className="text-center text-sm text-muted-foreground">
@@ -68,8 +68,8 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
             <dd className="font-mono text-lg font-bold tabular-nums text-primary">{formatAmount(payable)}</dd>
           </div>
         </dl>
-      </div>
-      <DialogFooter className="grid grid-cols-1 gap-2.5 pt-5 sm:grid-cols-2">
+      </DialogBody>
+      <DialogFooter className="grid grid-cols-1 gap-2.5 pt-4 sm:grid-cols-2">
         <Button type="button" variant="outline" className="w-full" onClick={onViewDetail}>
           Xem chi tiết
         </Button>
