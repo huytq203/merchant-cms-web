@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Order } from "../types/types";
 
-export type OrderDialogName = "detail" | "qr" | "cancel";
+export type OrderDialogName = "detail" | "qr" | "cancel" | "paid";
 
 export function useOrderDialogs() {
   const [activeDialog, setActiveDialog] = useState<OrderDialogName | "create" | null>(null);

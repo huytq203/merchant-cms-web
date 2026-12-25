@@ -5,10 +5,12 @@ import {
   customerPayableAmount,
   formatCountdown,
   isIssuancePending,
+  isOrderPaid,
   isOrderQrExpired,
   isSenderFeeBearer,
   orderStatusLabel,
   parseExpiredAt,
+  shouldPollOrderPayment,
   toOrderCreateRequest,
 } from "../order-mapper";
 import { generateOrderCode } from "../order-code";
@@ -110,5 +112,27 @@ describe("customer payment breakdown (feeBearer & payableAmount)", () => {
     expect(customerPayableAmount({ amount: 100_000, feeAmount: 660 })).toBe(100_000);
     expect(customerPayableAmount({ amount: 100_000, feeAmount: 660, feeBearer: "SENDER" })).toBe(100_660);
     expect(customerFeeAmount({ amount: 100_000, feeAmount: null, feeBearer: "SENDER", payableAmount: 100_660 })).toBe(660);
+  });
+});
+
+describe("payment polling guards", () => {
+  const now = new Date("2026-12-25T07:00:00Z"); // 14:00 UTC+7
+
+  it("recognizes every paid status consistently with customer-display", () => {
+    for (const status of ["PAYMENT_CONFIRMED", "CREDIT_PENDING", "CREDIT_POSTING", "CREDIT_RECONCILIATION_REQUIRED", "SUCCESS"] as const) {
+      expect(isOrderPaid(status)).toBe(true);
+    }
+    for (const status of ["PENDING", "ACTIVE", "FAILED", "EXPIRED", "CANCELLED"] as const) {
+      expect(isOrderPaid(status)).toBe(false);
+    }
+  });
+
+  it("polls only while an unpaid non-utility order is ACTIVE and not expired", () => {
+    expect(shouldPollOrderPayment({ status: "ACTIVE", expiredAt: "2026-12-25T14:30:00", origin: "DYNAMIC" }, now)).toBe(true);
+    expect(shouldPollOrderPayment({ status: "ACTIVE", expiredAt: null }, now)).toBe(true);
+    expect(shouldPollOrderPayment({ status: "ACTIVE", expiredAt: "2026-12-25T13:59:59" }, now)).toBe(false);
+    expect(shouldPollOrderPayment({ status: "ACTIVE", expiredAt: "2026-12-25T14:30:00", origin: "UTILITY" }, now)).toBe(false);
+    expect(shouldPollOrderPayment({ status: "SUCCESS", expiredAt: "2026-12-25T14:30:00" }, now)).toBe(false);
+    expect(shouldPollOrderPayment(null, now)).toBe(false);
   });
 });

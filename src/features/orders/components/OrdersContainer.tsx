@@ -13,12 +13,14 @@ import { useDetailParam } from "@/hooks/use-detail-param";
 import { useOrderActions } from "../hooks/use-order-actions";
 import { useOrderDialogs } from "../hooks/use-order-dialogs";
 import { useOrderListNavigation } from "../hooks/use-order-list-navigation";
+import { useOrderPaymentWatch } from "../hooks/use-order-payment-watch";
 import { orderQueries } from "../order-queries";
 import { readFieldErrors } from "../order-api";
 import type { OrderListFilter } from "../types/types";
 import { isIssuancePending, isOrderQrExpired } from "../utils/order-mapper";
 import { DialogOderQR } from "./DialogOderQR";
 import { DialogOrderDetail } from "./DialogOrderDetail";
+import { DialogOrderPaid } from "./DialogOrderPaid";
 import { OrderFilter } from "./OrderFilter";
 import { OrderCreateDialog } from "./OrderCreateDialog";
 import { OrderCancelDialog } from "./OrderCancelDialog";
@@ -67,13 +69,18 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
     actions.closeDialog();
     setRefundOrder({ id: order.id, orderCode: order.orderCode, amount: order.amount, subMerchantName: order.subMerchantName });
   };
-  // The list row has no QR, so both the QR and the detail dialog read the order by id.
-  const fresh = useQuery({
-    ...orderQueries.detail(target?.id ?? ""),
-    enabled: (activeDialog === "qr" || activeDialog === "detail" || activeDialog === "cancel") && Boolean(target),
+  // Tải chi tiết đơn và tự poll mỗi 3s khi đơn còn chờ thanh toán (ACTIVE); tiền về thì mở modal Thanh toán thành công.
+  const fresh = useOrderPaymentWatch({
+    activeDialog,
+    target,
+    onPaid: (paidOrder) => {
+      closeDetail();
+      dialogs.openFor("paid", paidOrder);
+    },
   });
+  const currentOrder = fresh.data ?? target;
   const qrDialog = {
-    order: fresh.data ?? target,
+    order: currentOrder,
     isLoading: fresh.isPending && fresh.fetchStatus !== "idle",
     loadError: fresh.error?.message,
     canRefresh: abilities.canCreate,
@@ -81,6 +88,10 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
     isRefreshing: actions.refreshQr.isPending,
     refreshError: actions.refreshQr.error?.message,
     justRefreshed: actions.refreshQr.isSuccess,
+  };
+  const openCreateAnother = () => {
+    actions.create.reset();
+    dialogs.openCreate();
   };
 
   return (
@@ -128,16 +139,13 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
       {activeDialog === "create" && (
         <OrderCreateDialog
           onClose={actions.closeDialog}
-          created={target}
+          created={target ? currentOrder : null}
           onSubmit={actions.submitCreate}
           isSubmitting={actions.create.isPending}
           error={actions.create.error?.message}
           serverErrors={readFieldErrors(actions.create.error)}
           onViewDetail={(order) => dialogs.openFor("detail", order)}
-          onCreateAnother={() => {
-            actions.create.reset();
-            dialogs.openCreate();
-          }}
+          onCreateAnother={openCreateAnother}
         />
       )}
       <DialogOrderDetail
@@ -174,6 +182,13 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
       <DetailDeepLink query={orderQueries.detail} onLoaded={(order) => dialogs.openFor("detail", order)} />
       {refundOrder ? <RefundCreateDialog order={refundOrder} onClose={() => setRefundOrder(null)} /> : null}
       <DialogOderQR open={activeDialog === "qr"} onOpenChange={(open) => !open && actions.closeDialog()} {...qrDialog} />
+      <DialogOrderPaid
+        open={activeDialog === "paid"}
+        order={activeDialog === "paid" ? target : null}
+        onOpenChange={(open) => !open && actions.closeDialog()}
+        onViewDetail={(order) => dialogs.openFor("detail", order)}
+        onCreateAnother={abilities.canCreate ? openCreateAnother : undefined}
+      />
     </div>
   );
 }

@@ -51,6 +51,10 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
           <p role="status" className="text-center text-sm text-muted-foreground">
             {ISSUANCE_PENDING_QR_TEXT}
           </p>
+        ) : order.status === "ACTIVE" ? (
+          <p role="status" className="text-center text-xs text-muted-foreground">
+            Tự động cập nhật khi khách thanh toán thành công
+          </p>
         ) : null}
         <dl className="space-y-2.5 rounded-xl border border-border bg-muted p-4 text-sm">
           <div className="flex items-center justify-between gap-3">

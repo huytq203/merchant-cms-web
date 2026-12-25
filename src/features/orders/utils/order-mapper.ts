@@ -72,6 +72,32 @@ export function customerFeeAmount(
   return 0;
 }
 
+/** Chu kỳ tự hỏi trạng thái thanh toán khi đang mở mã QR/chi tiết đơn chờ trả (khớp customer-display: 3 giây). */
+export const ORDER_PAYMENT_POLL_MS = 3_000;
+
+/** Trạng thái coi như khách đã thanh toán thành công (khớp PAID_STATUSES của customer-display và BE). */
+const PAID_ORDER_STATUSES = new Set<Order["status"]>([
+  "PAYMENT_CONFIRMED",
+  "CREDIT_PENDING",
+  "CREDIT_POSTING",
+  "CREDIT_RECONCILIATION_REQUIRED",
+  "SUCCESS",
+]);
+
+/** Đơn đã nhận tiền từ khách (đang ghi có hoặc đã hoàn tất). */
+export function isOrderPaid(status: Order["status"]): boolean {
+  return PAID_ORDER_STATUSES.has(status);
+}
+
+/** Chỉ tự poll khi đơn thu hộ thường đang chờ thanh toán (ACTIVE) và chưa quá hạn mã QR. */
+export function shouldPollOrderPayment(
+  order: Pick<Order, "status" | "expiredAt" | "origin"> | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!order) return false;
+  return order.status === "ACTIVE" && !isUtilityOrder(order) && !isOrderQrExpired(order, now);
+}
+
 /** `expiredAt` arrives zone-less in business time (UTC+7); null when absent or unreadable. */
 export function parseExpiredAt(expiredAt: string | null | undefined): Date | null {
   if (!expiredAt) return null;
