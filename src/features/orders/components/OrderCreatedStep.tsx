@@ -6,24 +6,28 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { formatAmount } from "@/lib/utils/helper";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
-import { ISSUANCE_PENDING_QR_TEXT, isIssuancePending } from "../utils/order-mapper";
+import {
+  ISSUANCE_PENDING_QR_TEXT,
+  customerFeeAmount,
+  customerPayableAmount,
+  isIssuancePending,
+} from "../utils/order-mapper";
 import { OrderQrPanel } from "./OrderQrPanel";
 
 type Props = { order: Order; onViewDetail: () => void; onCreateAnother: () => void };
 
 /**
- * Result of creating an order: the QR to show the customer, with the fee and what the merchant receives.
- * Đơn đã ghi nhận nhưng ngân hàng chưa phát hành xong mã (BE MR !184, `issuanceStatus = PENDING`) thì không có QR:
- * hiện câu chờ thay cho mã rỗng, merchant vào "Xem chi tiết" để Làm mới QR sau ít phút.
+ * Kết quả sau khi tạo đơn: mã QR và bảng tiền theo góc nhìn khách thanh toán (Base 6641061).
+ * Khách chịu phí (`feeBearer = SENDER`) hiện `+phí` và tổng `amount + fee`; merchant chịu phí hiện `Miễn phí`
+ * và tổng đúng bằng giá trị đơn. Đơn `issuanceStatus = PENDING` chưa có QR thì hiện câu chờ để Làm mới sau.
  */
 export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props) {
   const now = useNow(true);
   const pending = isIssuancePending(order) && !order.qrCode;
-  const rows: [string, string][] = [
-    ["Số tiền khách trả", formatAmount(order.amount)],
-    ["Phí giao dịch", order.feeAmount == null ? "Chưa có" : formatAmount(order.feeAmount)],
-    ["Thực nhận", order.netAmount == null ? "Chưa có" : formatAmount(order.netAmount)],
-  ];
+  const customerFee = customerFeeAmount(order);
+  const payable = customerPayableAmount(order);
+  const feeText = customerFee > 0 ? `+${formatAmount(customerFee)}` : "Miễn phí";
+
   return (
     <>
       <DialogHeader className="items-center text-center">
@@ -48,20 +52,28 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
             {ISSUANCE_PENDING_QR_TEXT}
           </p>
         ) : null}
-        <dl className="grid gap-1.5 rounded-xl border border-border bg-secondary p-4 text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between gap-3">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-mono font-semibold tabular-nums">{value}</dd>
-            </div>
-          ))}
+        <dl className="space-y-2.5 rounded-xl border border-border bg-muted p-4 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Giá trị đơn hàng</dt>
+            <dd className="font-mono font-semibold tabular-nums text-foreground">{formatAmount(order.amount)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">
+              Phí giao dịch <span className="text-xs">(đã gồm VAT)</span>
+            </dt>
+            <dd className="font-mono font-semibold tabular-nums text-foreground">{feeText}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
+            <dt className="font-semibold text-foreground">Tổng khách thanh toán</dt>
+            <dd className="font-mono text-lg font-bold tabular-nums text-primary">{formatAmount(payable)}</dd>
+          </div>
         </dl>
       </div>
-      <DialogFooter className="mt-4 justify-center">
-        <Button type="button" variant="outline" onClick={onViewDetail}>
+      <DialogFooter className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <Button type="button" variant="outline" className="w-full" onClick={onViewDetail}>
           Xem chi tiết
         </Button>
-        <Button type="button" variant="solid" onClick={onCreateAnother}>
+        <Button type="button" variant="solid" className="w-full" onClick={onCreateAnother}>
           Tạo đơn khác
         </Button>
       </DialogFooter>

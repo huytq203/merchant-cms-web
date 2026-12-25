@@ -510,6 +510,55 @@ describe("create order flow", () => {
     expect(await screen.findByRole("textbox", { name: /Mã đơn hàng/ })).toHaveValue("");
   });
 
+  it("shows customer payable total and +fee on QR popup when customer bears the fee", async () => {
+    mswServer.use(http.post(base, () =>
+      HttpResponse.json(
+        makeOrder({
+          orderCode: "DH261221-9789",
+          amount: 100_000,
+          feeAmount: 660,
+          netAmount: 100_000,
+          feeBearer: "SENDER",
+          payableAmount: 100_660,
+          qrCode: "sender-qr",
+        }),
+        { status: 201 },
+      ),
+    ));
+    renderContainer();
+    const dialog = await fillValidForm();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
+    const created = await screen.findByRole("dialog");
+    expect(within(created).getByText("+660 vnđ")).toBeInTheDocument();
+    expect(within(created).getAllByText("100.660 vnđ")).toHaveLength(2);
+    expect(within(created).getByText("100.000 vnđ")).toBeInTheDocument();
+  });
+
+  it("shows zero customer fee (Miễn phí) and exact order amount when merchant bears the fee", async () => {
+    mswServer.use(http.post(base, () =>
+      HttpResponse.json(
+        makeOrder({
+          orderCode: "DH261221-4835",
+          amount: 100_000,
+          feeAmount: 660,
+          netAmount: 99_340,
+          feeBearer: "MERCHANT",
+          payableAmount: 100_000,
+          qrCode: "merchant-qr",
+        }),
+        { status: 201 },
+      ),
+    ));
+    renderContainer();
+    const dialog = await fillValidForm();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
+    const created = await screen.findByRole("dialog");
+    expect(within(created).getByText("Miễn phí")).toBeInTheDocument();
+    expect(within(created).queryByText(/660/)).not.toBeInTheDocument();
+    expect(within(created).queryByText(/99\.340/)).not.toBeInTheDocument();
+    expect(within(created).getAllByText("100.000 vnđ")).toHaveLength(3);
+  });
+
 });
 
 describe("order list filters", () => {

@@ -120,3 +120,20 @@ describe("issuanceStatus (BE flex.merchant MR !184, 17/12/2026)", () => {
     expect(parsed.data?.issuanceStatus).toBeUndefined();
   });
 });
+
+describe("feeBearer and payableAmount (Base 6641061)", () => {
+  it("keeps feeBearer and payableAmount sent by BE", () => {
+    const sender = orderResponseSchema.parse({ ...sample, amount: 100_000, feeAmount: 660, netAmount: 100_000, feeBearer: "SENDER", payableAmount: 100_660 });
+    expect(sender).toMatchObject({ feeBearer: "SENDER", payableAmount: 100_660 });
+    const merchant = orderResponseSchema.parse({ ...sample, amount: 100_000, feeAmount: 660, netAmount: 99_340, feeBearer: "MERCHANT", payableAmount: 100_000 });
+    expect(merchant).toMatchObject({ feeBearer: "MERCHANT", payableAmount: 100_000 });
+  });
+
+  it("accepts missing/null or unknown feeBearer without rejecting the order", () => {
+    expect(orderResponseSchema.parse(sample).feeBearer).toBeUndefined();
+    expect(orderResponseSchema.parse({ ...sample, feeBearer: null, payableAmount: null })).toMatchObject({ feeBearer: null, payableAmount: null });
+    const unknown = orderResponseSchema.safeParse({ ...sample, feeBearer: "BOTH" });
+    expect(unknown.success).toBe(true);
+    expect(unknown.data?.feeBearer).toBeUndefined();
+  });
+});

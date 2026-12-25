@@ -8,7 +8,14 @@ import { OrderStatusBadge } from "../columns/Order.column";
 import { PAYMENT_METHOD_DISPLAY_OPTIONS, labelOf } from "../constants/Order.constants";
 import { useNow } from "../hooks/use-now";
 import type { Order } from "../types/types";
-import { canCancelOrder, canRefundOrder, isOrderQrExpired, isUtilityOrder } from "../utils/order-mapper";
+import {
+  canCancelOrder,
+  canRefundOrder,
+  customerPayableAmount,
+  isOrderQrExpired,
+  isSenderFeeBearer,
+  isUtilityOrder,
+} from "../utils/order-mapper";
 import { orderNote, utilityOrderNote } from "../utils/order-timeline";
 import { OrderProgress } from "./OrderProgress";
 import { OrderQrSection, type OrderQrSectionProps } from "./OrderQrSection";
@@ -25,12 +32,19 @@ const named = (code: string | null | undefined, name: string | null | undefined,
   code || name ? [code, name].filter(Boolean).join(" — ") : empty;
 
 function OrderSummary({ order }: { order: Order }) {
+  const payable = customerPayableAmount(order);
+  const senderPays = isSenderFeeBearer(order) && payable !== order.amount;
   return (
     <div className="space-y-1 rounded-xl bg-secondary p-4">
       <p className="font-mono text-2xl font-bold tabular-nums text-brand-ink">{money(order.amount)}</p>
       <p className="text-sm text-muted-foreground">
         Thực nhận <b className="font-mono text-foreground">{money(order.netAmount)}</b> · Phí{" "}
         <b className="font-mono text-foreground">{money(order.feeAmount)}</b>
+        {senderPays ? (
+          <>
+            {" "}· Khách thanh toán <b className="font-mono text-foreground">{money(payable)}</b>
+          </>
+        ) : null}
       </p>
     </div>
   );

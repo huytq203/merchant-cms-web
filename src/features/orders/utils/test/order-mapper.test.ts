@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { UTILITY_WAITING_LABEL, formatCountdown, isIssuancePending, isOrderQrExpired, orderStatusLabel, parseExpiredAt, toOrderCreateRequest } from "../order-mapper";
+import {
+  UTILITY_WAITING_LABEL,
+  customerFeeAmount,
+  customerPayableAmount,
+  formatCountdown,
+  isIssuancePending,
+  isOrderQrExpired,
+  isSenderFeeBearer,
+  orderStatusLabel,
+  parseExpiredAt,
+  toOrderCreateRequest,
+} from "../order-mapper";
 import { generateOrderCode } from "../order-code";
 
 const merchantId = "22222222-2222-4222-8222-222222222222";
@@ -70,5 +81,34 @@ describe("issuance pending", () => {
     expect(isIssuancePending({ status: "ACTIVE" })).toBe(false);
     expect(isIssuancePending({ status: "ACTIVE", issuanceStatus: null })).toBe(false);
     expect(isIssuancePending({ status: "CANCELLED", issuanceStatus: "PENDING" })).toBe(false);
+  });
+});
+
+describe("customer payment breakdown (feeBearer & payableAmount)", () => {
+  it("charges the customer amount + fee when feeBearer is SENDER", () => {
+    const order = { amount: 100_000, feeAmount: 660, feeBearer: "SENDER" as const, payableAmount: 100_660 };
+    expect(isSenderFeeBearer(order)).toBe(true);
+    expect(customerFeeAmount(order)).toBe(660);
+    expect(customerPayableAmount(order)).toBe(100_660);
+  });
+
+  it("shows zero customer fee and exact order amount when MERCHANT bears the fee", () => {
+    const order = { amount: 100_000, feeAmount: 660, feeBearer: "MERCHANT" as const, payableAmount: 100_000 };
+    expect(isSenderFeeBearer(order)).toBe(false);
+    expect(customerFeeAmount(order)).toBe(0);
+    expect(customerPayableAmount(order)).toBe(100_000);
+  });
+
+  it("treats zero fee under SENDER policy as zero customer fee", () => {
+    const order = { amount: 100_000, feeAmount: 0, feeBearer: "SENDER" as const, payableAmount: 100_000 };
+    expect(customerFeeAmount(order)).toBe(0);
+    expect(customerPayableAmount(order)).toBe(100_000);
+  });
+
+  it("falls back safely when older BE omits feeBearer or payableAmount", () => {
+    expect(customerFeeAmount({ amount: 100_000, feeAmount: 660 })).toBe(0);
+    expect(customerPayableAmount({ amount: 100_000, feeAmount: 660 })).toBe(100_000);
+    expect(customerPayableAmount({ amount: 100_000, feeAmount: 660, feeBearer: "SENDER" })).toBe(100_660);
+    expect(customerFeeAmount({ amount: 100_000, feeAmount: null, feeBearer: "SENDER", payableAmount: 100_660 })).toBe(660);
   });
 });

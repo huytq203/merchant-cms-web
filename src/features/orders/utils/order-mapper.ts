@@ -46,6 +46,32 @@ export function canRefundOrder(order: Pick<Order, "status" | "origin">): boolean
   return order.status === "SUCCESS" && !isUtilityOrder(order);
 }
 
+/** Khách hàng chịu phí thu hộ (khách trả thêm ngoài giá trị đơn); vắng/MERCHANT là merchant chịu. */
+export function isSenderFeeBearer(order: Pick<Order, "feeBearer">): boolean {
+  return order.feeBearer === "SENDER";
+}
+
+/** Tổng tiền khách phải thanh toán (ghi trên mã QR): ưu tiên `payableAmount` từ BE, fallback theo `feeBearer`. */
+export function customerPayableAmount(
+  order: Pick<Order, "amount" | "feeAmount" | "feeBearer" | "payableAmount">,
+): number {
+  if (order.payableAmount != null) return order.payableAmount;
+  if (isSenderFeeBearer(order) && order.feeAmount != null && order.feeAmount > 0) {
+    return order.amount + order.feeAmount;
+  }
+  return order.amount;
+}
+
+/** Phí giao dịch khách phải trả (đã gồm VAT): bằng 0 khi merchant chịu phí, dương chỉ khi `feeBearer = SENDER`. */
+export function customerFeeAmount(
+  order: Pick<Order, "amount" | "feeAmount" | "feeBearer" | "payableAmount">,
+): number {
+  if (!isSenderFeeBearer(order)) return 0;
+  if (order.feeAmount != null) return Math.max(0, order.feeAmount);
+  if (order.payableAmount != null) return Math.max(0, order.payableAmount - order.amount);
+  return 0;
+}
+
 /** `expiredAt` arrives zone-less in business time (UTC+7); null when absent or unreadable. */
 export function parseExpiredAt(expiredAt: string | null | undefined): Date | null {
   if (!expiredAt) return null;

@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog/Dialog";
 import { formatAmount } from "@/lib/utils/helper";
+import { customerPayableAmount } from "../utils/order-mapper";
 import { OrderQrSection, type OrderQrSectionProps } from "./OrderQrSection";
 
 type Props = OrderQrSectionProps & { open: boolean; onOpenChange: (open: boolean) => void };
@@ -20,7 +21,7 @@ export function DialogOderQR({ open, onOpenChange, ...section }: Props) {
         <DialogHeader>
           <DialogTitle>Mã QR thanh toán</DialogTitle>
           <DialogDescription>
-            {order ? `Đơn ${order.orderCode} — ${formatAmount(order.amount)}` : "Đang tải đơn hàng"}
+            {order ? `Đơn ${order.orderCode} — ${formatAmount(customerPayableAmount(order))}` : "Đang tải đơn hàng"}
           </DialogDescription>
         </DialogHeader>
         <OrderQrSection {...section} />

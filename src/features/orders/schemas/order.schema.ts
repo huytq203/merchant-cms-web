@@ -15,6 +15,8 @@ export const paymentMethodSchema = z.enum(
 export const issuanceStatusSchema = z.enum(["PENDING", "ISSUED", "FAILED"]);
 /** Nguồn gốc đơn: UTILITY là giao dịch dịch vụ tiện ích, FlexPay tự mở và tự chốt, không có mã QR (23/12/2026). */
 export const orderOriginSchema = z.enum(["DYNAMIC", "STATIC_QR", "UTILITY"]);
+/** Bên chịu phí thu hộ: MERCHANT (mặc định, trừ vào tiền merchant nhận) hoặc SENDER (khách trả thêm). */
+export const orderFeeBearerSchema = z.enum(["MERCHANT", "SENDER"]);
 export const virtualAccountSchema = z.object({
   virtualAccId: z.string().nullish(),
   virtualAccountNo: z.string().nullish(),
@@ -50,6 +52,10 @@ export const orderResponseSchema = z.object({
   qrCodeImage: z.string().nullish(),
   transactionCode: z.string().nullish(),
   feeAmount: z.number().int().nullish(),
+  /** Bên chịu phí thu hộ (MERCHANT | SENDER); vắng hoặc lạ coi như MERCHANT để không làm hỏng đơn. */
+  feeBearer: orderFeeBearerSchema.nullish().catch(undefined),
+  /** Tổng tiền khách phải thanh toán (amount với MERCHANT, amount + feeAmount với SENDER). */
+  payableAmount: z.number().int().nonnegative().nullish(),
   /** Thời gian khách thanh toán thành công (giờ VN, không múi giờ); null khi chưa thanh toán. */
   paidAt: z.string().nullish(),
   /**
@@ -100,5 +106,6 @@ export const orderFormSchema = z.object({
 export type Order = z.infer<typeof orderResponseSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export type IssuanceStatus = z.infer<typeof issuanceStatusSchema>;
+export type OrderFeeBearer = z.infer<typeof orderFeeBearerSchema>;
 export type OrderFormValues = z.input<typeof orderFormSchema>;
 export type OrderFormData = z.output<typeof orderFormSchema>;

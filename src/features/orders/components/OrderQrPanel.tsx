@@ -4,15 +4,17 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { QRCode } from "@/components/ui/qrcode/QRCode";
+import { formatAmount } from "@/lib/utils/helper";
 import type { Order } from "../types/types";
-import { formatCountdown } from "../utils/order-mapper";
+import { customerPayableAmount, formatCountdown } from "../utils/order-mapper";
 
 type Props = { order: Order; qrValue: string; now: Date };
 
-/** A live QR with its remaining time. An expired QR is never drawn, so nobody scans a dead code. */
+/** A live QR with its payable amount and remaining time. An expired QR is never drawn, so nobody scans a dead code. */
 export function OrderQrPanel({ order, qrValue, now }: Props) {
   const [copied, setCopied] = useState(false);
   const countdown = order.status === "ACTIVE" ? formatCountdown(order.expiredAt, now) : null;
+  const payable = customerPayableAmount(order);
 
   const copy = () => {
     navigator.clipboard.writeText(qrValue).then(
@@ -26,8 +28,14 @@ export function OrderQrPanel({ order, qrValue, now }: Props) {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="rounded-2xl border border-border bg-white p-3.5">
-        <QRCode value={qrValue} size="lg" level="M" renderer="svg" title={`Mã QR đơn ${order.orderCode}`} />
+      <div className="flex flex-col items-center rounded-2xl border border-border bg-card p-3.5">
+        <div className="rounded-xl bg-white p-1.5">
+          <QRCode value={qrValue} size="lg" level="M" renderer="svg" title={`Mã QR đơn ${order.orderCode}`} />
+        </div>
+        <p className="mt-2.5 text-center text-sm text-muted-foreground">
+          Số tiền trên mã QR:{" "}
+          <span className="font-mono font-semibold tabular-nums text-foreground">{formatAmount(payable)}</span>
+        </p>
       </div>
       {countdown ? (
         <p className="text-sm text-muted-foreground">
