@@ -69,7 +69,7 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
           </div>
         </dl>
       </div>
-      <DialogFooter className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <DialogFooter className="grid grid-cols-1 gap-2.5 pt-5 sm:grid-cols-2">
         <Button type="button" variant="outline" className="w-full" onClick={onViewDetail}>
           Xem chi tiết
         </Button>
