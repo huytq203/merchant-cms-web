@@ -6,7 +6,7 @@ import { getRouteTitle } from "@/app/(cms)/_layout/constants/route.constants";
 import { PageHeader } from "@/components/page/PageHeader";
 import { ResultCard } from "@/components/page/ResultCard";
 import { ResultState } from "@/components/page/ResultState";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { DetailDeepLink } from "@/components/modal";
 import { useDetailParam } from "@/hooks/use-detail-param";
@@ -98,19 +98,22 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
     <div className="space-y-5">
       <PageHeader
         title={getRouteTitle("/order")}
-        action={abilities.canCreate ? (
-          <Button type="button" variant="solid" onClick={dialogs.openCreate}>
-            <Plus size={16} aria-hidden="true" /> Tạo đơn hàng
-          </Button>
-        ) : undefined}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" isLoading={list.isFetching && !list.isPending} onClick={() => void list.refetch()}>
+              <RefreshCw size={16} aria-hidden="true" /> Làm mới
+            </Button>
+            {abilities.canCreate ? (
+              <Button type="button" variant="solid" onClick={dialogs.openCreate}>
+                <Plus size={16} aria-hidden="true" /> Tạo đơn hàng
+              </Button>
+            ) : null}
+          </div>
+        }
       />
       {tabs}
       <div>
-        <OrderFilter
-          key={orderFilterKey(filter)}
-          initial={filter}
-          onSearch={navigation.search}
-        />
+        <OrderFilter key={orderFilterKey(filter)} initial={filter} onSearch={navigation.search} />
       </div>
       <ResultCard>
         {list.isPending ? <ResultState state="loading" /> : null}

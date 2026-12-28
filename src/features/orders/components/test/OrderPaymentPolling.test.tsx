@@ -168,4 +168,23 @@ describe("order payment polling and paid modal", () => {
     // Lần poll 3 (khi modal thành công đang mở) trả SUCCESS -> bảng phía sau tự cập nhật thành "Thành công".
     await waitFor(() => expect(screen.getByText("Thành công")).toBeInTheDocument(), { timeout: 6000 });
   }, 15_000);
+
+  it("reloads the order table on demand when clicking the Làm mới button", async () => {
+    const settling = makeOrder({ orderCode: "DH261228-3948", status: "CREDIT_POSTING" });
+    const settled = makeOrder({ orderCode: "DH261228-3948", status: "SUCCESS" });
+    let listCalls = 0;
+
+    mswServer.use(
+      http.get(base, () => {
+        listCalls += 1;
+        return HttpResponse.json({ rows: [listCalls >= 2 ? settled : settling], total: 1 });
+      }),
+    );
+
+    renderOrders();
+    expect(await screen.findByText("Đang xử lý")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Làm mới" }));
+    expect(await screen.findByText("Thành công")).toBeInTheDocument();
+    expect(listCalls).toBe(2);
+  });
 });

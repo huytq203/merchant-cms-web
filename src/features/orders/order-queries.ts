@@ -5,7 +5,6 @@ import { orderStatusSchema } from "./schemas/order.schema";
 import { orderRequest } from "./order-api";
 import type { OrderCreationOptions } from "./schemas/order.schema";
 import type { Order, OrderListFilter, OrderListResult } from "./types/types";
-import { ORDER_SETTLING_POLL_MS, isOrderSettling } from "./utils/order-mapper";
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -48,11 +47,6 @@ export const orderQueries = {
   list: (filter: OrderListFilter) => queryOptions({
     queryKey: ["orders", "list", filter] as const,
     queryFn: () => orderRequest<OrderListResult>(`?${toOrderSearchParams(filter)}`),
-    // Đơn đã nhận tiền nhưng đang ghi có (PAYMENT_CONFIRMED / CREDIT_PENDING / CREDIT_POSTING) sẽ chốt SUCCESS
-    // sau vài giây -> tự làm mới bảng cho đến khi hết dòng đang xử lý, không bắt người dùng F5.
-    refetchInterval: (query) =>
-      query.state.data?.rows.some((row) => isOrderSettling(row.status)) ? ORDER_SETTLING_POLL_MS : false,
-    refetchIntervalInBackground: false,
   }),
   /** Thời hạn mã thanh toán theo cấu hình BE: đổi rất hiếm nên giữ lâu, không tải lại mỗi lần mở form. */
   creationOptions: () => queryOptions({

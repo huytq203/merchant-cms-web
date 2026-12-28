@@ -74,8 +74,6 @@ export function customerFeeAmount(
 
 /** Chu kỳ tự hỏi trạng thái thanh toán khi đang mở mã QR/chi tiết đơn chờ trả (khớp customer-display: 3 giây). */
 export const ORDER_PAYMENT_POLL_MS = 3_000;
-/** Chu kỳ tự làm mới bảng đơn khi còn đơn đã nhận tiền nhưng đang chờ sổ cái ghi có xong (chốt SUCCESS). */
-export const ORDER_SETTLING_POLL_MS = 5_000;
 
 /** Trạng thái đã nhận tiền nhưng hệ thống đang ghi có vào số dư, chưa chốt SUCCESS. */
 const SETTLING_ORDER_STATUSES = new Set<Order["status"]>([

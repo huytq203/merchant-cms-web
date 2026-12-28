@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { orderQueries, parseOrderSearchParams, toOrderSearchParams } from "../order-queries";
-import { ORDER_SETTLING_POLL_MS } from "../utils/order-mapper";
 
 describe("order search params", () => {
   it("falls back to safe defaults for malformed input", () => {
@@ -42,16 +41,7 @@ describe("order search params", () => {
       .toEqual({ page: 1, pageSize: 10 });
   });
 
-  it("polls the order list while any row is still settling to SUCCESS, and stops once settled", () => {
-    const options = orderQueries.list({ page: 1, pageSize: 10 });
-    const interval = options.refetchInterval;
-    expect(typeof interval).toBe("function");
-    if (typeof interval !== "function") return;
-    const call = (statuses: string[]) =>
-      interval({ state: { data: { rows: statuses.map((status) => ({ status })), total: statuses.length } } } as never);
-    expect(call(["CREDIT_POSTING", "SUCCESS"])).toBe(ORDER_SETTLING_POLL_MS);
-    expect(call(["PAYMENT_CONFIRMED"])).toBe(ORDER_SETTLING_POLL_MS);
-    expect(call(["SUCCESS", "ACTIVE", "EXPIRED"])).toBe(false);
-    expect(call([])).toBe(false);
+  it("does not auto-poll the order list (users refresh manually via the reload button)", () => {
+    expect(orderQueries.list({ page: 1, pageSize: 10 }).refetchInterval).toBeUndefined();
   });
 });
