@@ -158,5 +158,7 @@ export function toOrderCreateRequest(values: OrderFormData, merchantId: string, 
     ...(expiredAt ? { expiredAt } : {}),
     ...(values.subMerchantId ? { subMerchantId: values.subMerchantId } : {}),
     ...(values.terminalId ? { terminalId: values.terminalId } : {}),
+    ...(values.voucherCode ? { voucherCode: values.voucherCode } : {}),
+    ...(values.buyerPhone ? { buyerPhone: values.buyerPhone } : {}),
   };
 }

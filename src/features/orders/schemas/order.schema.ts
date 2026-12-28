@@ -87,21 +87,33 @@ export const orderCreationOptionsSchema = z.object({
 });
 export type OrderCreationOptions = z.infer<typeof orderCreationOptionsSchema>;
 
-export const orderFormSchema = z.object({
-  orderCode: z.string().trim().min(1, "Nhập mã đơn hàng").max(100, "Mã đơn hàng tối đa 100 ký tự"),
-  orderDescription: z.string().trim().max(500, "Nội dung tối đa 500 ký tự").optional(),
-  amount: z.coerce
-    .number<number>("Số tiền không hợp lệ")
-    .int("Số tiền phải là số nguyên")
-    .min(1, "Số tiền phải lớn hơn 0")
-    .max(Number.MAX_SAFE_INTEGER, "Số tiền quá lớn"),
-  currency: z.literal("VND").default("VND"),
-  // Không có bankCode: merchant không chọn ngân hàng nhận tiền, BE gán theo phương thức (chốt 21/12/2026).
-  paymentMethod: paymentMethodSchema,
-  expiryMinutes: z.coerce.number<number>().int().min(0).optional(),
-  subMerchantId: z.uuid().optional(),
-  terminalId: z.uuid().optional(),
-});
+export const orderFormSchema = z
+  .object({
+    orderCode: z.string().trim().min(1, "Nhập mã đơn hàng").max(100, "Mã đơn hàng tối đa 100 ký tự"),
+    orderDescription: z.string().trim().max(500, "Nội dung tối đa 500 ký tự").optional(),
+    amount: z.coerce
+      .number<number>("Số tiền không hợp lệ")
+      .int("Số tiền phải là số nguyên")
+      .min(1, "Số tiền phải lớn hơn 0")
+      .max(Number.MAX_SAFE_INTEGER, "Số tiền quá lớn"),
+    currency: z.literal("VND").default("VND"),
+    // Không có bankCode: merchant không chọn ngân hàng nhận tiền, BE gán theo phương thức (chốt 21/12/2026).
+    paymentMethod: paymentMethodSchema,
+    expiryMinutes: z.coerce.number<number>().int().min(0).optional(),
+    subMerchantId: z.uuid().optional(),
+    terminalId: z.uuid().optional(),
+    voucherCode: z.string().trim().max(50, "Mã giảm phí tối đa 50 ký tự").optional(),
+    buyerPhone: z.string().trim().max(30, "Số điện thoại người mua tối đa 30 ký tự").optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.voucherCode && !data.buyerPhone) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["buyerPhone"],
+        message: "Nhập số điện thoại người mua khi áp mã giảm phí",
+      });
+    }
+  });
 
 export type Order = z.infer<typeof orderResponseSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;

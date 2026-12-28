@@ -79,13 +79,45 @@ describe("order contract", () => {
   });
 
   it("omits empty optional strings from the create request", () => {
-    const form = orderFormSchema.parse({ orderCode: "O", amount: 1000, paymentMethod: "QR", orderDescription: " " });
+    const form = orderFormSchema.parse({
+      orderCode: "O",
+      amount: 1000,
+      paymentMethod: "QR",
+      orderDescription: " ",
+      voucherCode: " ",
+      buyerPhone: " ",
+    });
     expect(toOrderCreateRequest(form, sample.merchantId)).toEqual({
       merchantId: sample.merchantId,
       orderCode: "O",
       amount: 1000,
       currency: "VND",
       paymentMethod: "QR",
+    });
+  });
+
+  it("requires buyerPhone when voucherCode is provided and forwards both trimmed", () => {
+    const missingPhone = orderFormSchema.safeParse({
+      orderCode: "O",
+      amount: 1000,
+      paymentMethod: "QR",
+      voucherCode: "GIAMPHI50",
+    });
+    expect(missingPhone.success).toBe(false);
+    if (!missingPhone.success) {
+      expect(missingPhone.error.issues[0]?.path).toEqual(["buyerPhone"]);
+    }
+
+    const valid = orderFormSchema.parse({
+      orderCode: "O",
+      amount: 1000,
+      paymentMethod: "QR",
+      voucherCode: " GIAMPHI50 ",
+      buyerPhone: " 0912345678 ",
+    });
+    expect(toOrderCreateRequest(valid, sample.merchantId)).toMatchObject({
+      voucherCode: "GIAMPHI50",
+      buyerPhone: "0912345678",
     });
   });
 

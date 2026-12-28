@@ -13,6 +13,8 @@ export type OrderFormFields = {
   paymentMethod: string;
   expiryMinutes: string;
   orderDescription: string;
+  voucherCode: string;
+  buyerPhone: string;
 };
 
 const SUB_REQUIRED = "Chọn Sub-merchant nhận tiền";
@@ -32,6 +34,8 @@ const BLANK: OrderFormFields = {
   paymentMethod: "",
   expiryMinutes: "0",
   orderDescription: "",
+  voucherCode: "",
+  buyerPhone: "",
 };
 
 /**
@@ -53,6 +57,8 @@ function toSchemaInput(values: OrderFormFields) {
     expiryMinutes: values.expiryMinutes,
     ...(values.subMerchantId ? { subMerchantId: values.subMerchantId } : {}),
     ...(values.terminalId ? { terminalId: values.terminalId } : {}),
+    voucherCode: values.voucherCode,
+    buyerPhone: values.buyerPhone,
   };
 }
 
@@ -62,7 +68,11 @@ export function useOrderForm(onSubmit: (values: OrderFormData) => Promise<void>)
 
   const change = <K extends keyof OrderFormFields>(field: K, value: OrderFormFields[K]) => {
     setValues((current) => ({ ...current, [field]: value, ...dependentsReset(field) }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setErrors((current) => ({
+      ...current,
+      [field]: undefined,
+      ...(field === "voucherCode" ? { buyerPhone: undefined } : {}),
+    }));
   };
 
   const generateCode = () => change("orderCode", generateOrderCode());

@@ -77,6 +77,25 @@ export function OrderDetailFields({ form, errors, onOrderCodeBlur, expiry }: Pro
         onChange={(event) => form.change("orderDescription", event.target.value)}
         error={errors.orderDescription}
       />
+      <Input
+        label="Mã giảm phí"
+        placeholder="Ví dụ: GIAMPHI50"
+        maxLength={50}
+        value={form.values.voucherCode}
+        onChange={(event) => form.change("voucherCode", event.target.value)}
+        error={errors.voucherCode}
+      />
+      <Input
+        label="SĐT người mua"
+        placeholder="Ví dụ: 0912345678"
+        inputMode="tel"
+        maxLength={30}
+        required={form.values.voucherCode.trim().length > 0}
+        value={form.values.buyerPhone}
+        onChange={(event) => form.change("buyerPhone", event.target.value)}
+        description={form.values.voucherCode.trim() ? "Bắt buộc khi áp mã giảm phí" : "Cần nhập khi áp mã giảm phí"}
+        error={errors.buyerPhone}
+      />
     </>
   );
 }
