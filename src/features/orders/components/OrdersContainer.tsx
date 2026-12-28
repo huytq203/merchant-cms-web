@@ -184,7 +184,7 @@ export function OrdersContainer({ filter, abilities, tabs }: Props) {
       <DialogOderQR open={activeDialog === "qr"} onOpenChange={(open) => !open && actions.closeDialog()} {...qrDialog} />
       <DialogOrderPaid
         open={activeDialog === "paid"}
-        order={activeDialog === "paid" ? target : null}
+        order={activeDialog === "paid" ? currentOrder : null}
         onOpenChange={(open) => !open && actions.closeDialog()}
         onViewDetail={(order) => dialogs.openFor("detail", order)}
         onCreateAnother={abilities.canCreate ? openCreateAnother : undefined}

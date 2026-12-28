@@ -134,4 +134,38 @@ describe("order payment polling and paid modal", () => {
     expect(await screen.findByRole("heading", { name: "Chi tiết đơn hàng" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Thanh toán thành công" })).not.toBeInTheDocument();
   });
+
+  it("keeps watching a settling order in the paid modal and refreshes the table when it reaches SUCCESS", async () => {
+    const active = makeOrder({ orderCode: "DH261228-3948" });
+    const settling = makeOrder({
+      orderCode: "DH261228-3948",
+      status: "CREDIT_POSTING",
+      transactionCode: "FW26B04FI",
+      paidAt: "2026-12-28T08:34:00",
+    });
+    const settled = { ...settling, status: "SUCCESS" as const };
+    let detailCalls = 0;
+
+    mswServer.use(
+      http.get(base, () => {
+        const row = detailCalls >= 3 ? settled : detailCalls >= 2 ? settling : active;
+        return HttpResponse.json({ rows: [row], total: 1 });
+      }),
+      http.get(`${base}/${active.id}`, () => {
+        detailCalls += 1;
+        if (detailCalls === 1) return HttpResponse.json(active);
+        if (detailCalls === 2) return HttpResponse.json(settling);
+        return HttpResponse.json(settled);
+      }),
+    );
+
+    renderOrders();
+    await screen.findByText(active.orderCode);
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`Xem chi tiết đơn ${active.orderCode}`) }));
+
+    // Lần poll 2 trả CREDIT_POSTING -> mở modal Thanh toán thành công (bảng tạm hiện "Đang xử lý").
+    await screen.findByRole("heading", { name: "Thanh toán thành công" }, { timeout: 6000 });
+    // Lần poll 3 (khi modal thành công đang mở) trả SUCCESS -> bảng phía sau tự cập nhật thành "Thành công".
+    await waitFor(() => expect(screen.getByText("Thành công")).toBeInTheDocument(), { timeout: 6000 });
+  }, 15_000);
 });

@@ -7,6 +7,7 @@ import {
   isIssuancePending,
   isOrderPaid,
   isOrderQrExpired,
+  isOrderSettling,
   isSenderFeeBearer,
   orderStatusLabel,
   parseExpiredAt,
@@ -134,5 +135,14 @@ describe("payment polling guards", () => {
     expect(shouldPollOrderPayment({ status: "ACTIVE", expiredAt: "2026-12-25T14:30:00", origin: "UTILITY" }, now)).toBe(false);
     expect(shouldPollOrderPayment({ status: "SUCCESS", expiredAt: "2026-12-25T14:30:00" }, now)).toBe(false);
     expect(shouldPollOrderPayment(null, now)).toBe(false);
+  });
+
+  it("identifies paid-but-settling statuses so the table keeps refreshing until SUCCESS", () => {
+    for (const status of ["PAYMENT_CONFIRMED", "CREDIT_PENDING", "CREDIT_POSTING", "CREDIT_RECONCILIATION_REQUIRED"] as const) {
+      expect(isOrderSettling(status)).toBe(true);
+    }
+    for (const status of ["PENDING", "ACTIVE", "SUCCESS", "FAILED", "EXPIRED", "CANCELLED"] as const) {
+      expect(isOrderSettling(status)).toBe(false);
+    }
   });
 });

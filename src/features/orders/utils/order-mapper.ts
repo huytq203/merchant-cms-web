@@ -74,15 +74,24 @@ export function customerFeeAmount(
 
 /** Chu kỳ tự hỏi trạng thái thanh toán khi đang mở mã QR/chi tiết đơn chờ trả (khớp customer-display: 3 giây). */
 export const ORDER_PAYMENT_POLL_MS = 3_000;
+/** Chu kỳ tự làm mới bảng đơn khi còn đơn đã nhận tiền nhưng đang chờ sổ cái ghi có xong (chốt SUCCESS). */
+export const ORDER_SETTLING_POLL_MS = 5_000;
 
-/** Trạng thái coi như khách đã thanh toán thành công (khớp PAID_STATUSES của customer-display và BE). */
-const PAID_ORDER_STATUSES = new Set<Order["status"]>([
+/** Trạng thái đã nhận tiền nhưng hệ thống đang ghi có vào số dư, chưa chốt SUCCESS. */
+const SETTLING_ORDER_STATUSES = new Set<Order["status"]>([
   "PAYMENT_CONFIRMED",
   "CREDIT_PENDING",
   "CREDIT_POSTING",
   "CREDIT_RECONCILIATION_REQUIRED",
-  "SUCCESS",
 ]);
+
+/** Trạng thái coi như khách đã thanh toán thành công (khớp PAID_STATUSES của customer-display và BE). */
+const PAID_ORDER_STATUSES = new Set<Order["status"]>([...SETTLING_ORDER_STATUSES, "SUCCESS"]);
+
+/** Đơn đã nhận tiền nhưng đang chờ ghi có xong (hiển thị "Đang xử lý" / "Chờ ghi có" trên bảng). */
+export function isOrderSettling(status: Order["status"]): boolean {
+  return SETTLING_ORDER_STATUSES.has(status);
+}
 
 /** Đơn đã nhận tiền từ khách (đang ghi có hoặc đã hoàn tất). */
 export function isOrderPaid(status: Order["status"]): boolean {
