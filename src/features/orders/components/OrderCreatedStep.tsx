@@ -27,6 +27,9 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
   const customerFee = customerFeeAmount(order);
   const payable = customerPayableAmount(order);
   const feeText = customerFee > 0 ? `+${formatAmount(customerFee)}` : "Miễn phí";
+  const discountAmount = order.feeDiscountAmount ?? 0;
+  const hasDiscount = discountAmount > 0;
+  const hasVoucher = Boolean(order.voucherCode) || hasDiscount;
 
   return (
     <>
@@ -61,9 +64,31 @@ export function OrderCreatedStep({ order, onViewDetail, onCreateAnother }: Props
             <dt className="text-muted-foreground">Giá trị đơn hàng</dt>
             <dd className="font-mono font-semibold tabular-nums text-foreground">{formatAmount(order.amount)}</dd>
           </div>
+          {hasVoucher && order.originalFeeAmount != null ? (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted-foreground">
+                Phí giao dịch gốc <span className="text-xs">(đã gồm VAT)</span>
+              </dt>
+              <dd className="font-mono font-semibold tabular-nums text-muted-foreground line-through">
+                {formatAmount(order.originalFeeAmount)}
+              </dd>
+            </div>
+          ) : null}
+          {order.voucherCode ? (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted-foreground">Mã giảm phí</dt>
+              <dd className="font-mono font-semibold text-foreground">{order.voucherCode}</dd>
+            </div>
+          ) : null}
+          {hasDiscount ? (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted-foreground">Giảm phí</dt>
+              <dd className="font-mono font-semibold tabular-nums text-success">−{formatAmount(discountAmount)}</dd>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
-              Phí giao dịch <span className="text-xs">(đã gồm VAT)</span>
+              {hasDiscount ? "Phí sau giảm" : "Phí giao dịch"} <span className="text-xs">(đã gồm VAT)</span>
             </dt>
             <dd className="font-mono font-semibold tabular-nums text-foreground">{feeText}</dd>
           </div>

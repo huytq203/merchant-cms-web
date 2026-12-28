@@ -34,12 +34,19 @@ const named = (code: string | null | undefined, name: string | null | undefined,
 function OrderSummary({ order }: { order: Order }) {
   const payable = customerPayableAmount(order);
   const senderPays = isSenderFeeBearer(order) && payable !== order.amount;
+  const discountAmount = order.feeDiscountAmount ?? 0;
   return (
     <div className="space-y-1 rounded-xl bg-secondary p-4">
       <p className="font-mono text-2xl font-bold tabular-nums text-brand-ink">{money(order.amount)}</p>
       <p className="text-sm text-muted-foreground">
         Thực nhận <b className="font-mono text-foreground">{money(order.netAmount)}</b> · Phí{" "}
         <b className="font-mono text-foreground">{money(order.feeAmount)}</b>
+        {discountAmount > 0 ? (
+          <>
+            {" "}· Giảm phí <b className="font-mono text-success">−{formatAmount(discountAmount)}</b>
+            {order.voucherCode ? <> ({order.voucherCode})</> : null}
+          </>
+        ) : null}
         {senderPays ? (
           <>
             {" "}· Khách thanh toán <b className="font-mono text-foreground">{money(payable)}</b>
@@ -65,6 +72,16 @@ function OrderFields({ order }: { order: Order }) {
           <DetailItem label="Hết hạn">{order.expiredAt ? formatDate(order.expiredAt) : "Không hết hạn"}</DetailItem>
         )}
         <DetailItem label="Mã giao dịch">{order.transactionCode || "Chưa có"}</DetailItem>
+        {order.voucherCode ? (
+          <DetailItem label="Mã giảm phí">
+            {order.voucherTitle ? `${order.voucherCode} — ${order.voucherTitle}` : order.voucherCode}
+          </DetailItem>
+        ) : null}
+        {(order.feeDiscountAmount ?? 0) > 0 ? (
+          <DetailItem label="Giảm phí">
+            <span className="font-mono text-success">−{formatAmount(order.feeDiscountAmount ?? 0)}</span>
+          </DetailItem>
+        ) : null}
         <DetailItem label="Đơn vị">{order.merchantName || "Chưa có"}</DetailItem>
         <DetailItem label="Nội dung thanh toán" wide>
           {order.orderDescription || "Chưa có"}

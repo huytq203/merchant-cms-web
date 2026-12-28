@@ -32,6 +32,22 @@ describe("order contract", () => {
     expect(orderResponseSchema.parse(sample)).toMatchObject(sample);
   });
 
+  it("parses optional voucher discount fields when BE returns them", () => {
+    const withVoucher = {
+      ...sample,
+      originalFeeAmount: 3300,
+      feeDiscountAmount: 2274,
+      voucherCode: "GIAMGIA_THUHO",
+      voucherTitle: "Giảm phí thu hộ",
+    };
+    expect(orderResponseSchema.parse(withVoucher)).toMatchObject({
+      originalFeeAmount: 3300,
+      feeDiscountAmount: 2274,
+      voucherCode: "GIAMGIA_THUHO",
+      voucherTitle: "Giảm phí thu hộ",
+    });
+  });
+
   it("accepts a missing or null paidAt (unpaid order or older BE)", () => {
     const withoutPaidAt: Partial<typeof sample> = { ...sample };
     delete withoutPaidAt.paidAt;

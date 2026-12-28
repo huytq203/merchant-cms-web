@@ -52,6 +52,11 @@ export const orderResponseSchema = z.object({
   qrCodeImage: z.string().nullish(),
   transactionCode: z.string().nullish(),
   feeAmount: z.number().int().nullish(),
+  /** Phí gốc trước giảm, số tiền giảm và mã khuyến mãi (vắng khi đơn không áp mã giảm phí). */
+  originalFeeAmount: z.number().int().nonnegative().nullish(),
+  feeDiscountAmount: z.number().int().nonnegative().nullish(),
+  voucherCode: z.string().nullish(),
+  voucherTitle: z.string().nullish(),
   /** Bên chịu phí thu hộ (MERCHANT | SENDER); vắng hoặc lạ coi như MERCHANT để không làm hỏng đơn. */
   feeBearer: orderFeeBearerSchema.nullish().catch(undefined),
   /** Tổng tiền khách phải thanh toán (amount với MERCHANT, amount + feeAmount với SENDER). */
