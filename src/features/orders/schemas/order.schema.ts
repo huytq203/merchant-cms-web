@@ -61,6 +61,8 @@ export const orderResponseSchema = z.object({
   feeBearer: orderFeeBearerSchema.nullish().catch(undefined),
   /** Tổng tiền khách phải thanh toán (amount với MERCHANT, amount + feeAmount với SENDER). */
   payableAmount: z.number().int().nonnegative().nullish(),
+  /** Tên hàng hóa/sản phẩm người tạo đơn khai báo; null hoặc vắng với đơn không khai báo (Base 6659361). */
+  productName: z.string().nullish(),
   /** Thời gian khách thanh toán thành công (giờ VN, không múi giờ); null khi chưa thanh toán. */
   paidAt: z.string().nullish(),
   /**
@@ -95,6 +97,7 @@ export type OrderCreationOptions = z.infer<typeof orderCreationOptionsSchema>;
 export const orderFormSchema = z
   .object({
     orderCode: z.string().trim().min(1, "Nhập mã đơn hàng").max(100, "Mã đơn hàng tối đa 100 ký tự"),
+    productName: z.string().trim().min(1, "Nhập tên hàng hóa/sản phẩm").max(255, "Tên hàng hóa/sản phẩm tối đa 255 ký tự"),
     orderDescription: z.string().trim().max(500, "Nội dung tối đa 500 ký tự").optional(),
     amount: z.coerce
       .number<number>("Số tiền không hợp lệ")

@@ -181,6 +181,7 @@ describe("after creating an order", () => {
     await userEvent.click(await screen.findByRole("option", { name: /MC1-S001/ }));
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ }), "INV-1");
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Số tiền/ }), "150000");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Hàng hóa/ }), "Cà phê sữa đá");
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
     return dialog;
   }

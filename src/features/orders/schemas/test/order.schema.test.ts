@@ -89,14 +89,15 @@ describe("order contract", () => {
 
   it("rejects non-positive, fractional and malformed amounts", () => {
     for (const amount of [0, -5, 10.5, "abc", ""]) {
-      expect(orderFormSchema.safeParse({ orderCode: "O", amount, paymentMethod: "QR" }).success).toBe(false);
+      expect(orderFormSchema.safeParse({ orderCode: "O", productName: "Cà phê", amount, paymentMethod: "QR" }).success).toBe(false);
     }
-    expect(orderFormSchema.safeParse({ orderCode: "O", amount: "1500000", paymentMethod: "QR" }).success).toBe(true);
+    expect(orderFormSchema.safeParse({ orderCode: "O", productName: "Cà phê", amount: "1500000", paymentMethod: "QR" }).success).toBe(true);
   });
 
   it("omits empty optional strings from the create request", () => {
     const form = orderFormSchema.parse({
       orderCode: "O",
+      productName: "Cà phê",
       amount: 1000,
       paymentMethod: "QR",
       orderDescription: " ",
@@ -106,6 +107,7 @@ describe("order contract", () => {
     expect(toOrderCreateRequest(form, sample.merchantId)).toEqual({
       merchantId: sample.merchantId,
       orderCode: "O",
+      productName: "Cà phê",
       amount: 1000,
       currency: "VND",
       paymentMethod: "QR",
@@ -115,6 +117,7 @@ describe("order contract", () => {
   it("requires buyerPhone when voucherCode is provided and forwards both trimmed", () => {
     const missingPhone = orderFormSchema.safeParse({
       orderCode: "O",
+      productName: "Cà phê",
       amount: 1000,
       paymentMethod: "QR",
       voucherCode: "GIAMPHI50",
@@ -126,6 +129,7 @@ describe("order contract", () => {
 
     const valid = orderFormSchema.parse({
       orderCode: "O",
+      productName: "Cà phê",
       amount: 1000,
       paymentMethod: "QR",
       voucherCode: " GIAMPHI50 ",
@@ -138,13 +142,13 @@ describe("order contract", () => {
   });
 
   it("needs a payment method and never carries a bank (chốt 21/12/2026: merchant không chọn ngân hàng)", () => {
-    expect(orderFormSchema.safeParse({ orderCode: "O", amount: 1000 }).success).toBe(false);
-    expect(orderFormSchema.parse({ orderCode: "O", amount: 1000, paymentMethod: "QR", bankCode: "VPB" })).not.toHaveProperty("bankCode");
+    expect(orderFormSchema.safeParse({ orderCode: "O", productName: "Cà phê", amount: 1000 }).success).toBe(false);
+    expect(orderFormSchema.parse({ orderCode: "O", productName: "Cà phê", amount: 1000, paymentMethod: "QR", bankCode: "VPB" })).not.toHaveProperty("bankCode");
   });
 
   it("converts an expiry choice into a business-time expiredAt", () => {
     const now = new Date("2026-10-05T04:00:00Z");
-    const form = orderFormSchema.parse({ orderCode: "O", amount: 1000, paymentMethod: "QR", expiryMinutes: "60" });
+    const form = orderFormSchema.parse({ orderCode: "O", productName: "Cà phê", amount: 1000, paymentMethod: "QR", expiryMinutes: "60" });
     expect(toOrderCreateRequest(form, sample.merchantId, now)).toMatchObject({ expiredAt: "2026-10-05T12:00:00" });
     expect(toExpiredAt(0, now)).toBeUndefined();
   });
@@ -183,5 +187,29 @@ describe("feeBearer and payableAmount (Base 6641061)", () => {
     const unknown = orderResponseSchema.safeParse({ ...sample, feeBearer: "BOTH" });
     expect(unknown.success).toBe(true);
     expect(unknown.data?.feeBearer).toBeUndefined();
+  });
+});
+
+describe("productName (Base 6659361)", () => {
+  const form = { orderCode: "O", amount: 1000, paymentMethod: "QR" };
+
+  it("requires a product name of at most 255 characters", () => {
+    for (const productName of [undefined, "", "   ", "a".repeat(256)]) {
+      const parsed = orderFormSchema.safeParse({ ...form, productName });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.issues.map((issue) => issue.path[0])).toEqual(["productName"]);
+    }
+    expect(orderFormSchema.safeParse({ ...form, productName: "a".repeat(255) }).success).toBe(true);
+  });
+
+  it("sends the trimmed product name to BE", () => {
+    const values = orderFormSchema.parse({ ...form, productName: "  Cà phê sữa đá " });
+    expect(toOrderCreateRequest(values, sample.merchantId)).toMatchObject({ productName: "Cà phê sữa đá" });
+  });
+
+  it("keeps the product name BE returns and accepts orders without one", () => {
+    expect(orderResponseSchema.parse({ ...sample, productName: "Cà phê sữa đá" }).productName).toBe("Cà phê sữa đá");
+    expect(orderResponseSchema.parse({ ...sample, productName: null }).productName).toBeNull();
+    expect(orderResponseSchema.parse(sample).productName).toBeUndefined();
   });
 });

@@ -116,6 +116,7 @@ async function fillValidForm() {
   const dialog = await openFormWithSub();
   await userEvent.type(within(dialog).getByRole("textbox", { name: /Mã đơn hàng/ }), "INV-9");
   await userEvent.type(within(dialog).getByRole("textbox", { name: /Số tiền/ }), "250000");
+  await userEvent.type(within(dialog).getByRole("textbox", { name: /Hàng hóa/ }), "Cà phê sữa đá");
   return dialog;
 }
 
@@ -175,7 +176,7 @@ describe("create order modal", () => {
     await userEvent.dblClick(within(dialog).getByRole("button", { name: "Tạo đơn hàng" }));
     await waitFor(() => expect(screen.getByTitle(/Mã QR đơn INV-9/)).toBeInTheDocument());
     expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toMatchObject({ orderCode: "INV-9", amount: 250000, paymentMethod: "QR" });
+    expect(bodies[0]).toMatchObject({ orderCode: "INV-9", productName: "Cà phê sữa đá", amount: 250000, paymentMethod: "QR" });
     // Merchant không chọn ngân hàng nhận tiền: BE gán theo phương thức (chốt 21/12/2026).
     expect(bodies[0]).not.toHaveProperty("bankCode");
   });

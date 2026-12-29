@@ -13,7 +13,7 @@ const merchantId = "22222222-2222-4222-8222-222222222222";
 const foreignId = "44444444-4444-4444-8444-444444444444";
 const subMerchantId = "11111111-1111-4111-8111-111111111111";
 // Form gửi phương thức đã điền theo cấu hình; không gửi ngân hàng, BE gán theo phương thức (chốt 21/12/2026).
-const body = { orderCode: "INV-1", amount: 150000, paymentMethod: "QR" };
+const body = { orderCode: "INV-1", productName: "Cà phê", amount: 150000, paymentMethod: "QR" };
 const listRequest = (query = "") => new Request(`http://localhost/api/v1/admin/orders${query}`);
 const postRequest = (value: unknown) =>
   new Request("http://localhost/api/v1/admin/orders", { method: "POST", body: JSON.stringify(value) });
@@ -74,7 +74,8 @@ describe("orders create route", () => {
     expect((await POST(postRequest(body))).status).toBe(403);
     getServerSession.mockResolvedValue(session(["CREATE_ORDER"]));
     expect((await POST(postRequest({ ...body, amount: 0 }))).status).toBe(400);
-    expect((await POST(postRequest({ orderCode: "INV-1", amount: 150000 }))).status).toBe(400);
+    expect((await POST(postRequest({ ...body, paymentMethod: undefined }))).status).toBe(400);
+    expect((await POST(postRequest({ ...body, productName: " " }))).status).toBe(400);
     expect(createOrder).not.toHaveBeenCalled();
   });
 

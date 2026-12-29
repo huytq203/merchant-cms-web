@@ -151,6 +151,7 @@ export function toOrderCreateRequest(values: OrderFormData, merchantId: string, 
   return {
     merchantId,
     orderCode: values.orderCode,
+    productName: values.productName,
     amount: values.amount,
     currency: values.currency,
     paymentMethod: values.paymentMethod,

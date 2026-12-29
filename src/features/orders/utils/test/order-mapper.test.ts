@@ -68,7 +68,7 @@ describe("order code", () => {
 
 describe("create request", () => {
   it("sends the Terminal only when one was chosen", () => {
-    const values = { orderCode: "A", amount: 1000, currency: "VND", paymentMethod: "QR" } as const;
+    const values = { orderCode: "A", productName: "Cà phê", amount: 1000, currency: "VND", paymentMethod: "QR" } as const;
     expect(toOrderCreateRequest(values, merchantId)).not.toHaveProperty("terminalId");
     // Merchant không chọn ngân hàng nhận tiền; BE gán theo phương thức (chốt 21/12/2026).
     expect(toOrderCreateRequest(values, merchantId)).not.toHaveProperty("bankCode");

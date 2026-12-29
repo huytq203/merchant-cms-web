@@ -12,6 +12,7 @@ export type OrderFormFields = {
   /** Rỗng = chưa chọn hoặc vừa bị xóa vì đổi Sub/Terminal; form điền lại theo cấu hình mới (`pickPaymentMethod`). */
   paymentMethod: string;
   expiryMinutes: string;
+  productName: string;
   orderDescription: string;
   voucherCode: string;
   buyerPhone: string;
@@ -33,6 +34,7 @@ const BLANK: OrderFormFields = {
   amount: "",
   paymentMethod: "",
   expiryMinutes: "0",
+  productName: "",
   orderDescription: "",
   voucherCode: "",
   buyerPhone: "",
@@ -51,6 +53,7 @@ function dependentsReset(field: keyof OrderFormFields): Partial<OrderFormFields>
 function toSchemaInput(values: OrderFormFields) {
   return {
     orderCode: values.orderCode,
+    productName: values.productName,
     orderDescription: values.orderDescription,
     amount: values.amount,
     paymentMethod: values.paymentMethod || undefined,

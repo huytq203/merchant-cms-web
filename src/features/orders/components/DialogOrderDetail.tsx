@@ -83,6 +83,9 @@ function OrderFields({ order }: { order: Order }) {
           </DetailItem>
         ) : null}
         <DetailItem label="Đơn vị">{order.merchantName || "Chưa có"}</DetailItem>
+        <DetailItem label="Hàng hóa / Sản phẩm" wide>
+          {order.productName || "Chưa có"}
+        </DetailItem>
         <DetailItem label="Nội dung thanh toán" wide>
           {order.orderDescription || "Chưa có"}
         </DetailItem>

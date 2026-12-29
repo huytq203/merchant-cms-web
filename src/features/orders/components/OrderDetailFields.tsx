@@ -70,6 +70,15 @@ export function OrderDetailFields({ form, errors, onOrderCodeBlur, expiry }: Pro
         />
       )}
       <Input
+        label="Hàng hóa / Sản phẩm"
+        placeholder="Nhập tên hàng hóa hoặc sản phẩm"
+        maxLength={255}
+        required
+        value={form.values.productName}
+        onChange={(event) => form.change("productName", event.target.value)}
+        error={errors.productName}
+      />
+      <Input
         label="Nội dung thanh toán"
         placeholder="Ví dụ: Thanh toán đơn hàng DH0001"
         maxLength={500}

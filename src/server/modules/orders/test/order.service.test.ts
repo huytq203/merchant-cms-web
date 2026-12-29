@@ -99,7 +99,7 @@ describe("order service", () => {
       return HttpResponse.json(envelope(order));
     }));
     // Chốt 21/12/2026: không gửi ngân hàng, BE gán theo phương thức.
-    const values = { orderCode: "INV-1", amount: 150000, currency: "VND" as const, paymentMethod: "QR" as const };
+    const values = { orderCode: "INV-1", productName: "Cà phê", amount: 150000, currency: "VND" as const, paymentMethod: "QR" as const };
     expect(await createOrder(values, merchantId)).toMatchObject({ success: true });
     expect(body).toEqual({ ...values, merchantId });
   });
